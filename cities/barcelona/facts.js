@@ -3,7 +3,7 @@
    Villarroel, x east, z south. Another city has a file like this one: see "More than one city" in the README.
    Only values stand here, no functions. What a city lacks it leaves out, and the game then does without: no `null`, no empty list. */
 export { default as ROOFS } from './roofs.json' with { type: 'json' };
-/** What the metro's platforms are made of, by line and name, from Volta (tools/volta_stations.mjs). Those in PLATFORMS below are drawn after photographs instead. */
+/** What the metro's platforms are made of, by line and name. License: public/metro-stations-license.txt. Those in PLATFORMS below are drawn after photographs instead. */
 export { default as SURVEY } from './platforms.json' with { type: 'json' };
 import frame from './frame.json' with { type: 'json' };
 import { metres } from '../../src/shared/frame.js';
