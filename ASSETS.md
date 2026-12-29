@@ -15,6 +15,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | the same | Overture Maps places | CDLA-Permissive-2.0 and other open licenses |
 | `edge.json` in each `world/`, `data/beyond-*.json`: the far houses past the city limit | Overture Maps buildings (OpenStreetMap contributors and others) | ODbL |
 | `public/world/beyond.webp` | Ajuntament de Barcelona / ICGC orthophoto | CC BY 4.0 |
+| `cities/barcelona/platforms.json`: what the metro's platforms and halls are made of | Taken from the station descriptions of [Volta](https://github.com/jcllobet/volta) (© 2026 jcllobet and Boris Bikes contributors) by `tools/volta_stations.mjs`, shortened | Volta's repository is [MIT](https://github.com/jcllobet/volta/blob/main/LICENSE); its README leaves open whether that covers its data |
 | `data/kiosks.json` | Overture Maps places, OpenStreetMap and the municipal map | CDLA-Permissive-2.0, ODbL and CC BY 4.0 |
 | `data/seen-*.txt` and `data/index-*.json` | Notes made from Mapillary photographs, and the walls they belong to | CC BY-SA 4.0 and ODbL |
 | bus and tram timetables, routes and stops in `public/world/` | TMB, AMB, FGC and TRAM Barcelona GTFS feeds | The terms of each publisher |

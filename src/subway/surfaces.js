@@ -1,5 +1,6 @@
 import { THREE } from '../shared/util.js';
 import { band, banded, brushed, concrete, cubes, enamel, kerb, relief, ridges, wound, edge as edging, grooves, panels, ribs, speckled, stones, tread } from './signs.js';
+import { paved, field as pieces, wall as cladding } from './cladding.js';
 import { FIELDS, comb, faces } from './fittings.js';
 /* What a station is made of: a material for each of its surfaces. They carry their own light, see light.js. */
 export const basic = (map, more = {}) => new THREE.MeshBasicMaterial({ vertexColors: true, ...(map ? { map } : {}), ...more });
@@ -18,10 +19,10 @@ const field = k => keep('field ' + k, () => { const { of, make } = FIELDS[k], t 
 /** `signs` is the station's sheet, `high` how high its panels reach, `style` one of STYLES or undefined, `raised` the floor of raised tiles if it has one. */
 export function surfaces(spec, { signs, high, style, raised, line }) {
   const { room } = spec, skins = style?.skins(spec, keep), M = {
-    ...(style ? { wall: null, vault: null } : walls(spec, high)), plain: basic(null), signs: basic(signs), glow: new THREE.MeshBasicMaterial({ color: '#f4f8ff' }),
+    ...(style ? { wall: null, vault: null } : spec.clad ? clad(spec, high) : walls(spec, high)), plain: basic(null), signs: basic(signs), glow: new THREE.MeshBasicMaterial({ color: '#f4f8ff' }),
     ...floors(spec, style, raised), tread: basic(keep('t', tread)),
     ...(raised ? { relief: basic(ofTiles(relief, raised)) } : {}), ...(spec.ducts ? { duct: basic(keep('duct', wound)) } : {}), ...(room.pier ? { steel: basic(keep('steel', brushed)) } : {}),
-    stones: basic(keep('s', stones)), hall: basic(field(room.floor)), tile: basic(field(room.wall)), roof: basic(field(room.roof)), faces: basic(faces().map), comb: basic(keep('comb', comb)),
+    stones: basic(keep('s', stones)), hall: basic(room.ground ? laid(room.ground) : field(room.floor)), tile: basic(room.clad ? laid(room.clad) : field(room.wall)), roof: basic(field(room.roof)), faces: basic(faces().map), comb: basic(keep('comb', comb)),
     pane: new THREE.MeshBasicMaterial({ color: '#a9c2c6', transparent: true, opacity: .24, depthWrite: false, side: THREE.DoubleSide }), dark: basic(null), cap: basic(null), low: basic(null),
     bands: style ? null : [0, 1].map(i => basic(band(line, i, spec)))
   };
@@ -30,11 +31,16 @@ export function surfaces(spec, { signs, high, style, raised, line }) {
 }
 const UNDERFOOT = ['floor', 'edge', 'feel', 'guide2'];
 const ofTiles = (make, raised) => keep(make.name + JSON.stringify(raised), () => make(raised));
+/** The surfaces of a station somebody has described, see cladding.js. */
+const clad = ({ clad: { wall, other }, vault, at }, high) => ({ wall: basic(cladding(wall, at.bay, high)), ...(other ? { other: basic(cladding([...wall, ...other], at.bay, high)) } : {}), vault: basic(paved(vault.clad, vault.pitch)) });
+/** Walls and floors of a hall, laid in metres. */
+const laid = s => { const t = paved(s, 1.2), [w, h] = pieces(s, 1.2); t.repeat.set(1 / w, 1 / h); return t; };
 const walls = ({ seams, wall, joints, vault }, high) => ({
   wall: basic(seams ? enamel(wall, seams) : panels(wall, joints, high)), vault: basic(vault.concrete ? concrete(vault.concrete) : ribs(vault.tones)) });
 function floors({ floor }, style, raised) {
   const guide = basic(keep('g', grooves));
   if (raised) return { floor: style ? null : polished(ofTiles(banded, raised), .13, .3), grooves: polished(ofTiles(ridges, raised), .13, .3), guide, edge: polished(ofTiles(kerb, raised)) };
+  if (floor.laid) return { floor: polished(paved(floor.laid, 1.2), .13, floor.gloss), grooves: polished(keep('g', grooves)), guide, edge: polished(keep('e', edging)) };
   const own = () => floor.map ? keep('c' + floor, () => cubes(floor)) : keep(floor, () => speckled(floor));
   return { floor: style ? null : polished(own()), grooves: polished(keep('g', grooves)), guide, edge: polished(keep('e', edging)) };
 }

@@ -93,3 +93,13 @@ test('Rocafort has the platforms, streets and ledges of the real one',()=>{
 test('at every station one can step from the platform into a train with open doors',()=>{
   for(const l of lines) for(const [name] of l.ways[0].stops) { const p=at(l,name), x=TRAIN.doors[2]; let gap=0; for(let z=p.edge+.6;z>p.gap/2+.9;z-=.01) if(floor(p,x,z,0)===null && !room(x,z-p.gap/2,true)) gap++; assert.equal(gap,0,`${l.line} ${name}`); }
 });
+test('described stations wear what their description says, and keep to the size of real platforms',async()=>{
+  const {SURVEY,PLATFORMS}=await import('#city/facts'), names=new Set(lines.flatMap(l=>l.ways[0].stops.map(s=>l.line+' '+s[0]))); let worn=0;
+  for(const [key,s] of Object.entries(SURVEY)) {
+    assert.ok(names.has(key),key); assert.ok(s.wall.length,key);
+    for(const c of [...s.wall.map(w=>w[3]),...[s.ceiling,s.floor,s.hall,s.ground].filter(Boolean).map(q=>q[1])]) assert.match(c,/^#[0-9a-f]{6}$/,key);
+    const l=lines.find(l=>key.startsWith(l.line+' ')), name=key.slice(l.line.length+1), p=at(l,name); if(!p.spec.generic) continue;
+    worn++; assert.equal(p.spec.wall,s.wall[0][3],key); assert.ok(p.half<=60 && p.wall-p.edge<=6.01,key); assert.ok(p.spec.vault.crown>=4.3,key);
+  }
+  assert.ok(worn>180 && Object.keys(PLATFORMS).length);
+});

@@ -10,7 +10,7 @@ const R = .3; // room for one's shoulders
 /** ways: the entrances in the street that lead here (net.js); others: the lines one can change to. */
 export function plan(spec, line, ways = [], others = []) {
   const q = site(line, spec.name); if (!q) return null;
-  if (spec.generic) { q.gap = 3.5; q.decks = q.decks.map(d => d && { half: Math.min(60, Math.max(TRAIN.long / 2 + 1, d.half)), edge: 1.6, wide: Math.min(5, Math.max(3.6, d.wide)) }); }
+  if (spec.generic) { q.gap = 3.5; q.decks = q.decks.map(d => d && { half: Math.min(60, Math.max(TRAIN.long / 2 + 1, d.half)), edge: 1.6, wide: Math.min(5, Math.max(3.6, d.wide)) }); if (spec.size) q.decks = q.decks.map(d => ({ edge: 1.6, half: spec.size.half, wide: spec.size.wide ?? d?.wide ?? 4 })); }
   // Where the map has both tracks on one line, or a tube for each, the spec says how far apart they are drawn.
   else if (spec.gap) { q.gap = spec.gap; q.decks = q.decks.map(() => ({ half: spec.half, edge: spec.gap / 2, wide: spec.wide })); }
   // The edge lies close to the train, whatever the outline on the map says: it is good to a hand's breadth or two, and one has to get in.

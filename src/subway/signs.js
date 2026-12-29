@@ -7,8 +7,8 @@ export function picture(w, h, draw, { repeat = true } = {}) {
   const c = canvas(w, h); draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 export const dice = s => () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const grain = (g, w, h, n, dark, light, seed = 1) => { const roll = dice(seed); for (let i = 0; i < n; i++) { const a = roll(), b = roll(), c = roll(); g.fillStyle = c < .5 ? dark : light; g.fillRect(a * w, b * h, 1 + c * 2, 1 + c * 2); } };
-const cloud = (g, w, h, n, tone, seed) => { for (let i = 0; i < n; i++) { const x = hash(i, seed, 1) * w, y = hash(i, seed, 2) * h, r = (.05 + .2 * hash(i, seed, 4)) * w; for (const dx of [-w, 0, w]) { const q = g.createRadialGradient(x + dx, y, 0, x + dx, y, r); q.addColorStop(0, tone); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x + dx - r, y - r, 2 * r, 2 * r); } } };
+export const grain = (g, w, h, n, dark, light, seed = 1) => { const roll = dice(seed); for (let i = 0; i < n; i++) { const a = roll(), b = roll(), c = roll(); g.fillStyle = c < .5 ? dark : light; g.fillRect(a * w, b * h, 1 + c * 2, 1 + c * 2); } };
+export const cloud = (g, w, h, n, tone, seed) => { for (let i = 0; i < n; i++) { const x = hash(i, seed, 1) * w, y = hash(i, seed, 2) * h, r = (.05 + .2 * hash(i, seed, 4)) * w; for (const dx of [-w, 0, w]) { const q = g.createRadialGradient(x + dx, y, 0, x + dx, y, r); q.addColorStop(0, tone); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x + dx - r, y - r, 2 * r, 2 * r); } } };
 /** Terrazzo rhombs in three tones that look like stacked cubes. One picture is √3 a wide and 3 a deep. */
 export const cubes = ([top, left, right]) => picture(512, 1024, (g, w, h) => {
   const a = h / 3, X = w / 2; g.save();

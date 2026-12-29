@@ -1,5 +1,6 @@
 import { PIT } from './plan.js';
 import { pair } from './light.js';
+import { field } from './cladding.js';
 import { bench, bin, fire } from './fittings.js';
 /* A platform with a band of color over jointed panels, the usual kind. For the others see platforms.js. `c` is the station, see station.js. */
 const D = [1, -1];
@@ -14,14 +15,14 @@ class Deck {
   face(mat, y, z, high, o) { this.K.sheet(mat, [-this.half, y, this.z(z)], [2 * this.half, 0, 0], [0, high, 0], { to: this.inn, ...o }); }
   draw() {
     this.K.under(this.rows, .13); this.floor(); this.wallPanels();
-    if (this.tiles) { this.ledge(); this.slimPilasters(); } else this.pilasters();
+    if (this.tiles) { this.ledge(); this.slimPilasters(); } else if (!this.spec.clad) this.pilasters();
     this.overhead(); this.lights();
   }
   /** Floor between two distances from the tracks, its pattern laid in tx by tz metres. */
   strip(mat, a, b, tx, tz, x0 = -this.half, x1 = this.half) { this.K.sheet(mat, [x0, 0, this.z(a)], [x1 - x0, 0, 0], [0, 0, this.z(b - a)], { to: this.up, uv: [x0 / tx, a / tz, x1 / tx, b / tz] }); }
   floor() {
     const { M, spec, edge, wall, half, tiles, line, d } = this, size = tiles?.size, G = edge + 1.8, N = edge + 1.35;
-    const [w, deep] = tiles ? [7.6 * size, 4 * size] : spec.floor.map ? [Math.sqrt(3) * spec.cube, 3 * spec.cube] : [1.2, 1.2];
+    const [w, deep] = spec.floor.laid ? field(spec.floor.laid, 1.2) : tiles ? [7.6 * size, 4 * size] : spec.floor.map ? [Math.sqrt(3) * spec.cube, 3 * spec.cube] : [1.2, 1.2];
     const mat = spec.mat && line.ways[spec.mat.way] && (d > 0 ? 0 : 1) === spec.mat.way ? spec.mat : null;
     if (tiles) { const k = edge + 2 * size; this.strip(M.edge, edge - .06, k, 2 * size, 2 * size + .06); this.strip(M.floor, k, G, w, deep); }
     else this.strip(M.edge, edge - .06, edge + .34, .5, .4);
@@ -37,7 +38,7 @@ class Deck {
     const { K, M, spec, half, wall, bay, bays, high, inn, d } = this;
     for (let i = 0; i < bays; i++) {
       const x = -half + i * bay, R = d > 0 ? [x + bay, -bay] : [x, bay]; // reading direction of whoever faces the wall
-      if (spec.seams) K.patch(M.wall, (u, v) => [R[0] + R[1] * u, high * v, this.z(wall - .38 * v * v)], 5, 8, { to: [x, 1, 0] }); else K.sheet(M.wall, [R[0], 0, this.z(wall)], [R[1], 0, 0], [0, high, this.z(-.32)], { to: inn, step: .7 });
+      if (spec.clad) K.sheet(M.other && i % 4 === 2 ? M.other : M.wall, [R[0], 0, this.z(wall)], [R[1], 0, 0], [0, high, this.z(-spec.clad.slope)], { to: inn, step: .7 }); else if (spec.seams) K.patch(M.wall, (u, v) => [R[0] + R[1] * u, high * v, this.z(wall - .38 * v * v)], 5, 8, { to: [x, 1, 0] }); else K.sheet(M.wall, [R[0], 0, this.z(wall)], [R[1], 0, 0], [0, high, this.z(-.32)], { to: inn, step: .7 });
       K.sheet(M.bands[d > 0 ? 0 : 1], [R[0], high, this.z(wall - .4)], [R[1], 0, 0], [0, .56, this.z(-.2)], { to: inn, uv: [i % 3 / 3, 0, i % 3 / 3 + 1 / 3, 1] });
     }
   }
@@ -84,14 +85,16 @@ class Deck {
 // ---- what stands along the wall: benches, bins, fire boxes, maps, the lift
 /** A sheet of the signs, read by whoever faces the wall. */
 const sign = ({ K, M, S }, d, key, [x, y, z], w, h, o) => K.sheet(M.signs, [x, y, z], [-d * w, 0, 0], [0, h, 0], { uv: S.at[key], ...o });
+/** A low bench of one piece along the wall. */
+const slab = ({ K, M, p: { wall }, spec }, x, d) => { const [a, b] = pair(d * (wall - .5), d * wall), [e, f] = pair(d * (wall - .42), d * wall); K.block(M.plain, x - 1.2, .34, a, x + 1.2, .45, b, { color: spec.bench, step: .5 }); K.block(M.plain, x - 1.15, 0, e, x + 1.15, .34, f, { color: '#3a3b3c', skip: '-y+y', step: .7 }); };
 const THINGS = {
-  bench(c, x, d) { if (!c.tiles) bench(c.K, c.M, x, d * (c.p.wall - .14), d, c.spec.bench); },
+  bench(c, x, d) { if (c.spec.slab) slab(c, x, d); else if (!c.tiles) bench(c.K, c.M, x, d * (c.p.wall - .14), d, c.spec.bench); },
   bin(c, x, d) {
     const { K, M, p, tiles } = c, f = p.wall - (tiles ? .54 : .3), [a, b] = pair(d * f, d * (f + .06)); K.block(M.plain, x - .24, 0, a, x + .24, 1.28, b, { color: '#1f6b3f' });
     sign(c, d, 'bin', [x + d * .46 / 2, .02, d * (f - .003)], .46, 1.24, { to: [x, 1, 0], glow: 0, step: .6 }); bin(K, M, x, d * f, d);
   },
-  fire(c, x, d) { fire(c.K, c.M, x, 1.0, d * (c.p.wall - .42), d, c.S.at.fire); },
-  way(c, x, d) { sign(c, d, (x > 0) === (d > 0) ? 'wayL' : 'wayR', [x + d * .5 / 2, 1.72, d * (c.p.wall - .34)], .5, .25, { to: [x, 1, 0], glow: .9, step: .6 }); },
+  fire(c, x, d) { fire(c.K, c.M, x, 1.0, d * (c.p.wall - (c.spec.clad ? .02 + c.spec.clad.slope * .7 : .42)), d, c.S.at.fire); },
+  way(c, x, d) { sign(c, d, (x > 0) === (d > 0) ? 'wayL' : 'wayR', [x + d * .5 / 2, 1.72, d * (c.p.wall - (c.spec.clad ? .02 + c.spec.clad.slope : .34))], .5, .25, { to: [x, 1, 0], glow: .9, step: .6 }); },
   maps(c, x, d) {
     const { K, M, p } = c, w = p.bay / 2 - .16, f = p.wall - .56, to = [x, 1, 0], [a, b] = pair(d * f, d * p.wall), [g, h] = pair(d * (f - .06), d * f);
     K.block(M.plain, x - w, 0, a, x + w, 2.1, b, { color: '#e4e6e4', skip: '-y+y' + (d > 0 ? '+z' : '-z'), step: .6 }); K.block(M.glow, x - w, 2.02, g, x + w, 2.09, h, { glow: 1, step: 9 });
