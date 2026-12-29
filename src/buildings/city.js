@@ -40,6 +40,12 @@ class Shell {
     for (const q of all) { this.p.push(q.x, y + this.by, q.y); this.n.push(0, 127, 0, 0); this.f.push(q.x * scale, q.y * scale); this.l.push(lay, 1, 0, 0); this.c.push(col.r * 65535, col.g * 65535, col.b * 65535, this.grit * 65535); this.b.push(this.by); }
     for (const [a, b, d] of t) { const A = all[a], B = all[b], E = all[d], up = (B.x - A.x) * (E.y - A.y) - (B.y - A.y) * (E.x - A.x) < 0; this.i.push(k + a, k + (up ? b : d), k + (up ? d : b)); }
   }
+  /** A flat piece in space, its corners in order: a slope of a roof. */
+  face(corners, nor, uv, lay, col) {
+    const flat = corners.map(([x, , z]) => new THREE.Vector2(x, z)), k = this.p.length / 3;
+    for (const [i, [x, y, z]] of corners.entries()) { this.p.push(x, y + this.by, z); this.n.push(nor[0] * 127, nor[1] * 127, nor[2] * 127, 0); this.f.push(...uv[i]); this.l.push(lay, 1, 0, 0); this.c.push(col.r * 65535, col.g * 65535, col.b * 65535, this.grit * 65535); this.b.push(this.by); }
+    for (const [a, b, d] of THREE.ShapeUtils.triangulateShape(flat, [])) { const A = flat[a], B = flat[b], E = flat[d], up = (B.x - A.x) * (E.y - A.y) - (B.y - A.y) * (E.x - A.x) < 0; this.i.push(k + a, ...(up === nor[1] > 0 ? [k + b, k + d] : [k + d, k + b])); }
+  }
   geo() { const g = new THREE.BufferGeometry(), A = (n, a, s, q) => g.setAttribute(n, new THREE.BufferAttribute(a, s, q)); A('position', new Float32Array(this.p), 3); A('normal', new Int8Array(this.n), 4, true); A('fuv', new Float32Array(this.f), 2); A('fl', new Int16Array(this.l), 4); A('color', new Uint16Array(this.c), 4, true); A('by', new Float32Array(this.b), 1); g.setIndex(this.i); return g; }
 }
 /** Stands in for the pictures behind the windows where a graphics card refuses the full shader: rooms are dark by day and lit after dark. */

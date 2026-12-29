@@ -7,6 +7,7 @@ import { gritAt } from './grime.js';
 import { groundFloor } from './groundFloor.js';
 import { hangBalconies } from './balconies.js';
 import { onSkin } from './recess.js';
+import { faces, planesOf, profile, rise, widen } from './pitched.js';
 import { inside } from '../shared/ring.js';
 import { shopless } from './places.js';
 import { showPhoto } from './photoFront.js';
@@ -16,6 +17,8 @@ import { Wall, WHITE, hexOf } from './wall.js';
 /* One house of a tile: its roof and its walls, from the pavement to the cornice. `site` is what its tile keeps while its houses go up,
    see raise() in city.js. */
 const SHEETS = ['#a9aaa6', '#bdbab2', '#9b9d9c'].map(c => new THREE.Color(c)), STEEL = new THREE.Color('#b9bdb9'), SLATE = new THREE.Color('#5d6068');
+/** Old and newer clay, and now and then dark tiles; how far the eaves stand out. */
+const CLAY = ['#ffffff', '#ffffff', '#e9d3c4', '#d9c2b0', '#a9a29c'].map(c => new THREE.Color(c)), EAVE = .3;
 /** How high over the floor the openings end, as a share of the floor: the moulding goes above. */
 const HEAD = { D: .825, G: .85 }, headOf = open => !WINDOWS.D && HEAD[open] || .93;
 /** The middle of an outline, its area and how many corners it has. */
@@ -35,16 +38,20 @@ export function survey(site, ui, u) {
     mine: site.own[b], // a well-known one that only needs its walls to stop the wheel
     booth: pub === 2 && shape.ar < 130 && shape.m < 14, // glass and steel, free-standing
     // A low house standing by itself is seen from all sides, so none is a blank wall. Tanks and other round things have no windows.
+    // A photograph fixes where a front ends, so a photographed house keeps its flat top.
+    pitch: u.pitch && !mark && !site.own[b] && !u.setback && u.pitch,
     alone: n < 2 && shape.ar < 450 && shape.m <= 12 && u.walls.every(w => w[4] < .1 && w[5] < 2) };
 }
 export function build(site, house) {
   const { u, mine, cx, cz } = house, { ox, oz, rims } = site, shell = house.shell = site.at(cx, cz);
+  if (house.pitch) house.look = site.look(house.b, house.n, house.pub, house.part);
   shell.by = rims.by = u.base; shell.grit = rims.grit = gritAt(cx + ox, cz + oz);
   if (mine) {
     u.drawn = true;
     if (!mine.roof) { u.walls.forEach(w => w[4] < 2 && site.stop(w)); return; }
     shell.poly(house.rings, mine.roof(house.h), 1 / 1.6, LAY.roof, WHITE);
-  } else roof(site, house);
+  } else if (house.pitch) pitchedRoof(house);
+  else roof(site, house);
   for (const w of u.walls) buildWall(site, house, w);
 }
 // ---- the roof
@@ -52,6 +59,33 @@ function roof(site, house) {
   const { u, b, n, ar, pub, h, rings, shell } = house, wide = pub === 2 || ar > (pub ? 450 : 2600); // halls and stadiums are not roofed in clay
   shell.poly(rings, h, 1 / 1.6, !wide && hash(b, 3) < .8 ? LAY.roof : LAY.plain, wide ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE);
   if (u.setback) setback(house); else if (n > 3 && ar > 70) roofThings(site, house);
+}
+/** Clay tiles on the measured slopes, their eaves, and the walls carried up to meet them. */
+function pitchedRoof(house) {
+  const { rings, h, shell, pitch, b } = house, ring = rings[0], planes = planesOf(ring, pitch), wide = widen(ring, EAVE);
+  const tone = CLAY[Math.floor(hash(b, 6) * CLAY.length)], wall = house.tone ?? house.look.col;
+  for (const { plane: [dx, dz], corners } of faces(wide, planes)) {
+    const l = Math.hypot(dx, 1, dz), g = Math.hypot(dx, dz) || 1, ux = -dz / g, uz = dx / g; // along the eaves; the tiles run up the slope
+    shell.face(corners.map(([x, y, z]) => [x, h + y, z]), [-dx / l, 1 / l, -dz / l], corners.map(([x, , z]) => [(x * ux + z * uz) / 1.6, (x * dx + z * dz) / g * Math.hypot(1, g) / 1.6]), LAY.tiles, tone);
+  }
+  const n = ring.length / 2; let area = 0;
+  for (let i = 0; i < n; i++) { const j = (i + 1) % n; area += ring[i * 2] * ring[j * 2 + 1] - ring[j * 2] * ring[i * 2 + 1]; }
+  for (let i = 0; i < n; i++) {
+    const j = (i + 1) % n, [p, q] = area > 0 ? [i, j] : [j, i], len = Math.hypot(ring[q * 2] - ring[p * 2], ring[q * 2 + 1] - ring[p * 2 + 1]);
+    if (len < .04) continue;
+    const top = profile(planes, ring[p * 2], ring[p * 2 + 1], ring[q * 2], ring[q * 2 + 1]);
+    const out = [(ring[q * 2 + 1] - ring[p * 2 + 1]) / len, 0, -(ring[q * 2] - ring[p * 2]) / len];
+    for (let k = 0; k + 1 < top.length; k++) {
+      const [ax, ay, az] = top[k], [bx, by, bz] = top[k + 1];
+      // under the eaves
+      const beyond = ([x, , z]) => { const t = Math.hypot(x - ring[p * 2], z - ring[p * 2 + 1]) / len, X = wide[p * 2] + (wide[q * 2] - wide[p * 2]) * t, Z = wide[p * 2 + 1] + (wide[q * 2 + 1] - wide[p * 2 + 1]) * t; return [X, h + rise(planes, X, Z) - .06, Z]; };
+      const under = [[ax, h + ay - .06, az], [bx, h + by - .06, bz], beyond(top[k + 1]), beyond(top[k])];
+      shell.face(under, [0, -1, 0], under.map(([x, , z]) => [x / 3, z / 3]), LAY.plain, wall);
+      if (ay < .02 && by < .02) continue;
+      const s = Math.hypot(bx - ax, bz - az) / 3;
+      shell.quad([bx, h, bz], [ax, h, az], [ax, h + ay, az], [bx, h + by, bz], out, 0, h / 3, s, (h + Math.max(ay, by)) / 3, LAY.plain, 1, 0, wall);
+    }
+  }
 }
 /** The smaller storey on top. */
 function setback({ u, h, shell }) {
@@ -78,7 +112,7 @@ function buildWall(site, house, [x0, z0, x1, z1, from, kind]) {
   if (w.grounded && !house.booth) site.t.walls.push([x0 + site.ox, z0 + site.oz, x1 + site.ox, z1 + site.oz, w.base + house.h, site.t.deck ? w.base : -Infinity, w.nx, w.nz]);
   const photos = photosOn(w); w.footed = w.grounded && !photos.length;
   if (w.grounded && !w.footed) w.footing();
-  if (house.booth) booth(w); else { if (lo < w.hi + .5) parapet(w); clothe(w, photos); }
+  if (house.booth) booth(w); else { if (lo < w.hi + .5 && !house.pitch) parapet(w); clothe(w, photos); }
 }
 /** The photographs that show this wall. */
 function photosOn(w) {

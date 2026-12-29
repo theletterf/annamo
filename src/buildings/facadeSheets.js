@@ -89,14 +89,24 @@ const shutters = ['#93938a','#686e6c','#b9ac96'];
 const plain = () => new Tile();
 const medianera = () => { const t = new Tile('#d9b79a', { t: 130 }); for (let k = 0; k < 40; k++) t.r(hash(k) * 100, hash(k, 1) * 100, 6 + hash(k, 2) * 22, 4 + hash(k, 3) * 18, `rgba(${hash(k, 4) < .5 ? '255,235,210' : '130,80,55'},.10)`, { h: 126 + hash(k, 5) * 5, g: 235, t: 130 }); for (let y = 0; y < 14; y++) t.r(0, y * 7.14, 100, .5, 'rgba(90,45,30,.25)', { h: 105, g: 235, t: 130 }); return t; };
 const rasilla = () => { const t = new Tile('#a85f45', { t: 40 }); for (let y = 0; y < 14; y++) for (let x = 0; x < 7; x++) t.r((x + (y % 2) / 2) * 14.28 + .4, y * 7.14 + .4, 13.5, 6.4, `hsl(${12 + hash(x, y) * 8},${36 + hash(y, x) * 14}%,${40 + hash(x, y, 7) * 12}%)`, { h: 135, g: 215, t: 40 }); return t; };
+/** Curved clay tiles in rows, for sloped roofs: up the sheet is up the slope. */
+const teula = () => {
+  const t = new Tile('#8f4a34', { t: 40 });
+  for (let x = 0; x < 8; x++) for (let y = 0; y < 5; y++) {
+    const l = 41 + hash(x, y, 3) * 13, hue = 13 + hash(x, y) * 9, sat = 40 + hash(y, x) * 14;
+    for (let k = 0; k < 5; k++) t.r(x * 12.5 + 1.2 + k * 2, y * 20, 2.05, 19, `hsl(${hue},${sat}%,${l + [-11, 0, 7, 1, -12][k]}%)`, { h: [135, 175, 195, 175, 135][k], g: 205, t: 40 });
+    t.r(x * 12.5 + 1.2, y * 20 + 18, 10, 2, 'rgba(40,15,8,.55)', { h: 110, g: 210 });
+  }
+  return t;
+};
 const nO = OPEN.length * 3, store = nO + 6 + GROUND.length + shutters.length;
 export function shutterPart(seed) {
   return seed%3 ? GROUND.length+Math.floor(seed/3)%shutters.length
     : unbranded[Math.floor(seed/3)%unbranded.length];
 }
-export const LAY = { open: c => OPEN.indexOf(c) * 3, court: nO, bay: nO + 3, shop: nO + 6, store, plain: store + storeCount, party: store + storeCount + 1, roof: store + storeCount + 2 };
+export const LAY = { open: c => OPEN.indexOf(c) * 3, court: nO, bay: nO + 3, shop: nO + 6, store, plain: store + storeCount, party: store + storeCount + 1, roof: store + storeCount + 2, tiles: store + storeCount + 3 };
 export function facadeSheets() {
-  const kit = { Tile, slats }, tiles = [...styles.flatMap((f, i) => [0, 1, 2].map(v => WINDOWS[OPEN[i]]?.(kit, v) ?? f(v))), ...shops.map((f, i) => f(i)), ...shutters.map(roller), ...Array.from({length:storeCount}, (_,i) => storefront(new Tile(),i)), plain(), medianera(), rasilla()], n = tiles.length, col = new Uint8Array(S * S * 4 * n), mat = new Uint8Array(S * S * 4 * n);
+  const kit = { Tile, slats }, tiles = [...styles.flatMap((f, i) => [0, 1, 2].map(v => WINDOWS[OPEN[i]]?.(kit, v) ?? f(v))), ...shops.map((f, i) => f(i)), ...shutters.map(roller), ...Array.from({length:storeCount}, (_,i) => storefront(new Tile(),i)), plain(), medianera(), rasilla(), teula()], n = tiles.length, col = new Uint8Array(S * S * 4 * n), mat = new Uint8Array(S * S * 4 * n);
   tiles.forEach((t, k) => {
     const a = t.c.getImageData(0, 0, S, S).data, b = t.m.getImageData(0, 0, S, S).data, o = k * S * S * 4, H = (x, y) => b[(((y + S) % S) * S + ((x + S) % S)) * 4];
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
