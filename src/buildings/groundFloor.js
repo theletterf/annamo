@@ -1,9 +1,10 @@
 import { STOREY } from '#city/facts';
 import * as FACTS from '#city/facts';
+import { shopObjects } from './livedDetails.js';
 import { schedule } from './business.js';
 import { hasDisplays } from './displays.js';
 import { storeys, bayOf } from './footing.js';
-import { H } from '../shared/land.js';
+import { H, TILE } from '../shared/land.js';
 import PARTS from './parts.json';
 import { showPhoto } from './photoFront.js';
 import { INDUSTRY } from './places.js';
@@ -101,12 +102,41 @@ function shop(w, u) {
   const U = Math.round(wide * 20), V = Math.round(tall * 20); // whole numbers change nothing on the sheet: they tell the shader the size of the front, in 5 cm
   w.quad(s, e, y0, top, U, V, U + 1, V + 1, LAY.store + type, code, w.color, 0, roomSeed(trade === VACANT ? room : variantRoom(room, seed), seed));
   things.shutters.push([X, y0, Z, yaw, [wide * .91, tall * .79, 1]]);
-  t.panes.push({ x: X + ox, z: Z + oz, nx, nz, code, w: wide, type, seed, room, door: doorCentre(type) }); // people stop to look in: company.js
-  const awning = type !== 5 && tall > 4.25 && hash(A, B, 47) < KINDS[type].awning;
+  const door = doorCentre(type), cfg = FACTS.STREET_DETAIL;
+  t.panes.push({ x: X + ox, z: Z + oz, nx, nz, code, w: wide, type, seed, room, door }); // people stop to look in: company.js
+  const canopy = cfg && record && tall > 3.4 && wide > 2.8 && KINDS[type].awning >= .22;
+  const awning = type !== 5 && (canopy || tall > 4.25) && hash(A, B, 47) < KINDS[type].awning;
+  if (cfg && record?.type >= 0 && things.menu.length + things.crates.length < w.site.detail * 4)
+    streetSide(w,u,cfg.furniture[type],door);
   if (record) nameShop(w, u, type, code, awning);
   if (type === 5) things.crosses.push([X - w.dx * wide * .37, y0 + tall * .702, Z - w.dz * wide * .37, yaw, .75, new THREE.Color(-code / 16384, 1, 1)]);
-  else if (awning) things.awn.push([X + nx * .02, y0 + tall * .655, Z + nz * .02, yaw, [wide * .87, 1, 1], pick(AWNINGS, hash(A, B, 4))]);
+  else if (awning) {
+    const striped = canopy && hash(A,B,54) < .71;
+    const mount = canopy ? Math.min(tall-.25,Math.max(3,tall*.76)) : tall*.655;
+    things[striped?'stripe':'awn'].push([X+nx*.02,y0+mount,Z+nz*.02,yaw,
+      [wide*(canopy ? .78+.1*hash(A,B,48) : .87),canopy ? .75 : 1,canopy ? .8+.37*hash(A,B,49) : 1],pick(cfg?.awnings??AWNINGS,hash(A,B,4))]);
+  }
 }
+/** Sidewalk furniture stays close to the window and leaves room to pass. */
+function streetSide(w, { X, Z, wide, seed }, kind, door) {
+  if (!kind) return;
+  const { site: { t, ox, oz, things }, nx, nz, yaw } = w;
+  const point = (a,b) => [X+nz*a+nx*b,Z-nx*a+nz*b];
+  const obstacles = t.W.things;
+  const free = (a,b) => {
+    const [x,z] = point(a,b);
+    return x > .3 && z > .3 && x < TILE-.3 && z < TILE-.3 && t.paved(x,z);
+  };
+  const p = shopObjects(kind,seed,wide,door,free);
+  if (!p) return;
+  const [x,z] = point(p.along,p.out);
+  if ([obstacles.table,obstacles.bench,obstacles.bus,obstacles.kiosk,obstacles.bins,t.W.trees].some(list =>
+    list.some(([a,b]) => Math.abs(a-x)<1.9 && Math.abs(b-z)<1.9))) return;
+  things[kind].push([x,t.street(x,z)-w.base,z,yaw+(hash(seed,74)-.5)*.24,1]);
+  const [a,b]=point(p.along-p.half,p.out),[c,d]=point(p.along+p.half,p.out);
+  t.solid.push(Object.assign([a+ox,b+oz,c+ox,d+oz],{low:true}));
+}
+
 /** The sign over the window, once for each name in a tile. */
 function nameShop({ site: { labels, things }, nx, nz, yaw }, { X, Z, y0, tall, wide, record, seed }, type, code, awning) {
   const label = record.name, key = label?.toUpperCase() || type;

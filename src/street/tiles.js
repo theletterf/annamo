@@ -12,8 +12,11 @@ import { H, TILE, land } from '../shared/land.js';
 import { rise } from '../transit/stands.js';
 import { Decks } from './decks.js';
 import { layRoads } from './rondas.js';
+import { wearRepairs } from './repairs.js';
+import { RETRO } from '../render/retro.js';
 import { pave, F, SIDE } from './ground.js';
 import { raise } from '../buildings/city.js';
+import * as city from '#city/facts';
 import { SCHOOL } from '../buildings/places.js';
 import { plant, furnish, lit, thin } from '../nature/nature.js';
 import { growForest } from '../nature/forest.js';
@@ -67,9 +70,10 @@ class Tile {
     for (const k of ['trees', 'lamps']) this.W[k] = this.W[k].filter(r => offPitch(r[0] + this.ox, r[1] + this.oz, 0));
     if (this.W.road) this.deck = new Decks(this.W.road); yield; while(prep?.pending) yield 1;
     yield* pave(this, hi, prep?.data);
+    if (city.STREET_DETAIL && !RETRO) wearRepairs(this, MOBILE ? 8 : hi ? 32 : 18);
     prep=null;
     if (this.deck) yield* layRoads(this, this.W.road, this.deck, lit.bulb);
-    yield; yield* raise(this); yield* plant(this, hi); yield* growForest(this, hi, (x, z) => !taken(x + this.ox, z + this.oz) && !inBed(x + this.ox, z + this.oz)); yield* dressParks(this, (x, z) => !taken(x + this.ox, z + this.oz) && offPitch(x + this.ox, z + this.oz)); yield* park(this); yield* furnish(this); yield* playFountains(this, this.W.things.fount, falls); yield* hangRoadSigns(this, hi); yield* hangPlaques(this); yield* setStops(this, hi); yield* setPosts(this); yield* setPlay(this, (x, z) => !taken(x, z)); yield* layPitches(this, pitch.own); setKiosks(this); yield* strew(this); metroEntrances(this,world.metro); traffic.add(this); yield;
+    yield; yield* raise(this, MOBILE ? 1 : hi ? 3 : 2); yield* plant(this, hi); yield* growForest(this, hi, (x, z) => !taken(x + this.ox, z + this.oz) && !inBed(x + this.ox, z + this.oz)); yield* dressParks(this, (x, z) => !taken(x + this.ox, z + this.oz) && offPitch(x + this.ox, z + this.oz)); yield* park(this); yield* furnish(this); yield* playFountains(this, this.W.things.fount, falls); yield* hangRoadSigns(this, hi); yield* hangPlaques(this); yield* setStops(this, hi); yield* setPosts(this); yield* setPlay(this, (x, z) => !taken(x, z)); yield* layPitches(this, pitch.own); setKiosks(this); yield* strew(this); metroEntrances(this,world.metro); traffic.add(this); yield;
     for (const s of SPOTS) if (Math.floor(s.x / TILE) === this.i && Math.floor(s.z / TILE) === this.j) { const g = new THREE.Group(); s.mapped ? s.build(g, this.W.units.filter(u => u.rings[0].some((v, k) => !(k % 2) && Math.hypot(v + this.ox - s.x, u.rings[0][k + 1] + this.oz - s.z) < 62))) : s.build(g); g.position.set(s.mapped ? 0 : -this.ox, H(s.x, s.z), s.mapped ? 0 : -this.oz); this.group.add(g); this.spots.push(g); g.updateMatrixWorld(true); yield 1; }
     const stand = base => { const g = new THREE.Group(); g.position.set(-this.ox, base, -this.oz); this.group.add(g); return g; }; this.hand = []; yield* erect(this.claims, base => { const g = stand(base); this.hand.push(g); return g; });
     { const g = stand(0); this.schools = this.places.signs.filter((s,i,all) => s[4] === SCHOOL && !all.slice(0,i).some(a => a[4] === SCHOOL && Math.hypot(s[0]-a[0],s[1]-a[1]) < 8)); dressPlaces(g, this.places.signs, this.claims, H); g.updateMatrixWorld(true); this.claims = this.places = null; yield; }

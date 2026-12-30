@@ -1,5 +1,7 @@
 import { hash, lerp, pick } from '../shared/util.js';
 import { LAY } from './facadeSheets.js';
+import * as city from '#city/facts';
+import { balconyObjects } from './livedDetails.js';
 import { hexOf } from './wall.js';
 /* Balconies and glazed bays on the floors of a front, as compose() in fronts.js has planned them. `f` numbers the floors over the ground floor. */
 const PLANTS = ['#fff9e4', '#e8f4dc', '#e4cda9'];
@@ -30,7 +32,13 @@ function glazedBay(w, { f, y, high }, s, last) {
 function balcony(w, floor, s, wide, kind, deep, canvas) {
   if (wide < .5) return;
   const { site: { things }, yaw } = w, { f, floors, y } = floor, [X, , Z] = w.at(s, 0, 0), out = ('ic'.includes(kind) ? lerp(.8, .45, f / floors) : 1.05) * deep, shape = [wide, 1, out], b = { X, Z, s, wide, out };
-  if (deep === 1 && wide > 1.3 && 'icmr'.includes(kind)) plants(w, floor, b);
+  if (deep === 1 && wide > 1.3 && 'icmr'.includes(kind)) {
+    const cfg = city.STREET_DETAIL;
+    const o = cfg && !w.house.pub && things.balconyObjects.length < w.site.detail * 8 ?
+      balconyObjects(luckOf(w,s), wide, out, f, cfg.balcony) : null;
+    if (o) things.balconyObjects.push([...w.spot(s+o.along,y+.098,o.out),o.scale,o.color]);
+    else plants(w, floor, b);
+  }
   if ('icm'.includes(kind)) {
     if (wide > 2 && deep === 1) airing(w, floor, b);
     things.slab.push([X, y, Z, yaw, shape]); things.rail.push([X, y, Z, yaw, shape, Math.max(1, Math.round(wide / 1.9))]);
@@ -53,8 +61,12 @@ function plants(w, { f, y }, { X, Z, s, wide, out }) {
 /** Laundry, or a flag. */
 function airing(w, { f, y }, { X, Z, s, out }) {
   const { site: { things }, yaw } = w, r = hash(X * 10, y * 10, Z * 10);
-  if (r < .055) things.laundry.push([X, y, Z, yaw, [.85 + 3 * r, 1, out], r < .027 ? '#cfddd7' : '#fde2c4']);
-  else if (r < .083) things.flag.push([X, y, Z, yaw, [.8 + hash(luckOf(w, s), f) * .36, 1, out]]);
+  const palette = city.STREET_DETAIL?.laundry;
+  if (palette && r >= .055 && r < .083) things.flag.push([X, y, Z, yaw, [.8 + hash(luckOf(w, s), f) * .36, 1, out]]);
+  else if (palette && w.site.detail && !w.house.pub && r < .11 && things.laundry.length < w.site.detail * 11) {
+    things.laundry.push([X, y, Z, yaw, [.82 + 2 * r, .88 + .14 * hash(X,Z,12), out], pick(palette, hash(X,Z,19))]);
+  } else if (!palette && r < .055) things.laundry.push([X, y, Z, yaw, [.85 + 3 * r, 1, out], r < .027 ? '#cfddd7' : '#fde2c4']);
+  else if (!palette && r >= .055 && r < .083) things.flag.push([X, y, Z, yaw, [.8 + hash(luckOf(w, s), f) * .36, 1, out]]);
 }
 /** A slatted blind out of the door and over the railing, here and there. */
 function letDown(w, { f, floors, y }, j, kind, color) {

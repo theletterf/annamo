@@ -1,5 +1,6 @@
 import { matchRoof } from './roof.js';
 import {siteDetails,cloth} from './patina.js';
+import { streetKit, stripedAwning, washing } from './livedDetails.js';
 import { ROOF_THINGS, rooftopKit } from './rooftops.js';
 import {wallGLSL,wallSheet} from './grime.js';
 import {cityHour,hoursGLSL,restDay} from './business.js';
@@ -217,7 +218,7 @@ function dresser(t) {
 /** Heights in these lists are counted from the floor of the house in hand. */
 class Up extends Array { static by = 0; push(r) { r[1] += Up.by; return super.push(r); } }
 /** What hangs on the houses, in the order it is drawn. */
-const THINGS = ['works', 'flag', 'blinds', 'persiana', 'heads', 'trim', 'quoins', 'quoinsR', 'sill', 'laundry', 'ac', 'louver', 'pots', 'shutters', 'crosses', 'slab', 'corb', 'glassy', 'urns', 'gables', 'dorm', 'balc', 'tops', 'tanks', 'aer', 'awn', ...ROOF_THINGS];
+const THINGS = ['works', 'flag', 'blinds', 'persiana', 'heads', 'trim', 'quoins', 'quoinsR', 'sill', 'laundry', 'ac', 'louver', 'pots', 'shutters', 'crosses', 'slab', 'corb', 'glassy', 'urns', 'gables', 'dorm', 'balc', 'tops', 'tanks', 'aer', 'awn', 'stripe', 'balconyObjects', 'crates', 'menu', ...ROOF_THINGS];
 let kit = null;
 /** Tells the wheel about the walls of the well-known houses, which are drawn in landmarks/. */
 function known(site) {
@@ -232,10 +233,10 @@ function known(site) {
   };
 }
 /** What the houses of a tile share while they go up: see house.js */
-function prepare(t) {
+function prepare(t, detail) {
   const { ox, oz, W } = t, own = {}, cells = new Map(); for (const s of SPOTS) for (const u of W.units) if (inside(u.rings[0], s.x - ox, s.z - oz)) own[u.b] = s;
   t.places = placesAt(t.i, t.j, W.units); t.claims = claim(W, ox, oz, t.places);
-  const site = { t, ox, oz, own, cells, rims: new Shell(), used: new Set(), labels: new Set(), things: Object.fromEntries([...THINGS, 'rail', 'signs'].map(k => [k, new Up()])),
+  const site = { t, ox, oz, own, cells, detail: RETRO ? 0 : detail, rims: new Shell(), used: new Set(), labels: new Set(), things: Object.fromEntries([...THINGS, 'rail', 'signs'].map(k => [k, new Up()])),
     /** The mesh for a quarter of the tile. */
     at(x, z) { const k = (x > 200 ? 1 : 0) + (z > 200 ? 2 : 0); return cells.get(k) ?? cells.set(k, new Shell()).get(k); },
     /** Lets a wall stop the wheel. */
@@ -255,8 +256,8 @@ function special({ t, own, pics, known, plants }, ui, u) {
   return known(u) || !own[u.b] && !pics.of?.get(u.b) && plants.take(u, t.places.part.get(ui) ?? t.places.kind.get(u.b)); // factories and warehouses, see factories.js
 }
 /** The houses of one tile. */
-export function* raise(t) {
-  kit ??= stock(); const site = prepare(t); let busy = 0;
+export function* raise(t, detail) {
+  kit ??= stock(); const site = prepare(t, detail); let busy = 0;
   const roofs = t.W.roofs;
   for (const [ui, u] of t.W.units.entries()) {
     if (roofs?.[ui]) u.roof = matchRoof(u, roofs[ui]);
@@ -363,9 +364,15 @@ function stock() {
       return Array.from({ length: n }, (_, i) => { const t = (i + .5) / n; return box(1, len * .9, .022, 0, 0, 0, i % 2 ? '#fff' : '#d8d8d8').rotateX(tilt).translate(0, from[0] + dy * t, from[1] + dz * t); }); };
     K.persiana = [merge([...slats([2.35, .08], [1.12, 1], 13), ...slats([1.12, 1], [.62, 1.03], 5)]), std({ side: THREE.DoubleSide }), { far: SPARE ? 70 : 140, cell: 90, shadow: false }]; }
   const rails = {}; K.rail = k => rails[k] ??= [merge([strip([-.5, .97], [.5, .97], 1.3 * k), strip([-.5, 0], [-.5, .97], .5), strip([.5, .97], [.5, 0], .5)]), rm, { far: 190, shadow: false }];
+  if (FACTS.STREET_DETAIL) {
+    streetKit(K,std);
+    K.laundry[0]=washing();
+    K.stripe=[stripedAwning(),std({side:THREE.DoubleSide}),{far:125,cell:120,shadow:false}];
+    if (!SPARE) cloth(K.stripe[1]);
+  }
   siteDetails(K,std);
   rooftopKit(K, std);
-  K.laundry[1]=cloth(std());
+  K.laundry[1]=cloth(std(FACTS.STREET_DETAIL ? {side:THREE.DoubleSide} : {}), !!FACTS.STREET_DETAIL);
   cloth(K.awn[1]); cloth(K.blinds[1]);
   return K;
 }
