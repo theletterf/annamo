@@ -9,7 +9,6 @@ Nothing you hear is synthesized in code. The voices are generated speech (see [A
 | `fx-blackbird.mp3` | [Blackbird (isolated)](https://freesound.org/people/richwise/sounds/811988/) | richwise | CC0 |
 | `fx-boules.mp3` | [250710_20h42 Espéraza Terrain de pétanque de la gare - Grasshoppers- MKE600](https://freesound.org/people/Sadiquecat/sounds/816268/) | Sadiquecat | CC0 |
 | `fx-brake.mp3` | [bus_arrive_braking1](https://freesound.org/people/limiik/sounds/769568/) | limiik | CC0 |
-| `fx-cafe.mp3` | [Terrace Cafe.aiff](https://freesound.org/people/simongray/sounds/212932/) | simongray | CC0 |
 | `fx-chairs.mp3` | [Chair.wav](https://freesound.org/people/LukeUPF/sounds/233050/) | LukeUPF | CC0 |
 | `fx-cricket.mp3` | [A single cricket at night](https://freesound.org/people/LukaCafuka/sounds/750840/) | LukaCafuka | CC0 |
 | `fx-cups.mp3` | [coffee_serve01.flac](https://freesound.org/people/Aiyumi/sounds/421927/) | Aiyumi | CC0 |
@@ -58,7 +57,6 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `roll-loop.mp3` | [Interior Car Drive Night Shelby Rd East Nashville - 2015 Mazda Cx-5 T5](https://freesound.org/people/tickle_feet_frida/sounds/847763/) | tickle_feet_frida | CC0 |
 | `scrub-loop.mp3` | [Tire.ogg](https://freesound.org/people/egomassive/sounds/536769/) | egomassive | CC0 |
 | `city-loop.mp3` | [City Ambience, Night](https://freesound.org/people/HECKFRICKER/sounds/723696/) | HECKFRICKER | CC0 |
-| `murmur-loop.mp3` | [Medium Crowd Walla](https://freesound.org/people/IENBA/sounds/867051/) | IENBA | CC0 |
 | `leaves-loop.mp3` | the same recording as `fx-leaves` | Valerie-Vivegnis | CC0 |
 | `leafrain-loop.mp3` | [Tropical Rain - light in a forest with drop hitting the leaves](https://freesound.org/people/nyoz/sounds/615747/) | nyoz | CC0 |
 | `sea-loop.mp3` | [Ambiance_Ocean_Ribeira_Grande_Loop_Stereo_02](https://freesound.org/people/Nox_Sound/sounds/829629/) | Nox_Sound | CC0 |

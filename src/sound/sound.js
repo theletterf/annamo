@@ -13,7 +13,7 @@ import * as calls from './soundCalls.js';
 const BEDS = {
   falling: ['rain', 2, 'out'], patter: ['patter', 2.6, 'out'], spray: ['spray', 2, 'out'],
   wind: ['wind', 3, 'out'], tyre: ['roll', 2.2, 'out'], scrub: ['scrub', 1.3, 'out'],
-  city: ['city', 3, 'street'], murmur: ['murmur', 2.3, 'street'], leaves: ['leaves', 1.7, 'street'], leafRain: ['leafrain', 2.1, 'street'],
+  city: ['city', 3, 'street'], leaves: ['leaves', 1.7, 'street'], leafRain: ['leafrain', 2.1, 'street'],
   surf: ['sea', 3.5, 'street'], crickets: ['crickets', 1, 'street']
 };
 /** Travel without a motor, and without wheels. */
@@ -66,11 +66,10 @@ class Surroundings {
     this.scrub.set(slide * (car ? .085 : .055) * (1 - this.shower * .35), .06);
     this.scrub.rate(.85 + slide * .25 - this.shower * .15, .08);
   }
-  /** The city's hum and the talk at café tables. */
-  town(hour, tables, quiet) {
+  /** The city's hum. */
+  town(hour, quiet) {
     const busy = .35 + .65 * clamp((hour - 6) / 2) * clamp((25 - hour) / 3);
     this.city.set((quiet ? .035 : .16) * busy, .5);
-    this.murmur.set(tables * .12 * (1 - this.shower * .8) * busy, .3);
   }
   /** Leaves, the sea and crickets. */
   nature(trees, sea, park, night) {
@@ -152,7 +151,7 @@ export function makeSound() {
       if (t - heard < .05) return;
       heard = t;
       const audible = !master.silent && !master.blurred, day = clamp((hour - 6) / 1.5) * clamp((21.5 - hour) / 1.5);
-      around.town(hour, at.tables, quiet); around.nature(at.trees, at.sea ?? 0, at.park ?? 0, 1 - day);
+      around.town(hour, quiet); around.nature(at.trees, at.sea ?? 0, at.park ?? 0, 1 - day);
       const near = quiet || zombies ? [] : nearest(cars.concat(rail), me);
       motors(me, near, audible, (pan, d) => { if (audible) s.shot('air-brake', { v: .25 / (1 + (d / 6) ** 1.5), to: s.place(pan) }); }); clips(audible, me, people, at, hour, zombies, near);
       around.sometimes(t, at, me, day, quiet);

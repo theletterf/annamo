@@ -44,7 +44,7 @@ test('speech and effects cover the complete shipped script', () => {
     for (const k of surroundings(at, 12, { x: 0, z: 0 }).effects) effects.add('fx-' + k);
   }
   const clips = [...Object.values(lines).flat(), ...Object.values(undead).flat(), ...motors.map(k => 'motor-' + k), ...effects].sort();
-  assert.equal(clips.length, 210);
+  assert.equal(clips.length, 209);
   assert.deepEqual(clips, Object.keys(JSON.parse(readFileSync('tools/assets/street-audio.json'))).sort());
   assert.deepEqual(clips.map(k => k + '.mp3'), readdirSync('public/audio').sort());
 });
@@ -59,6 +59,13 @@ test('a city with lines of its own has a recording of every one', async () => {
     assert.deepEqual(heard.filter(n => !n.startsWith('en-')).sort(), Object.keys(own).sort());
     for (const n of Object.keys(own)) assert.ok(audio.includes(n + '.mp3'), `${id}: ${n} is not recorded`);
   }
+});
+
+test('terraces keep cups and chairs without recorded crowd chatter', () => {
+  const effects = surroundings({ cafe: { x: 1, z: 0 } }, 12).effects;
+  assert.ok(effects.includes('cups') && effects.includes('chairs'));
+  assert.ok(!effects.includes('cafe'));
+  assert.ok(!existsSync('public/sfx/murmur-loop.mp3'));
 });
 
 test('local topics depend on the street and speaker proximity', () => {

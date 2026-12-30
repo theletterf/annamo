@@ -15,7 +15,7 @@ export const undead = {
   groan: Array.from({length: 4}, (_,i) => 'fx-zombie-' + (i+1)),
   growl: Array.from({length: 4}, (_,i) => 'fx-zombie-' + (i+5)),
 };
-const terraceSounds = ['cafe', 'cups', 'chairs'];
+const terraceSounds = ['cups', 'chairs'];
 
 export function surroundings(at, hour, near) {
   const day = hour >= 7 && hour < 22;
