@@ -284,3 +284,4 @@ export const GRIT = { base: .42, places: [
 ] };
 
 export { BAR_INTERIOR } from './barInterior.js';
+export { ROOM_INTERIORS } from './roomInteriors.js';
