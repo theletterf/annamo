@@ -45,16 +45,16 @@ export function fittings(t,i){
 }
 
 // Weighted hems move more than the fixed bar. The phase follows the house.
-export function cloth(mat){
+export function cloth(mat, hem = false){
   const base=mat.onBeforeCompile, key=mat.customProgramCacheKey();
-  mat.customProgramCacheKey=()=>key+'-cloth';
+  mat.customProgramCacheKey=()=>key+(hem?'-hem':'-cloth');
   mat.onBeforeCompile=q=>{
     base.call(mat,q);
     q.uniforms.uAir=moment; q.uniforms.uSquall=wet.uGust;
     q.vertexShader='uniform float uAir,uSquall;\n'+q.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
       #ifdef USE_INSTANCING
         float phase=uAir*1.82+instanceMatrix[3].x*.51+position.x*5.;
-        float swing=(.016+.039*uSquall)*sin(phase)*clamp(position.z,0.,1.1);
+        float swing=(.016+.039*uSquall)*sin(phase)*clamp(position.z,0.,1.1)${hem ? "*(1.-smoothstep(.85,1.29,position.y))" : ""};
         transformed.y+=swing;
         transformed.z+=swing*.45;
       #endif`);
