@@ -106,7 +106,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   function lookRound(at) {
     if (++slower <= SLOWER) return;
     slower = 0;
-    listen();
+    listen(trip.time);
     for (const c of world.cyclists?.list ?? []) if (c.ring) {
       c.ring = false;
       if (rides()) sound.ring(c, me);

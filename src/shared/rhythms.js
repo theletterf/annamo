@@ -37,7 +37,7 @@ export function rhythms(routine, day, hour) {
         dine = tables;
       }
       return {
-        district, footfall: clamp(footfall * lerp(1, walk, influence)),
+        district, influence, footfall: clamp(footfall * lerp(1, walk, influence)),
         terraces: clamp(terraces * lerp(1, dine, influence) * (weekend ? 1.12 : 1)),
         home, dogs, school,
       };
