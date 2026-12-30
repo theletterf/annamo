@@ -18,7 +18,7 @@ import { Autopilot } from './player/autopilot.js';
 import { Weather, wet } from './sky/weather.js';
 import { THREE, clamp, loadImages, NIMG } from './shared/util.js';
 import { listed } from './buildings/places.js';
-import { START } from '#city/facts';
+import { CLOCK, START } from '#city/facts';
 import * as FACTS from '#city/facts';
 import { H, TILE } from './shared/land.js';
 import { Tiles } from './street/tiles.js';
@@ -249,7 +249,7 @@ async function boot(saved = {}) {
   const viewSize = makeViewSize({ renderer, view, cam, post, pace, opt, dots: () => game.bench?.watch.dots });
   const climate = makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple: temple?.lights, hour: () => opt.hour, native });
   const askedDay = Q.get('day');
-  const day = BENCH ? 'weekday' : ['weekday', 'saturday', 'sunday'].includes(askedDay) ? askedDay : localDay(FACTS.CLOCK, new Date());
+  const day = BENCH ? 'weekday' : ['weekday', 'saturday', 'sunday'].includes(askedDay) ? askedDay : localDay(CLOCK, new Date());
   const dayClock = makeDayClock({ $, store, moved: makeNoonGun(me, sound, say), turn(h) {
     cityHour.value = opt.hour = world.hour = h;
     world.rhythm = rhythms(FACTS.RHYTHMS, day, h);
