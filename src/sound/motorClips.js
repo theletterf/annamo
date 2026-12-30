@@ -1,3 +1,4 @@
+import { cutoff } from './acoustics.js';
 import { bearing } from './samples.js';
 import { carGearRpm } from '../player/travel.js';
 /* What drives: the rider's own motor, and the nearest engines that pass. */
@@ -23,9 +24,9 @@ export function motorClips(ctx, bus) {
       bank.set(kind, { buffer, trim: Math.min(3, .11 / Math.sqrt(power/a.length)) });
     } catch { bank.delete(kind); }
   }
-  return (me, near, enabled, sigh) => {
+  return (me, near, enabled, sigh, acoustic) => {
     const t = ctx.currentTime;
-    function mix(key, kind, level, pan, rate) {
+    function mix(key, kind, level, pan, rate, through = 1) {
       if (!bank.has(kind)) load(kind);
       const sample = bank.get(kind);
       if (!sample) return;
@@ -36,12 +37,17 @@ export function motorClips(ctx, bus) {
         gain.gain.value = 0;
         src.buffer = sample.buffer;
         src.loop = true;
-        src.connect(gain).connect(stereo).connect(bus);
+        const filter = acoustic && key !== me && ctx.createBiquadFilter?.();
+        if (filter) { filter.type = 'lowpass'; src.connect(filter).connect(gain); }
+        else src.connect(gain);
+        gain.connect(stereo).connect(bus);
+        src.onended = () => { src.disconnect?.(); filter?.disconnect?.(); gain.disconnect?.(); stereo.disconnect?.(); };
         src.start(0, Math.random()*src.buffer.duration);
-        voices.set(key, v = { src, gain, stereo, kind });
+        voices.set(key, v = { src, gain, stereo, kind, filter });
       }
       v.updated = true;
-      v.gain.gain.setTargetAtTime(level*sample.trim, t, .09);
+      v.gain.gain.setTargetAtTime(level*sample.trim*through, t, .09);
+      v.filter?.frequency.setTargetAtTime(cutoff(through), t, .16);
       v.stereo.pan.setTargetAtTime(pan, t, .07);
       v.src.playbackRate.setTargetAtTime(rate, t, .13);
     }
@@ -66,20 +72,20 @@ export function motorClips(ctx, bus) {
         const { dx, dz, d, side } = bearing(o, me), v = o.v || 0;
         // Lower as it goes away, higher as it comes.
         const away = ((-Math.sin(o.yaw ?? 0) * v - Math.sin(me.yaw) * me.v) * dx + (-Math.cos(o.yaw ?? 0) * v + Math.cos(me.yaw) * me.v) * dz) / d;
-        const shift = 343 / (343 + away), pan = .85*side;
+        const shift = 343 / (343 + away), pan = .85*side, through = acoustic?.(o) ?? 1;
         if (o.responding) {
           if (!sirens.has(o)) sirens.set(o, {});
-          mix(sirens.get(o), 'siren', .3 / (1 + (d/14)**1.5), pan, shift);
+          mix(sirens.get(o), 'siren', .3 / (1 + (d/14)**1.5), pan, shift, through);
         }
         // A bus that pulls in lets out its air.
         const before = stopped.get(o);
         stopped.set(o, Math.abs(v) < .6);
-        if (o.k === 'bus' && before === false && Math.abs(v) < .6) sigh?.(pan, d);
+        if (o.k === 'bus' && before === false && Math.abs(v) < .6) sigh?.(pan, d, through);
         if (d > 40) continue;
         const kind = o.k === 'tram' ? 'rail' : ['moto','bus'].includes(o.k) ? o.k : 'car';
         const motion = Math.min(1,Math.abs(v)/14);
         const fall = 1/(1+(d/8)**1.7);
-        mix(o, kind, fall*((kind === 'rail' ? 0 : .23) + .42*motion), pan, (.72+.65*motion)*shift);
+        mix(o, kind, fall*((kind === 'rail' ? 0 : .23) + .42*motion), pan, (.72+.65*motion)*shift, through);
       }
     }
     for (const [key,v] of voices) {

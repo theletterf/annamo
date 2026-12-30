@@ -1,3 +1,4 @@
+import { cutoff } from './acoustics.js';
 import { VOICES } from '#city/facts';
 import { today, wet } from '../sky/weather.js';
 import { remarks, fits, placeTopic, weatherTopic, weatherShare } from './remarks.js';
@@ -35,7 +36,14 @@ export function surroundings(at, hour, near) {
     if (day) effects.push('shutter', 'skate', 'bell');
   }
   if (near) effects.push('steps');
-  if (at.cafe && hour >= 7) {
+  if (at.activity) {
+    if (!at.dog) effects.splice(effects.indexOf('dog'), 1);
+    // Opening and closing sounds come from a nearby shop, never a guess on a side street.
+    if (!at.shutter && effects.includes('shutter')) effects.splice(effects.indexOf('shutter'), 1);
+    if (at.shutter) effects.push('shutter', 'shutter');
+    if (at.school) effects.push('cafe', 'steps');
+  }
+  if (at.cafe && (at.activity ? at.activity.terraces > .17 : hour >= 7)) {
     effects.push(...terraceSounds);
     if (near && Math.hypot(near.x - at.cafe.x, near.z - at.cafe.z) < 6) topic = 'terrace';
   }
@@ -74,7 +82,7 @@ export function streetClips(ctx, bus) {
     }
     return bag.last = bag.pop();
   }
-  async function play(slot, name, point, volume) {
+  async function play(slot, name, point, volume, through) {
     const clip = { point, volume, start: ctx.currentTime };
     active.set(slot, clip);
     try {
@@ -97,9 +105,15 @@ export function streetClips(ctx, bus) {
       src.buffer = data;
       clip.volume *= trim;
       gain.gain.value = 0;
-      src.connect(gain).connect(pan).connect(bus);
-      Object.assign(clip, { src, gain, pan });
-      src.onended = () => { if (active.get(slot) === clip) active.delete(slot); };
+      const filter = through && ctx.createBiquadFilter?.();
+      if (filter) { filter.type = 'lowpass'; src.connect(filter).connect(gain); }
+      else src.connect(gain);
+      gain.connect(pan).connect(bus);
+      Object.assign(clip, { src, gain, pan, filter });
+      src.onended = () => {
+        if (active.get(slot) === clip) active.delete(slot);
+        src.disconnect?.(); filter?.disconnect?.(); gain.disconnect?.(); pan.disconnect?.();
+      };
       src.start();
     } catch {
       if (active.get(slot) === clip) active.delete(slot);
@@ -111,7 +125,7 @@ export function streetClips(ctx, bus) {
     wasZombie = zombies;
     if (changed) nextCall = t;
     for (const [slot, clip] of active) {
-      const { point, src, gain, pan } = clip;
+      const { point, src, gain, pan, filter } = clip;
       const x = point.x - me.x, z = point.z - me.z, d = Math.hypot(x, z);
       if (!enabled || changed || d > 30 || (!src && t - clip.start > 3)) {
         active.delete(slot);
@@ -120,7 +134,9 @@ export function streetClips(ctx, bus) {
           src.stop(t + .08);
         }
       } else if (src) {
-        gain.gain.setTargetAtTime(clip.volume / (1 + (d / 5) ** 2), t, .05);
+        const through = at.through?.(point) ?? 1;
+        filter?.frequency.setTargetAtTime(cutoff(through), t, .12);
+        gain.gain.setTargetAtTime(through * clip.volume / (1 + (d / 5) ** 2), t, .05);
         pan.pan.setTargetAtTime(.9 * (x * Math.cos(me.yaw) + z * Math.sin(me.yaw)) / Math.max(1, d), t, .05);
       }
     }
@@ -140,7 +156,7 @@ export function streetClips(ctx, bus) {
         if (range < d) { target = p; d = range; }
       }
       if (target) {
-        play('monster', pick(d < 5 ? 'growl' : 'groan'), target, d < 5 ? .68 : .55);
+        play('monster', pick(d < 5 ? 'growl' : 'groan'), target, d < 5 ? .68 : .55, at.through);
         nextCall = t + 2.7 + Math.random()*(d < 5 ? 1 : 4);
       }
       return;
@@ -150,7 +166,7 @@ export function streetClips(ctx, bus) {
         (v.k === 'bus' ? v.v < .6 : v.v > 1));
       if (o) {
         const sound = o.k === 'bus' ? 'brake' : o.k === 'tram' ? 'tram' : Math.random() < .5 ? 'horn' : 'beep';
-        play('traffic', 'fx-' + sound, o, .62);
+        play('traffic', 'fx-' + sound, o, .62, at.through);
         nextTraffic = t + 14 + Math.random()*28;
       }
     }
@@ -168,7 +184,7 @@ export function streetClips(ctx, bus) {
         old.gain.gain.setTargetAtTime(0,t,.015);
         old.src.stop(t+.08);
       }
-      play('voice', pick('warn'), danger, .68);
+      play('voice', pick('warn'), danger, .68, at.through);
       lastSpeaker = danger;
       warning = t + 2.1;
       speech = t + 6;
@@ -177,20 +193,21 @@ export function streetClips(ctx, bus) {
     if (t < effect && (t < speech || !near || active.has('voice'))) return;
     const { effects, topic } = surroundings(at, hour, near);
     if (near && !active.has('voice') && t >= speech && near !== lastSpeaker) {
-      play('voice', line(near, me, hour, topic, sky), near, .38);
+      play('voice', line(near, me, hour, topic, sky), near, .38, at.through);
       lastSpeaker = near;
       speech = t + (hour >= 7 && hour < 22 ? 8 : 15) + Math.random() * 12;
     }
     if (t >= effect && !active.has('fx')) {
       const options = effects.filter(k => k !== previous);
-      effect = t + 14 + Math.random() * 24;
+      effect = t + 14 + Math.random() * 24 - (at.activity?.footfall ?? 0) * 5;
       if (!options.length) return;
       previous = options[Math.floor(Math.random() * options.length)];
       const a = Math.random() * Math.PI * 2;
       // A bark and the cooing come from a dog and a flock in view, if there are any.
-      const point = previous === 'steps' ? near : previous === 'dog' && at.dog ? at.dog : previous === 'pigeons' && at.flock ? at.flock : terraceSounds.includes(previous) ? at.cafe :
-        { x: me.x + 7 * Math.cos(a), z: me.z + 7 * Math.sin(a) };
-      play('fx', 'fx-' + previous, point, .32);
+      const anchored = previous === 'steps' ? near ?? at.school : previous === 'dog' ? at.dog : previous === 'pigeons' ? at.flock :
+        previous === 'shutter' ? at.shutter : previous === 'cafe' ? at.cafe ?? at.school : terraceSounds.includes(previous) ? at.cafe : null;
+      const point = anchored ?? { x: me.x + 7 * Math.cos(a), z: me.z + 7 * Math.sin(a) };
+      play('fx', 'fx-' + previous, point, .32, at.through);
     }
   };
 }
