@@ -148,9 +148,9 @@ test('bike changes from chain to freehub on release and stops at rest', async t 
     createStereoPanner: () => ({pan:param, connect(){}}) };
   const tick=motorClips(ctx,{}), me={travel:'bike',v:6,pedaling:true};
   const step=async()=>{
-    tick(me,[],true);
+    tick(me,[],true,undefined,()=>1);
     await new Promise(resolve=>setImmediate(resolve));
-    tick(me,[],true);
+    tick(me,[],true,undefined,()=>1);
   };
   await step();
   me.pedaling=false;

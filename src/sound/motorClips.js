@@ -37,7 +37,7 @@ export function motorClips(ctx, bus) {
         gain.gain.value = 0;
         src.buffer = sample.buffer;
         src.loop = true;
-        const filter = acoustic && key !== me && ctx.createBiquadFilter?.();
+        const filter = acoustic && key !== me ? ctx.createBiquadFilter?.() : null;
         if (filter) { filter.type = 'lowpass'; src.connect(filter).connect(gain); }
         else src.connect(gain);
         gain.connect(stereo).connect(bus);
