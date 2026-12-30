@@ -67,3 +67,18 @@ test('alternate rooms keep the same trade and selection on reload',()=>{
   }
   assert.equal(variantRoom(-1,37),-1);
 });
+
+test('the reconstructed bar fits its room and leaves gaps between stools', async () => {
+  const { BAR_INTERIOR: bar } = await import('../cities/barcelona/barInterior.js');
+  const [halfWidth, , rear] = bar.size;
+  assert.equal(bar.tile, displayRoom(0, 'Bar Marina', 51));
+  assert.ok(bar.counter.min[0] > -halfWidth);
+  assert.ok(bar.counter.min[2] > 0 && bar.counter.max[2] < rear);
+  assert.ok(bar.stools.start + bar.stools.spacing * (bar.stools.count - 1) < rear);
+  assert.ok(bar.stools.spacing > .368); // diameter of a seat
+  assert.ok(bar.stools.x + .184 < halfWidth);
+  for (const [left, bottom, right, top] of bar.patches) {
+    assert.ok(0 <= left && left < right && right <= 1);
+    assert.ok(0 <= bottom && bottom < top && top <= 1);
+  }
+});

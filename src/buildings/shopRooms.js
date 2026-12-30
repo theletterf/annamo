@@ -1,3 +1,4 @@
+import {shopGeometryGLSL} from './shopGeometry.js';
 import {schedule} from './business.js';
 import {hash} from '../shared/hash.js';
 import * as FACTS from '#city/facts';
@@ -88,6 +89,7 @@ export const shopGLSL=`
 const float picturedHours[${ROOMS.length}]=float[${ROOMS.length}](${picturedHours.map(f)});
 float picturedOpening(float tile){ return openFor(picturedHours[int(tile+.5)]); }
 uniform sampler2D uDisplay,uDisplayBehind,uDisplayDepth;
+${shopGeometryGLSL(FACTS.BAR_INTERIOR)}
 const vec4 shopSize[${ROOMS.length}]=vec4[${ROOMS.length}](${ROOMS.map(r=>`vec4(${r.map(f)})`)});
 const float shopEntry[${entries.length}]=float[${entries.length}](${entries.map(f)});
 float shopNear(float v){
@@ -156,33 +158,43 @@ vec3 displayInterior(vec2 st,vec3 ray,vec3 n,vec2 size,float tile,float seed,flo
     paint=mix(edge,paint,soft);
     return paint*mix(1.08,1.24*lit+.035*(1.-lit),night)*(.86+.24*seed)*mix(.27,1.,lit);
   }
-  // Deeper in, a look that gets to a side wall ends on it, and sees what the picture shows there.
-  float wall=abs(slope.x)/max(.001,.5-sign(slope.x)*pos.x/wide), end=clamp(wall,back,1.);
-  float steps=dist<14.?22.:dist<35.?12.:7., q=1., last=1.;
-  // First the room as pictured. Where the eye gets past the edge of something, it goes on in
-  // the second picture, which has the furniture taken out and what it hid painted in.
-  vec2 on=(to-from)/max(.001,length(to-from))*.016;
-  float a=1.,b=1.,behind=0.; vec2 which=vec2(1.,0.);
-  for(int turn=0;turn<2;turn++){
-    for(float i=1.;i<=steps;i++){
-      q=mix(1.,end,i/steps); if(q>=last) continue;
-      if(roomNear(mix(to,from,q),cell,which,deep)>=q) break;
-      last=q;
+  float geometry = shopGeometryWeight(id, dist);
+  float b = 1.;
+  vec3 room = vec3(0.);
+  if (geometry < 1.) {
+    // Deeper in, a look that gets to a side wall ends on it, and sees what the picture shows there.
+    float wall=abs(slope.x)/max(.001,.5-sign(slope.x)*pos.x/wide), end=clamp(wall,back,1.);
+    float steps=dist<14.?22.:dist<35.?12.:7., q=1., last=1.;
+    // First the room as pictured. Where the eye gets past the edge of something, it goes on in
+    // the second picture, which has the furniture taken out and what it hid painted in.
+    vec2 on=(to-from)/max(.001,length(to-from))*.016;
+    float a=1.,behind=0.; vec2 which=vec2(1.,0.);
+    for(int turn=0;turn<2;turn++){
+      for(float i=1.;i<=steps;i++){
+        q=mix(1.,end,i/steps); if(q>=last) continue;
+        if(roomNear(mix(to,from,q),cell,which,deep)>=q) break;
+        last=q;
+      }
+      a=q; b=last; for(int i=0;i<5;i++){ float m=(a+b)*.5; if(roomNear(mix(to,from,m),cell,which,deep)>=m) a=m; else b=m; }
+      if(turn==1 || roomNear(mix(to,from,a)+on,cell,which,deep)-a<.055) break; // edges are soft in the picture, so look a little farther on
+      behind=1.; which=vec2(0.,1.); last=b;
     }
-    a=q; b=last; for(int i=0;i<5;i++){ float m=(a+b)*.5; if(roomNear(mix(to,from,m),cell,which,deep)>=m) a=m; else b=m; }
-    if(turn==1 || roomNear(mix(to,from,a)+on,cell,which,deep)-a<.055) break; // edges are soft in the picture, so look a little farther on
-    behind=1.; which=vec2(0.,1.); last=b;
+    vec2 p=mix(to,from,b);
+    // One metre of the picture covers fewer pixels the farther and the more aslant it is seen.
+    float lod=clamp(log2(max(1.,dist*.16/sqrt(face))),0.,5.);
+    // The original 512px cells occupy 2048px of a 2304px sheet. The
+    // 256px alternatives form a vertical strip, in the same order as the depth.
+    vec2 local=clamp(roomAt(p),.004*exp2(lod),1.-.004*exp2(lod));
+    float smallLod=max(0.,lod-1.);
+    vec2 front=tile<32.?(cell+local)/vec2(4.5,8.):(vec2(8.,47.-tile)+local)/vec2(9.,16.);
+    room=behind>.5?textureLod(uDisplayBehind,(cell+local)/vec2(6.,8.),smallLod).rgb
+                      :textureLod(uDisplay,front,tile<32.?lod:smallLod).rgb;
   }
-  vec2 p=mix(to,from,b);
-  // One metre of the picture covers fewer pixels the farther and the more aslant it is seen.
-  float lod=clamp(log2(max(1.,dist*.16/sqrt(face))),0.,5.);
-  // The original 512px cells occupy 2048px of a 2304px sheet. The
-  // 256px alternatives form a vertical strip, in the same order as the depth.
-  vec2 local=clamp(roomAt(p),.004*exp2(lod),1.-.004*exp2(lod));
-  float smallLod=max(0.,lod-1.);
-  vec2 front=tile<32.?(cell+local)/vec2(4.5,8.):(vec2(8.,47.-tile)+local)/vec2(9.,16.);
-  vec3 room=behind>.5?textureLod(uDisplayBehind,(cell+local)/vec2(6.,8.),smallLod).rgb
-                    :textureLod(uDisplay,front,tile<32.?lod:smallLod).rgb;
+  if (geometry > 0.) {
+    vec4 built = shopGeometry(pos, slope, wide);
+    room = mix(room, built.rgb, geometry);
+    b = mix(b, wide/(wide+built.a), geometry);
+  }
   if(uBusy>.5 && dist<32. && opening>.85 && seed<.81){
     bool dining=tile<4. || (tile>=32. && tile<36.);
     bool bar=tile==1. || tile==33.;
