@@ -10,8 +10,8 @@ export const VEHICLE_SHINE='.11';
 export const VEHICLE_TINT='.35';
 // Shop windows by day mirror the street more and show less of the room, which
 // is dim against the daylight outside. After dark the lit shop shows through.
-export const SHOP_SHINE={day:'.17',night:'.085'};
-export const SHOP_SHOWS={day:'.28',night:'1.'};
+export const SHOP_SHINE={day:'.24',night:'.105'};
+export const SHOP_SHOWS={day:'.22',night:'1.'};
 
 /** Put after `lights_physical_fragment`; `amount` is a GLSL float, 1 on glass; `shine` says how much it throws back. */
 export const reflects=(amount,shine=SHINE)=>`#include <lights_physical_fragment>

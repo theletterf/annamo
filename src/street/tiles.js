@@ -41,10 +41,14 @@ const KINDS = ['signal', 'metro', 'bus', 'flag', 'dock', 'bins', 'rack', 'bench'
 /** From the file's short whole numbers to metres from the tile's corner. */
 function* read(R) {
   const L = k => R[k] ?? [], W = { roofs: R.roofs, units: [], things: {}, park: {} }; let n = 0;
-  for (const [h, fl, b, pub, base, hd, rings, chain] of L('units')) { if (++n % 90 === 0) yield; const walls = []; let x = chain[0], z = chain[1]; for (let i = 2; i < chain.length;) { if (chain[i] === 9999) { x = chain[i + 1]; z = chain[i + 2]; i += 3; continue; } const X = x + chain[i], Z = z + chain[i + 1]; walls.push([x * .1, z * .1, X * .1, Z * .1, chain[i + 2] * .1, chain[i + 3]]); x = X; z = Z; i += 4; } W.units.push({ setback:R.setbacks?.[W.units.length], h: h * .1, n: fl, b, pub, base: base * .1, hood: R.hoods[hd] ?? '', rings: rings.map(r => abs(r)), walls }); }
+  for (const [h, fl, b, pub, base, hd, rings, chain] of L('units')) { if (++n % 48 === 0) yield; const walls = []; let x = chain[0], z = chain[1]; for (let i = 2; i < chain.length;) { if (chain[i] === 9999) { x = chain[i + 1]; z = chain[i + 2]; i += 3; continue; } const X = x + chain[i], Z = z + chain[i + 1]; walls.push([x * .1, z * .1, X * .1, Z * .1, chain[i + 2] * .1, chain[i + 3]]); x = X; z = Z; i += 4; } W.units.push({ setback:R.setbacks?.[W.units.length], h: h * .1, n: fl, b, pub, base: base * .1, hood: R.hoods[hd] ?? '', rings: rings.map(r => abs(r)), walls }); }
   yield; const P = p => p.map(r => abs(r)); W.raised = L('raised').map(P); W.floor = R.floor?.map(P) ?? null; W.cut = R.cut ? [R.cut[0].map(P), R.cut[1] ? R.cut[1].map(P) : null] : null; W.road = R.road ?? null; W.green = L('green').map(([c, p]) => [c, P(p)]); W.pond = L('pond').map(([p, y]) => [P(p), y * .1]); W.blocks = L('blocks').map(r => abs(r)); yield;
-  W.marks = L('marks').map(l => [l[0], abs(l.slice(1))]); for (const k of ['stop', 'bars', 'cycle']) W[k] = L(k).map(r => abs(r)); W.edges = L('edges').map(([a, z, ow, w, n, p, lan, bus, ys, top]) => [a, z, ow, w * .1, n, abs(p), lan.map(v => v * .1), bus, ys?.map(v => v * .01), top]); W.dotted = new Set(L('dotted')); W.paint = L('paint'); W.names = L('names').map(([a, l]) => [a, l.map(r => abs(r))]);
-  W.trees = L('trees').map(([x, z, k]) => [x * .1, z * .1, k]); W.lamps = L('lamps').map(([x, z, a, k]) => [x * .1, z * .1, a, k]); W.posts = L('posts'); W.seps = L('seps'); W.play = R.play; W.dogs = L('dogs').map(r => abs(r)); W.flocks = L('flocks'); W.walks = L('walks').map(([w, ...r]) => [w * .1, abs(r)]); W.signs = L('signs'); W.plates = L('plates'); W.masts = (R.road?.lamps ?? []).map(([x, z, , a]) => [x * .01, z * .01, a, 0]); for (const k of KINDS) W.things[k] = (R.things?.[k] ?? []).map(r => [r[0] * .1, r[1] * .1, ...r.slice(2)]); for (const k in R.park ?? {}) W.park[k] = R.park[k].map(r => [r[0] * .1, r[1] * .1, r[2]]); return W;
+  // Give step() a chance to check its deadline between dense street layers.
+  W.marks = L('marks').map(l => [l[0], abs(l.slice(1))]); for (const k of ['stop', 'bars', 'cycle']) W[k] = L(k).map(r => abs(r));
+  yield; W.edges = L('edges').map(([a, z, ow, w, n, p, lan, bus, ys, top]) => [a, z, ow, w * .1, n, abs(p), lan.map(v => v * .1), bus, ys?.map(v => v * .01), top]); W.dotted = new Set(L('dotted')); W.paint = L('paint'); W.names = L('names').map(([a, l]) => [a, l.map(r => abs(r))]);
+  yield; W.trees = L('trees').map(([x, z, k]) => [x * .1, z * .1, k]); W.lamps = L('lamps').map(([x, z, a, k]) => [x * .1, z * .1, a, k]); W.posts = L('posts'); W.seps = L('seps'); W.play = R.play; W.dogs = L('dogs').map(r => abs(r)); W.flocks = L('flocks');
+  yield; W.walks = L('walks').map(([w, ...r]) => [w * .1, abs(r)]); W.signs = L('signs'); W.plates = L('plates'); W.masts = (R.road?.lamps ?? []).map(([x, z, , a]) => [x * .01, z * .01, a, 0]);
+  yield; for (const k of KINDS) W.things[k] = (R.things?.[k] ?? []).map(r => [r[0] * .1, r[1] * .1, ...r.slice(2)]); for (const k in R.park ?? {}) W.park[k] = R.park[k].map(r => [r[0] * .1, r[1] * .1, r[2]]); return W;
 }
 class Tile {
   ready = false; ups = []; mine = []; spots = []; tables = []; panes = []; mask = null; signals = () => {};
@@ -79,7 +83,10 @@ class Tile {
     const basins = basinsOn(this.i, this.j), wet = river.water[this.i + '_' + this.j];
     if (wet || basins.length) { const g = stand(0), over = (x, z) => { let y = -Infinity; this.deck?.each(x - this.ox, z - this.oz, h => { if (h > y) y = h; }); return y; }, mine = (x, z) => Math.floor(x / TILE) === this.i && Math.floor(z / TILE) === this.j; if (wet) buildRiver(g, mine, this.solid, over); buildHarbor(g, basins, mine, this.solid, over); g.updateMatrixWorld(true); yield 1; }
     this.crossings=crossings(this.W.bars,this.W.things.signal); this.rides=pieces(this.W.cycle,this.ox,this.oz,this.W.stop.map(([a,b,c,d])=>[(a+c)/2,(b+d)/2]));
-    this.map = drawTile(this.W, this.ox, this.oz, this.deck); for (const u of this.W.units) u.walls = null; this.W.green = this.W.marks = this.W.bars = null; this.W.blocks = this.W.blocks.map(b => b.map((v, k) => v + (k % 2 ? this.oz : this.ox))); yield;
+    yield;
+    this.map = drawTile(this.W, this.ox, this.oz, this.deck);
+    yield;
+    for (const u of this.W.units) u.walls = null; this.W.green = this.W.marks = this.W.bars = null; this.W.blocks = this.W.blocks.map(b => b.map((v, k) => v + (k % 2 ? this.oz : this.ox))); yield;
     // The photographs were asked for when the walls went up. Give them a moment, unless the rider is nearly here.
     for (const end=performance.now()+1500; !world.hurry && this.pics && !this.pics.ready && performance.now()<end && Math.hypot(this.ox+TILE/2-world.camera.position.x,this.oz+TILE/2-world.camera.position.z)>TILE*.8;) yield 1;
     this.update(world.camera.position.x,world.camera.position.z,world.camera.position.y);
@@ -173,7 +180,12 @@ export class Tiles {
       }
       const want=this.queue;
       for (const [, i, j] of want) { const f = this.file(i, j), k = i + ',' + j; if (this.at.has(k) || !f.d) continue; const t = new Tile(i, j, this.world.solid); this.at.set(k, t); const raw=f.d[i + '_' + j] ?? {};
-        this.job=t.build(raw,this.world,this.prepare(raw,i,j)); break; }
+        this.job=t.build(raw,this.world,this.prepare(raw,i,j));
+        // Posting terrain to the worker can spend the whole frame allowance.
+        // Defer only on creation. An existing job always gets its next slice.
+        if (MOBILE && !this.world.hurry && performance.now()-start >= ms) return true;
+        break;
+      }
     }
     if (!this.job) return false;
     // Include queue planning and worker setup in the mobile budget. Always

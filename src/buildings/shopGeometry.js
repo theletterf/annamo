@@ -181,7 +181,17 @@ vec4 shopGeometry(vec2 pos, vec2 slope, float wide) {
   else color = shopSurfaceColor(m,uv);
 
   float lamplight = .62 + .35*max(0.,dot(hit.normal,normalize(vec3(.75,.70,-.34))));
-  if (m == 0) lamplight *= mix(.5,1.,smoothstep(-.4,.34,p.x));
+  if (m == 0) {
+    lamplight *= mix(.5,1.,smoothstep(-.4,.34,p.x));
+    // Soft contact under the nearest stool, including the two ends of the row.
+    float seat = clamp(floor((p.z-${number(stools.start)})/${number(stools.spacing)}+.5),0.,${number(stools.count-1)});
+    vec2 offset = p.xz-vec2(${number(stools.x)},${number(stools.start)}+seat*${number(stools.spacing)});
+    lamplight *= mix(.57,1.,smoothstep(.005,.12,dot(offset,offset)));
+  }
+  if (m == 6 && hit.normal.y > .5) {
+    float sheen = 1.-smoothstep(.0,.55,abs(reflect(normalize(ray),hit.normal).x));
+    color += vec3(.068,.042,.022)*sheen;
+  }
   if (m == 10) lamplight *= .88;
   if (m == 6 && hit.normal.y < -.5) lamplight *= .37;
   return vec4(color*(m==9 ? 1. : lamplight),hit.z);

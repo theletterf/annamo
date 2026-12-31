@@ -153,8 +153,11 @@ vec4 builtRoom(int row, vec2 pos, vec2 slope, float wide, sampler2D pictured, ve
   }
   if (paint.a==3.) return vec4(color*(.8+.28*normal.y),depth);
   if (paint.a==4.) {
-    float facet = pow(max(0.,dot(normal,normalize(vec3(.45,.75,-.53)))),5.);
-    color = mix(color,color*.68+vec3(.26),facet);
+    // Polished metal catches the bright opening as the viewer passes it.
+    vec3 reflected = reflect(normalize(ray),normal);
+    float windowLight = smoothstep(.3,.95,-reflected.z);
+    float band = 1.-smoothstep(.0,.32,abs(reflected.y-.24));
+    color += (color*.32+vec3(.08,.09,.10))*windowLight*(.32+band);
   }
   if (paint.a==5.) {
     vec2 brick = vec2(uv.x*3.+floor(uv.y*9.)*.5,uv.y*9.);
@@ -193,10 +196,19 @@ vec4 builtRoom(int row, vec2 pos, vec2 slope, float wide, sampler2D pictured, ve
     lighting += tint*facing*mod(source.w,2.)*.79/(1.+.62*dot(delta,delta));
     if (source.w>1.5) lighting+=tint*facing*.61/(1.+.62*dot(delta,delta));
   }
+  // Cool daylight reaches the front edges. Warm bounce lifts undersides.
+  float daylight = max(0.,-normal.z*.73+normal.y*.45)*(1.-smoothstep(0.,size.z,p.z));
+  lighting += vec3(.12,.15,.18)*daylight + vec3(.065,.04,.021)*max(0.,-normal.y);
   float corner=min(size.x-abs(p.x),size.z-p.z);
   float occlusion=1.;
   if (floorHit>.5) occlusion=mix(.49,1.,smoothstep(.0,.48,corner));
   else if (abs(normal.y)<.5) occlusion=mix(.57,1.,smoothstep(.0,.45,min(p.y,size.y-p.y)));
+  // Use the winning bounds for contact shading, without another ray walk.
+  if (hitLow.z>0.) {
+    float gap = min(p.y,min(corner,size.y-p.y));
+    occlusion *= mix(.64,1.,smoothstep(0.,.16,gap));
+    occlusion *= mix(.76,1.,smoothstep(-1.,0.,normal.y));
+  }
   return vec4(color*lighting*occlusion*(.98+.04*grain),depth);
 }
 #endif
