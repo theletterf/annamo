@@ -36,7 +36,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     sound.street(false, me, [], opt.hour, heard);
     sound.motor(0, 0, 0, false, 'foot');
     // no snow in the stations, and no crunch
-    snow[0] = 0; sound.wheelsInSnow(0, 0);
+    snow.x = 0; sound.wheelsInSnow(0, 0);
     if (below.on) sound.metro(below.noise);
     viewSize.settle();
     if (trip.mode === 'map' || !below.on) return;

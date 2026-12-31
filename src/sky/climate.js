@@ -64,7 +64,7 @@ export function makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffi
       // While the clouds draw in, the light follows a little each frame. The street's own reflections catch up through the probe.
       if (weather.step(dt)) { shine(); sky.probe.seen = null; }
       soak(weather.ground);
-      snow[0] = weather.cover;
+      snow.x = weather.cover;
       tread(dt, me, live);
       storm.step(weather.bolt, cam, height);
       const loud = live ? weather.rain * (1 + .6 * weather.storm) * (1 - .85 * shelter) : 0;

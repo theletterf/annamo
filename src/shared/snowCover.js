@@ -2,10 +2,11 @@
    city is drawn with, so it needs no new shapes and no textures. With no snow lying, the shader skips it all. */
 import * as THREE from 'three';
 
-/** How much snow lies, 0 to 1. An array, so that every material shares the very same number: three copies plain ones. */
-export const snow = new Float32Array(1);
+/** How much snow lies, 0 to 1, as `x`. An object, so that every material shares the very same number: three.js copies plain ones. And no
+    array, which three.js would send to the graphics card anew for every single thing it draws. */
+export const snow = { x: 0, y: 0 };
 
-const PARS = `uniform float uSnow[1];
+const PARS = `uniform vec2 uSnow;
 /* Set by a surface before it is lit: snowLess under a shelter, snowThin where wheels run. */
 float snowLess=0., snowThin=0.;
 float snowHash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -13,12 +14,12 @@ float snowNoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix
 `;
 /* The surface's own slope, not that of its relief map, or every joint and pebble would show bare. */
 const COVER = `#if !defined(NO_SNOW) && !defined(USE_SKINNING)
-if(uSnow[0]>0.){
+if(uSnow.x>0.){
   vec3 at=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition;
   vec2 q=mod(at.xz,512.);
   float broad=snowNoise(q*.45), fine=snowNoise(q*3.7), mid=snowNoise(q*1.3+7.), up=dot(nonPerturbedNormal,viewMatrix[1].xyz);
   // the first flakes lie in patches, which grow together
-  float lies=smoothstep(.0,.35,uSnow[0]*1.5-broad*.7-fine*.2-snowLess*.9);
+  float lies=smoothstep(.0,.35,uSnow.x*1.5-broad*.7-fine*.2-snowLess*.9);
   float k=lies*smoothstep(.38,.8,up+(fine-.5)*.22)*(1.-.55*snowThin);
   #ifdef USE_ALPHATEST
   k*=.55; // leaves and grass only catch a dusting
