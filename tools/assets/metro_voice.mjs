@@ -13,7 +13,7 @@ import { chosen, load, worldOf } from '../city.mjs';
 import { finish, record } from './speech.mjs';
 import { stopNames } from '../transit/stop_names.mjs';
 const { values: o } = parseArgs({ options: { voice: { type: 'string' }, only: { type: 'string' }, out: { type: 'string' }, model: { type: 'string' }, seed: { type: 'string', default: '7' }, again: { type: 'boolean' }, list: { type: 'boolean' }, stops: { type: 'boolean' }, tier: { type: 'string', default: '1' }, jobs: { type: 'string', default: '1' } } });
-const city = chosen(), { facts, site } = await load(city), world = worldOf(city), root = new URL('../..', world).pathname; o.model ??= site.speech.model; o.voice ??= site.speech.voice;
+const city = chosen(), { facts, site } = await load(city), world = worldOf(city), root = new URL('..', world).pathname; o.model ??= site.speech.model; o.voice ??= site.speech.voice;
 const names = o.stops ? [LEAD, ...stopNames(+o.tier, city)] : [...new Set(JSON.parse(readFileSync(new URL('subway.json', world))).flatMap(l => l.ways.flatMap(w => w.stops.map(s => s[0]))))];
 const text = n => (o.stops ? spokenStop : spoken)(n, facts).replace('…', site.speech.pause); o.out ??= join(root, o.stops ? 'stops' : 'metro');
 const only = o.only?.split(',').map(s => s.trim()), unknown = only?.filter(n => !names.includes(n)) ?? []; if (unknown.length) throw Error('No such station: ' + unknown.join(', '));

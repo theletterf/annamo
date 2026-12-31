@@ -63,6 +63,7 @@ export const SHORT = [
   ['G\\.Da Procida', 'Giovanni da Procida'], ['Salvi N\\.', 'Nicola Salvi'], ['Doria A\\.', 'Andrea Doria'], ['Garibaldi G\\.', 'Giuseppe Garibaldi'], ['Morosini E\\.', 'Emilio Morosini'], ['Ponzio F\\.', 'Flaminio Ponzio'], ['Betti U\\.', 'Ugo Betti'], [/(?<=\p{L}) \p{Lu}\.(?=$| \/)/gu, ''],
   ['M\\.Llo', 'Maresciallo'], ['XVII', 'Diciassettesima'], ...['uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette'].map((n, i) => [`Farnesina ${i + 1}`, `Farnesina ${n}`]),
   ['XXI', 'Ventuno'], ['XX', 'Venti'], ['XIII', 'tredicesimo'], ['XII', 'dodicesimo'], ['XI', 'undicesimo'], ['VIII', 'ottavo'], ['VII', 'settimo'], ['VI', 'sesto'], ['IV', 'quarto'], ['III', 'terzo'], ['II', 'secondo'], ['X', 'decimo'],
+  ['W\\. Rossi', 'Walter Rossi'], ['P\\. Milvio', 'Ponte Milvio'], ['P\\. Maggiore', 'Porta Maggiore'], ['P\\. Mirandola', 'Pico della Mirandola'], ['P\\. Za', 'Piazza'], ['A\\. di San Giuliano', 'Antonino di San Giuliano'], ['San G\\. Bosco', 'San Giovanni Bosco'], [/San M\. (?=Ausiliatrice|del Cenacolo)/g, 'Santa Maria '], ['Uff\\.', 'Ufficio'],
   ['Nasalli Rocca G\\.B\\.', 'Nasalli Rocca'], ['M\\.Vaticane', 'Mura Vaticane'], ['V\\.Lo', 'Vicolo'],
 ];
 export const STOREY = 3.8;
