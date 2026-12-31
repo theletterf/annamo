@@ -1,4 +1,5 @@
 import { CRUISE_VORTEX, MAX_VORTEX } from '../shared/aircraft.js';
+import { tap } from './mixer.js';
 
 const loops = ['hover', 'cruise', 'boost'];
 export const vortexClips = [...loops, 'startup', 'lift', 'tilt', 'land'];
@@ -19,9 +20,10 @@ export function vortexSound(ctx, bus, url = name => './audio/vortex-' + name + '
     source.buffer = buffer;
     source.loop = loop;
     gain.gain.value = level;
-    source.connect(gain).connect(filter);
+    source.connect(gain);
+    const release = tap(ctx, 'vortex-' + name, gain, filter, { level: () => gain.gain.value * bus.gain.value });
     active.add(source);
-    source.onended = () => active.delete(source);
+    source.onended = () => { release(); active.delete(source); };
     source.start();
     if (loop) layers.set(name, {source,gain});
   }

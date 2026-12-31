@@ -1,7 +1,7 @@
 /** The radio in the pause menu and its messages on the street. Returns what to call on every change. */
 export function wireRadio(radio, { $, say, store, riding, stations = radio.stations }) {
-  const list = $('#radio'), volume = $('#radioVolume'), now = $('#radioNow span'), site = $('#radioNow a');
-  if (!stations.length) { for (const e of [list.closest('.row'), volume.closest('.row')]) e.hidden = true; return () => {}; } // a city without stations has no radio to show
+  const list = $('#radio'), volume = $('#radioVolume'), now = $('#radioNow span'), site = $('#radioNow a'), door = $('#tune');
+  if (!stations.length) { door.hidden = true; return () => {}; } // a city without stations has no radio to show
   for (const s of stations) { const o = document.createElement('option'); o.value = s.id; o.textContent = `${s.name} (${s.about})`; list.append(o); }
   volume.value = radio.volume;
   list.addEventListener('change', () => { if (list.value) radio.play(list.value); else radio.off(); });
@@ -13,6 +13,7 @@ export function wireRadio(radio, { $, say, store, riding, stations = radio.stati
   const changed = (state, s) => {
     const silent = radio.on && radio.muted;
     list.value = radio.on ? s.id : '';
+    door.classList?.toggle('playing', radio.on && !silent);
     now.classList?.toggle('busy', !silent && state === 'tuning');
     now.textContent = silent ? 'Turn Sound on to hear the radio.' : { off: '', tuning: `Tuning in to ${s.name}…`, on: `Playing ${s.name}, live.`, failed: `${s.name} can’t be reached right now. Try another station.` }[state];
     site.hidden = state === 'off' && !silent; site.href = s.site; site.textContent = `${s.name}’s website`;
