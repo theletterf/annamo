@@ -193,7 +193,7 @@ async function boot(saved = {}) {
   }
   sound.mute(opt.mute);
   const forest = world.forest = buildForest(scene, city, tiles, hi), port = world.port = buildPort(scene, city);
-  const airport = world.airport = buildAirport(scene);
+  const airport = world.airport = buildAirport(scene, solid);
   await step(.36, 'Building towers');
   const temple = raiseTemple(scene, solid);
   await step(.37);

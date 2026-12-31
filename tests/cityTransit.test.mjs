@@ -22,10 +22,10 @@ for (const id of cities()) {
       const data = read(file), net = new Transit(data), days = data.trips.reduce((a, t) => a | t[0], 0);
       assert.equal(days, 7, file);
       for (const [op, line, path, dist] of data.patterns) {
-        const end = net.paths[path].at(-1)[2]; assert.ok(dist.length > 1 && line, `${file} ${op} ${line}`);
+        const end = net.path(path).at(-1)[2]; assert.ok(dist.length > 1 && line, `${file} ${op} ${line}`);
         dist.forEach((s, i) => assert.ok(s <= end + 2 && (!i || s >= dist[i - 1]), `${file} ${line}: stop ${i}`));
       }
-      assert.ok(data.patterns.some(([, , path, dist]) => dist.some(s => open(...point(net.paths[path], s)))), `${file}: no stop on the map`);
+      assert.ok(data.patterns.some(([, , path, dist]) => dist.some(s => open(...point(net.path(path), s)))), `${file}: no stop on the map`);
     }
   });
 

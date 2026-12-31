@@ -1,3 +1,4 @@
+import { vortexSound } from './vortex.js';
 import { bearing } from './samples.js';
 import { carGearRpm } from '../player/travel.js';
 /* What drives: the rider's own motor, and the nearest engines that pass. */
@@ -10,6 +11,7 @@ export const nearest = (cars, me) => cars.map(o => [Math.hypot(o.x - me.x, o.z -
 // playback rate and a random phase so similar vehicles don't sound in sync.
 // `siren` is the loop an ambulance on call adds to its engine.
 export function motorClips(ctx, bus) {
+  let vortex;
   const bank = new Map(), voices = new Map(), stopped = new WeakMap(), sirens = new WeakMap();
   async function load(kind) {
     bank.set(kind, null);
@@ -23,7 +25,9 @@ export function motorClips(ctx, bus) {
       bank.set(kind, { buffer, trim: Math.min(3, .11 / Math.sqrt(power/a.length)) });
     } catch { bank.delete(kind); }
   }
-  return (me, near, enabled, sigh) => {
+  return (me, near, enabled, sigh, inside, side) => {
+    if (me.travel === "vortex") vortex ??= vortexSound(ctx, bus);
+    vortex?.(me, enabled, inside, side);
     const t = ctx.currentTime;
     function mix(key, kind, level, pan, rate) {
       if (!bank.has(kind)) load(kind);

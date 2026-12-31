@@ -12,7 +12,7 @@ counts = "{work}/ov"                    # the traffic is estimated from the stre
 squares = "{work}/b/sq"
 plan = "{work}/b/plan.json"
 world = "cities/roma/public/world"
-box = "12.375 41.785 12.680 41.975"     # west south east north: the map and a margin
+box = "12.370 41.785 12.680 41.978"     # west south east north: the map and a margin
 far = "12.36 41.76 12.76 41.99"         # the transit lines run far out of the map
 hills = "12.28 41.72 12.72 42.04"       # the ground around, for what is seen from afar
 

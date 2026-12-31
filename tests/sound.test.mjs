@@ -8,9 +8,9 @@ import { bell, horn, thunder } from '../src/sound/soundCalls.js';
 // Just enough of a sound card: it keeps every player of a recording.
 function card() {
   const played = [], param = () => new Proxy({ value: 0 }, { get: (o, k) => k in o ? o[k] : () => {} });
-  const node = () => { const o = { connect: to => to, start() {}, stop() { o.stopped = true; } }; for (const p of ['gain', 'frequency', 'pan', 'playbackRate']) o[p] = param(); return o; };
+  const node = () => { const o = { connect: to => to, start() {}, stop() { o.stopped = true; } }; for (const p of ['Q', 'gain', 'frequency', 'pan', 'playbackRate']) o[p] = param(); return o; };
   const c = { currentTime: 0, destination: {}, decodeAudioData: () => Promise.resolve({ duration: 2, getChannelData: () => [.1] }) };
-  for (const k of ['Gain', 'StereoPanner', 'DynamicsCompressor']) c['create' + k] = node;
+  for (const k of ['BiquadFilter', 'Gain', 'StereoPanner', 'DynamicsCompressor']) c['create' + k] = node;
   c.createBufferSource = () => { const s = node(); played.push(s); return s; };
   return { c, played };
 }
@@ -66,4 +66,21 @@ test('Every recording the code asks for is there and has its source written down
     for (const [, name] of code.matchAll(/(?:shot|load)\('([\w-]+)'/g)) assert.ok(existsSync('public/' + file(name).slice(2)), name);
   }
   for (const loop of [...readFileSync('src/sound/sound.js', 'utf8').matchAll(/\['(\w+)', [\d.]+, '(?:out|street)'\]/g)]) assert.ok(shipped.includes(loop[1] + '-loop.mp3'), loop[1]);
+});
+
+test('Vortex layers run once, pivot on speed changes and stop on exit', async t => {
+  const urls = fetched(t), { c, played } = card(), tick = motorClips(c, {});
+  const me = { travel: 'vortex', v: 0, vy: 0, h: 4 };
+  const update = () => tick(me, [], true);
+  update(); await settle(); update(); update();
+  assert.equal(urls.length, 7);
+  for (const url of urls) assert.ok(existsSync('public/' + url));
+  assert.equal(played.filter(p => p.loop).length, 3);
+  assert.equal(played.length, 5);
+  me.v = 65; update(); update();
+  assert.equal(played.length, 6);
+  me.v = 0; me.h = 1.2; update(); update();
+  assert.equal(played.length, 8);
+  me.travel = 'foot'; update();
+  assert.ok(played.every(p => p.stopped));
 });

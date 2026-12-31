@@ -32,7 +32,7 @@ test('The yellow and blue lines cannot be boarded: they have no stops to wait at
 });
 
 test('A driven tram halts at each stop with its doors open and stays at the last', () => {
-  const run = { dist: [0, 300, 600], time: [0, 60, 120], points: transit.paths[0] };
+  const run = { dist: [0, 300, 600], time: [0, 60, 120], points: transit.path(0) };
   const c = { run, s: 1, v: 0, door: 0, dwell: 9, ridden: true }, halts = new Set();
   for (let i = 0; i < 4000; i++) { drivenStep(c, .05); if (c.door > .9) halts.add(Math.round(c.s / 100)); }
   assert.ok(halts.has(3) && halts.has(6), [...halts].join());

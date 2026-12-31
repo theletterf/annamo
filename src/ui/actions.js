@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { ordinary, travel } from '../player/travel.js';
 import { heading, offRoute } from '../player/tours.js';
 import { KINDS } from '../sky/weather.js';
@@ -19,7 +20,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
       if (flight.running) onboard.hide();
       return;
     }
-    if (me.roof || !riding() || me.spill || me.travel === 'drone') return; // Space takes the drone up
+    if (me.roof || !riding() || me.spill || powered(me.travel)) return; // Space takes the drone up
     if (me.travel === 'lizard') return lizard.roar(); // too heavy to hop
     if (onboard.aboard) {
       onboard.sit();
@@ -35,10 +36,10 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
   function back() {
     const { onboard } = game;
     if (!riding()) return;
-    if (me.travel === 'drone') {
+    if (powered(me.travel)) {
       drone.leave();
       drone.launch();
-      return void say('Drone brought back');
+      return void say(me.travel === 'vortex' ? 'Vortex back at launch' : 'Drone brought back');
     }
     if (flight.start && me.travel === 'glider') return void journeys.backToLaunch('Back at launch');
     if (me.roof) return void lift.use();
@@ -50,7 +51,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
   function stairs() {
     const { onboard, metro } = game;
     if (me.roof || lift.site()) lift.use();
-    else if (flight.elevated || me.travel === 'drone') return;
+    else if (flight.elevated || powered(me.travel)) return;
     else if (onboard.aboard) stepOut(onboard);
     else if (onboard.offer) onboard.board();
     else metro.descend();
@@ -64,7 +65,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
 
   /** Why the autopilot cannot drive now, or null. */
   function noPilot() {
-    if (me.travel === 'drone') return ['Autopilot', 'The drone is flown by hand'];
+    if (powered(me.travel)) return ['Autopilot', 'Fly by hand'];
     if (flight.elevated || me.travel === 'glider') return ['Choose street transport for autopilot'];
     if (!ordinary(me.travel)) return ['Autopilot', travel[me.travel].label + ' finds the way alone. Choose another way to travel'];
     return way.guide.on ? null : ['Autopilot', 'Pick a tour on the map first'];
@@ -106,7 +107,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
       if (swings()) act.push();
       else if (me.travel === 'lizard') lizard.roar();
       else if (me.travel === 'car') sound.honk();
-      else if (me.travel === 'drone') return;
+      else if (powered(me.travel)) return;
       else sound.bell();
     },
     view() {

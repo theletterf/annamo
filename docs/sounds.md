@@ -1,6 +1,8 @@
 # Sounds
 
-Nothing you hear is synthesized in code. The voices are generated speech (see [ASSETS.md](../ASSETS.md)); everything else is a recording. The effects (`public/audio/fx-*.mp3`) and engine loops (`public/audio/motor-*.mp3`) are cut from recordings on [Freesound](https://freesound.org/) whose authors released them under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Each was trimmed, mixed to mono and leveled; the engine loops were also crossfaded end to start. `fx-swift` is a chimney swift, not the common swift of Barcelona.
+Nothing you hear is synthesized in code. The voices are generated speech (see [ASSETS.md](../ASSETS.md)). OpenAI Sound generated the seven Vortex X1 effects in `public/audio/vortex-*.mp3`. Hover, cruise and boost use crossfaded loops. Startup, lift, tilt and land play once per event.
+
+The effects (`public/audio/fx-*.mp3`) and engine loops (`public/audio/motor-*.mp3`) are cut from recordings on [Freesound](https://freesound.org/) whose authors released them under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Each was trimmed, mixed to mono and leveled; the engine loops were also crossfaded end to start. `fx-swift` is a chimney swift, not the common swift of Barcelona.
 
 | File | Recording | Author | License |
 | --- | --- | --- | --- |

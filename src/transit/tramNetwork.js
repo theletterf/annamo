@@ -9,7 +9,7 @@ export function pose(path,d) {
 export function tramNetwork(data) {
   const timetable=new Transit(data), cells=new Map(), seen=new Set(), stops=[];
   for(const [op,line,id,offsets,names] of data.patterns) {
-    const path=timetable.paths[id];
+    const path=timetable.path(id);
     offsets.forEach((d,i)=>{
       const [x,z,yaw]=pose(path,d);
       const old=stops.find(stop=>stop.name===names[i] && Math.hypot(x-stop.x,z-stop.z)<65);

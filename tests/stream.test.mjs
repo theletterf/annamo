@@ -51,3 +51,10 @@ test('mobile streaming leaves time for drawing and still progresses after a hitc
   assert.equal(mobileBuildBudget(33.3, 5, 30), 2);
   assert.equal(mobileBuildBudget(80, 40, 30), .4);
 });
+
+test('full boost still prioritises the next square and fetches the next file',()=>{
+  const t=street();
+  planTiles(t,150,0,[668,0],false,10);
+  assert.deepEqual(t.queue.slice(0,2).map(row=>row[1]),[0,1]);
+  assert.ok(t.files.has('1_0'));
+});

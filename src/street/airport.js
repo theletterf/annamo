@@ -3,7 +3,8 @@ import { H } from '../shared/land.js';
 import { night } from '../render/night.js';
 import * as FACTS from '#city/facts';
 /* The airport: parked planes, the control tower, the lights along the runways, and now and then a plane coming in or leaving, from
-   world/airport.json (cities/barcelona/tools/airport.py). The ground itself wears the aerial photograph (portGround.js). Nothing here is solid. */
+   world/airport.json (cities/barcelona/tools/airport.py). The ground itself wears the aerial photograph (portGround.js). The tower and the parked planes,
+   their bodies and engines, stop whoever runs into them; one passes under the wings. The planes in the air do not. */
 const FAR = 9000; // metres from the middle of the airfield beyond which none of it is drawn
 const WHITE = '#e9ebec', GREY = '#9ba1a6', DARK = '#2b3036';
 
@@ -30,6 +31,17 @@ function airliner() {
   const flat = l => merge(l.map(q => { q.deleteAttribute('uv'); return q.index ? q.toNonIndexed() : q; }));
   return { body: flat(body), paint: flat(paint) };
 }
+/** What stops one of a parked plane, in lengths of it from its middle: the body and the two engines, as [x0, z0, x1, z1]. */
+const HULL = [[-.052, -.5, .052, .45], [-.178, -.005, -.122, .095], [.122, -.005, .178, .095]];
+function walls(solid, { planes, tower: [tx, tz, high] }) {
+  const loop = (p, more) => p.forEach(([a, b], i) => { const [c, d] = p[(i + 1) % p.length]; solid.push(Object.assign([a, b, c, d], more), 'airport'); });
+  for (const [x, z, yaw, length] of planes) {
+    const c = Math.cos(yaw) * length, s = Math.sin(yaw) * length;
+    for (const [x0, z0, x1, z1] of HULL) loop([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(([u, v]) => [x + u * c + v * s, z - u * s + v * c]));
+  }
+  const y = H(tx, tz);
+  loop(Array.from({ length: 12 }, (_, i) => [tx + 6 * Math.cos(i * Math.PI / 6), tz + 6 * Math.sin(i * Math.PI / 6)]), { lo: y - 1, hi: y + high });
+}
 /** The control tower: a shaft that widens into the glazed room on top. */
 function tower([x, z, high]) {
   const y = H(x, z), ring = (r0, r1, a, b, color) => tint(new THREE.CylinderGeometry(r1, r0, b - a, 16).translate(x, y + (a + b) / 2, z), color);
@@ -47,7 +59,7 @@ function lamps(runways) {
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
-  const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.4, vertexColors: true, transparent: true, depthWrite: false }));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 3.5, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false }));
   m.name = 'airport lamps';
   return m;
 }
@@ -70,7 +82,7 @@ function flight(line, arriving, after, geo, materials, group) {
     plane.position.set(x, H(a[0] + u[0] * Math.max(0, Math.min(l, s)), a[1] + u[1] * Math.max(0, Math.min(l, s))) + high, z); plane.rotation.x = pitch;
   };
 }
-export function buildAirport(scene) {
+export function buildAirport(scene, solid) {
   const group = new THREE.Group(); group.name = 'airport'; scene.add(group);
   let data = null, middle = null, flights = [], beacons = null;
   function raise(d) {
@@ -84,6 +96,7 @@ export function buildAirport(scene) {
     }
     const t = new THREE.Mesh(merge(tower(d.tower)), painted); t.name = 'airport tower'; t.castShadow = true; t.matrixAutoUpdate = false; group.add(t); t.updateMatrixWorld(true);
     beacons = lamps(d.runways); group.add(beacons);
+    walls(solid, d);
     // the two runways that run along the shore, longest first
     const long = d.runways.map(([line]) => line).sort((p, q) => Math.hypot(q[q.length - 1][0] - q[0][0], q[q.length - 1][1] - q[0][1]) - Math.hypot(p[p.length - 1][0] - p[0][0], p[p.length - 1][1] - p[0][1]));
     const east = line => line[0][0] < line[line.length - 1][0] ? line : [...line].reverse();

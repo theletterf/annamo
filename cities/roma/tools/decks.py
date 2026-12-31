@@ -8,7 +8,7 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 import frame as G, heights
 from scipy.spatial import cKDTree
 D,OV,W=sys.argv[1:4]; T=G.TILE; land=unary_union([box(i*T,j*T,i*T+T,j*T+T) for i,j in json.load(open(W+'/plan.json'))['tiles']]); gr=heights.Ground(W+'/heights.npz')
-EAST=land.intersection(unary_union([box(4300,-6400,16000,13200),box(0,-6400,4300,-4000)])); PLACE=unary_union([EAST,land.intersection(unary_union([box(-7600,-6000,-4800,0),box(-4400,8400,-1600,12000)])),land.intersection(box(-1600,6400,3200,10400)).difference(box(2200,6380,2360,6520))])   # without the ramps of a car park at the Grotta Perfetta
+EAST=land.intersection(unary_union([box(4300,-6400,16000,13200),box(0,-6400,4300,-4000)])); PLACE=unary_union([EAST,land.intersection(unary_union([box(-7600,-6900,-4800,7600),box(-4800,4000,-1600,12000),box(-2400,10400,4300,12400),box(-4800,-6900,4300,-4400)])),land.intersection(box(-1600,6400,3200,10400)).difference(box(2200,6380,2360,6520))])   # without the ramps of a car park at the Grotta Perfetta
 x0,z0,x1,z1=PLACE.bounds; c=np.array([G.utm(x,z) for x in(x0-100,x1+100) for z in(z0-100,z1+100)]); BB=(*c.min(0),*c.max(0))
 polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 def layer(n):

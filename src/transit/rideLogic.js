@@ -84,9 +84,9 @@ export function stopIndex(transit, names, open = () => true) {
   const stops = [], grid = new Map();
   const near = (x, z, r, fits = () => true) => { let best = null, d = r; const n = Math.ceil(r / CELL); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const s of grid.get(key(x + i * CELL, z + j * CELL)) ?? []) { const l = Math.hypot(s.x - x, s.z - z); if (l < d && fits(s)) { d = l; best = s; } } return best; };
   transit.data.patterns.forEach(([op, line, path, dist, own], pattern) => boardable(op) && dist.forEach((s, i) => {
-    const points = transit.paths[path], [x, z] = point(points, s); if (!open(x, z)) return;
+    const [x, z] = transit.place(path, s); if (!open(x, z)) return;
     // The other side of the street is another stop: only vehicles going the same way share one.
-    const [a, b] = point(points, s - 4), [u, v] = point(points, s + 4), l = Math.hypot(u - a, v - b) || 1, right = [-(v - b) / l, (u - a) / l];
+    const [a, b] = transit.place(path, s - 4), [u, v] = transit.place(path, s + 4), l = Math.hypot(u - a, v - b) || 1, right = [-(v - b) / l, (u - a) / l];
     let stop = near(x, z, 14, q => q.right[0] * right[0] + q.right[1] * right[1] > 0);
     if (!stop) {
       stop = { x, z, right, refs: [], lines: new Set(), name: (typeof own?.[i] === 'string' ? own[i] : names(x, z, right)) ?? '' }; stops.push(stop); listAt(grid, key(x, z)).push(stop); }
@@ -100,7 +100,7 @@ export function stopAhead(dist, s, slack = 3) { let i = 0; while (i < dist.lengt
 /** The last stop of a pattern that lies inside the map, seen from stop `from` on. */
 export function lastInside(transit, pattern, from, open) {
   const [, , path, dist] = transit.data.patterns[pattern]; let i = from;
-  while (i + 1 < dist.length && open(...point(transit.paths[path], dist[i + 1]))) i++;
+  while (i + 1 < dist.length && open(...transit.place(path, dist[i + 1]))) i++;
   return i;
 }
 export const tidy = name => name.split('|')[0].trim();

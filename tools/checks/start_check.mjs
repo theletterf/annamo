@@ -107,7 +107,7 @@ const ride=(page,short)=>page.evaluate(async short=>{
   document.querySelector('#go').click(); g.mode='ride'; await run(1);
   await g.settled(); await run(1); // the pictures that may come after the start (src/shared/later.js)
   if(short) { g.key.KeyW=1; await run(8); g.key.KeyW=0; if(!(g.me.v>0)) out.push('The scooter does not move'); const e=g.renderer.getContext().getError(); return e ? [...out,'WebGL error '+e] : out; }
-  for(const code of ['Digit2','Digit3','Digit4','Digit5','Digit6','Digit1']) {
+  for(const code of ['Digit2','Digit3','Digit4','Digit5','Digit6','Digit9','Digit1']) {
     dispatchEvent(new KeyboardEvent('keydown',{code})); dispatchEvent(new KeyboardEvent('keyup',{code}));
     g.key.KeyW=1; await run(12); g.key.KeyW=0;
     if(!(g.me.v>0)) out.push(`${g.me.travel}: does not move`);

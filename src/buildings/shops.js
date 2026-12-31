@@ -6,38 +6,6 @@ import { KINDS } from './trades.js';
 import { planSignPages } from './signPages.js';
 
 export const storeCount = KINDS.length;
-const grid = new Map();
-const key = (x,z) => Math.floor(x/10)*4096 + Math.floor(z/10);
-
-export function setTrades(rows) {
-  grid.clear();
-  for (const [a,b,type,name] of rows) {
-    const x=a/10, z=b/10, k=key(x,z);
-    if (!grid.has(k)) grid.set(k,[]);
-    grid.get(k).push({x,z,type,name});
-  }
-}
-
-// Match from the record to the bay, so a long frontage gets just one name.
-// Search only the narrow strip along this wall. Oblique corner bays are valid.
-export function frontage(x,z,dx,dz,w,count,used) {
-  const match = new Map();
-  for (let j=0;j<count;j++) {
-    const a=x-dx*w*(j+.5), b=z-dz*w*(j+.5);
-    let best=3.35;
-    for (let i=-1;i<=1;i++) for (let k=-1;k<=1;k++) {
-      for (const r of grid.get(key(a+i*10,b+k*10)) ?? []) {
-        if (used.has(r)) continue;
-        const u=r.x-a, v=r.z-b, d=Math.hypot(u,v);
-        if (d>=best || Math.abs(u*dx+v*dz)>w*.5 || Math.abs(u*dz-v*dx)>2.6) continue;
-        best=d;
-        match.set(j,r);
-      }
-    }
-    if (match.has(j)) used.add(match.get(j));
-  }
-  return match;
-}
 
 // Vertex intensities keep lit and unlit shops in the same two page draws.
 function signLight(shader, night) {

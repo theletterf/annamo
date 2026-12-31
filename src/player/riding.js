@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { wading } from '../shared/river.js';
 import { WORDS } from '#city/facts';
 import { H } from '../shared/land.js';
@@ -231,7 +232,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
       return;
     }
     if (id === 'aranya') return swing(dt, asked);
-    if (id === 'drone') {
+    if (powered(id)) {
       drone.step(dt, controls.drone(pad.ride));
       sound.motor(Math.abs(me.v), 0, 0, false, 'drone');
       return;

@@ -116,6 +116,13 @@
    ["Ponte Nomentano", 12.5325, 41.9336, "A Roman bridge with a castle on its back"],
    ["Sant’Agnese fuori le Mura", 12.519, 41.9226, "Down Via Nomentana to a church over catacombs"]
   ]},
+  {"id": "corviale", "name": "From the Trullo to Corviale", "about": "Villages at the edge of the city, a house almost a kilometer long, an old fort and a country villa", "stops": [
+   ["San Raffaele al Trullo", 12.4379, 41.844, "The parish church of the Trullo"],
+   ["Corviale", 12.4117, 41.8506, "One house, almost a kilometer long"],
+   ["San Girolamo a Corviale", 12.4222, 41.8527, "The church across from the long house"],
+   ["Forte Bravetta", 12.425, 41.8669, "One of the forts built around Rome after 1870"],
+   ["Villa York", 12.4305, 41.868, "A country villa above the Valle dei Casali"]
+  ]},
   {"id": "eur", "name": "The EUR", "about": "White halls of a world’s fair that war called off, a lake, a cloud and an amusement park", "stops": [
    ["Salone delle Fontane", 12.4691, 41.8373, "Mosaics and fountains at the gate of a fair that never opened"],
    ["Square Colosseum", 12.4659, 41.8365, "Fifty-four arches on every side"],
