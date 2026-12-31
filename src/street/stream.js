@@ -23,3 +23,11 @@ export function planTiles(tiles,x,z,lead,settling,now=performance.now()) {
       if(f.d && f.t!==now && (now-f.t>15000 || tiles.files.size>16)) tiles.files.delete(id);
   }
 }
+
+/** Milliseconds left for streaming after input and simulation. Keep making
+ * progress even on a busy frame, reserving most of the interval for drawing. */
+export function mobileBuildBudget(interval, elapsed, rate) {
+  const target = 1000 / rate;
+  const cap = interval > target * 1.4 ? .8 : rate === 30 ? 2 : 1.6;
+  return Math.max(.4, Math.min(cap, target * .48 - elapsed));
+}

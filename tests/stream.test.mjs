@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {planTiles} from '../src/street/stream.js';
+import {planTiles, mobileBuildBudget} from '../src/street/stream.js';
 
 function street(){
   const files=new Map(), requested=[];
@@ -42,4 +42,12 @@ test('station jumps only request the immediate neighborhood',()=>{
   const t=street();
   planTiles(t,250,0,[0,0],true,0);
   assert.ok(!t.files.has('1_0'));
+});
+
+test('mobile streaming leaves time for drawing and still progresses after a hitch',()=>{
+  assert.equal(mobileBuildBudget(16.7, 2, 60), 1.6);
+  assert.equal(mobileBuildBudget(16.7, 7, 60), 1);
+  assert.equal(mobileBuildBudget(35, 2, 60), .8);
+  assert.equal(mobileBuildBudget(33.3, 5, 30), 2);
+  assert.equal(mobileBuildBudget(80, 40, 30), .4);
 });

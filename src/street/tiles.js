@@ -83,7 +83,7 @@ class Tile {
     // The photographs were asked for when the walls went up. Give them a moment, unless the rider is nearly here.
     for (const end=performance.now()+1500; !world.hurry && this.pics && !this.pics.ready && performance.now()<end && Math.hypot(this.ox+TILE/2-world.camera.position.x,this.oz+TILE/2-world.camera.position.z)>TILE*.8;) yield 1;
     this.update(world.camera.position.x,world.camera.position.z,world.camera.position.y);
-    if (world.renderer) yield* warm(world.renderer,this.group,world.sent??=new WeakSet(),world.shaders);
+    if (world.renderer) yield* warm(world.renderer,this.group,world.sent??=new WeakSet(),world.shaders,!!MOBILE && !world.hurry);
     if (REACH.hide) yield* hideAll(this.group);
     // Keep the distant mesh intact until the complete local replacement is ready.
     for(const o of this.mine) o.visible=true;
@@ -162,10 +162,12 @@ export class Tiles {
   }
   /** One frame's share of the work. */
   step(x, z, ms, lead = [0, 0]) {
+    const start = performance.now();
     this.world.hurry = ms>=40;
     planTiles(this,x,z,lead,ms>=40);
     if (!this.job) {
-      for (const [k,t] of this.at) if(this.far(t.i,t.j,x,z)>this.keep){
+      for (const [k,t] of this.at) if(this.far(t.i,t.j,x,z)>this.keep &&
+          !(MOBILE && this.queue.some(([,i,j]) => i===t.i && j===t.j))){
         t.end(this.world); this.at.delete(k);
         if(ms<40) return true;
       }
@@ -173,7 +175,16 @@ export class Tiles {
       for (const [, i, j] of want) { const f = this.file(i, j), k = i + ',' + j; if (this.at.has(k) || !f.d) continue; const t = new Tile(i, j, this.world.solid); this.at.set(k, t); const raw=f.d[i + '_' + j] ?? {};
         this.job=t.build(raw,this.world,this.prepare(raw,i,j)); break; }
     }
-    if (!this.job) return false; const end = performance.now() + ms; do { const r = this.job.next(); if (r.done) { this.job = null; break; } if (r.value === 1 && ms < 100) break; } while (performance.now() < end); return true;
+    if (!this.job) return false;
+    // Include queue planning and worker setup in the mobile budget. Always
+    // advance at least once so a slow frame cannot stall a tile indefinitely.
+    const end = (MOBILE && !this.world.hurry ? start : performance.now()) + ms;
+    do {
+      const r = this.job.next();
+      if (r.done) { this.job = null; break; }
+      if (r.value === 1 && ms < 100) break;
+    } while (performance.now() < end);
+    return true;
   }
   /** Builds what lies round a place at once, for a jump across town. */
   async settle(x, z, r, tick) { const want = this.wanted(x, z, r); await Promise.all(want.map(([, i, j]) => this.file(i, j).p)); const left = () => want.filter(([, i, j]) => !this.at.get(i + ',' + j)?.ready).length, n = left() || 1; for (let g = 0; left() && g < 4000; g++) { this.step(x, z, 40); tick?.(1 - left() / n); await new Promise(q => setTimeout(q, 0)); } }

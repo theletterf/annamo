@@ -5,6 +5,7 @@ import { skinStep } from '../buildings/skin.js';
 import { wind } from '../nature/nature.js';
 import { ROUTE } from '../render/bench.js';
 import { guardFrame } from '../render/graphics.js';
+import { mobileBuildBudget } from '../street/stream.js';
 import { MobileClock } from '../render/pace.js';
 import { MOBILE } from '../shared/detail.js';
 import { clamp } from '../shared/numbers.js';
@@ -71,13 +72,16 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   /** Builds a little of the city, further ahead the faster one goes. */
   function build(raw, interval, at) {
     const speed = at === me ? Math.abs(me.v) : 0, ahead = (clamp(speed / 6) * 160 + Math.max(0, speed - 13) * 9) * Math.sign(me.v);
-    const working = tiles.step(at.x, at.z, raw > .025 ? 1.4 : hi ? 3.4 : 2.6, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead]);
+    const budget = clock && rides() ? mobileBuildBudget(interval, performance.now() - last, clock.rate)
+      : raw > .025 ? 1.4 : hi ? 3.4 : 2.6;
+    const working = tiles.step(at.x, at.z, budget, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead]);
     if (game.bench && rides()) {
       game.bench.sample(interval, working);
       hud.test(game.bench.left, ROUTE.speed);
     }
-    // by turns; time stands still in a frozen photograph, so pictures are counted there
-    if ((at === me ? trip.time * 60 : ++turns) % 2 | 0) forest.step(at.x, at.z);
+    // At 30 Hz the simulation advances by two 60 Hz ticks per frame.
+    // Alternate on rendered frames so neither background job gets starved.
+    if ((MOBILE || at !== me ? ++turns : trip.time * 60) % 2 | 0) forest.step(at.x, at.z);
     else far.step(at.x, at.z, picture.above);
   }
 

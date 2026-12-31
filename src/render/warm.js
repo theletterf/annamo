@@ -77,12 +77,15 @@ export function unmade(root) {
   return l;
 }
 /** Yields 1 after every piece, which ends that frame's share of the work. */
-export function* warm(renderer, root, sent, shaders) {
+export function* warm(renderer, root, sent, shaders, mobile = false) {
+  let pixels = 0;
   for (const t of texturesOf(root)) if (!sent.has(t)) {
     sent.add(t);
     const { width: w = 1, height: h = 1 } = t.image; // before it goes up: the page's copy may be let go then
     renderer.initTexture(t);
-    if (w*h > 2e5) yield 1;
+    pixels += w*h;
+    if (mobile ? pixels >= 131072 : w*h > 2e5) { pixels = 0; yield 1; }
+    else if (mobile) yield;
   }
   if(renderer.isWebGPURenderer){
     // Three derives the tangent frame from geometry UVs. The WebGL shader
@@ -105,7 +108,12 @@ export function* warm(renderer, root, sent, shaders) {
   for (const o of all) {
     if (!o.isInstancedMesh && seen.has(o.geometry)) continue;
     seen.add(o.geometry);
-    batch.push(o); n += weight(o);
+    const bytes = weight(o);
+    // Keep an oversized mesh on its own frame. Small meshes can travel together.
+    if (mobile && batch.length && (n + bytes > 768 * 1024 || batch.length >= 32)) {
+      draw(renderer,batch); batch = []; n = 0; yield 1;
+    }
+    batch.push(o); n += bytes;
     if (n > PIECE || batch.length > 60) { draw(renderer,batch); batch = []; n = 0; yield 1; }
   }
   if (batch.length) { draw(renderer,batch); yield 1; }
