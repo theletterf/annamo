@@ -12,10 +12,11 @@
      moving(t, gone)                      what moves by itself, by the second
    The city's scenery.js lists its pieces, in the order they are drawn, and exports what `assemble` makes of them. */
 import { THREE, Work } from './kit.js';
+import { still } from '../shared/shelf.js';
 
 /** Low things are drawn only for who is within `reach` metres: from further off, houses hide them. */
 function within(mesh, reach) { const c = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()), l = new THREE.LOD(); mesh.geometry.translate(-c.x, -c.y, -c.z); l.position.copy(c); l.addLevel(mesh, 0); l.addLevel(new THREE.Object3D(), reach); return l; }
-function standIn(scene, draw, reach = 0) { const g = new THREE.Group(), w = new Work([], 0); draw(w); w.done(g); if (reach) for (const m of [...g.children]) g.add(within(m, reach)); g.userData.loose = true; scene.add(g); g.updateMatrixWorld(true); }
+function standIn(scene, draw, reach = 0) { const g = new THREE.Group(), w = new Work([], 0); draw(w); w.done(g); if (reach) for (const m of [...g.children]) g.add(within(m, reach)); g.userData.loose = true; scene.add(g); still(g); }
 
 export function assemble(pieces) {
   const all = key => pieces.flatMap(p => p[key] ?? []), having = key => pieces.filter(p => p[key]);
