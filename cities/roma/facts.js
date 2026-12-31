@@ -65,7 +65,7 @@ export const SHORT = [
   ['XXI', 'Ventuno'], ['XX', 'Venti'], ['XIII', 'tredicesimo'], ['XII', 'dodicesimo'], ['XI', 'undicesimo'], ['VIII', 'ottavo'], ['VII', 'settimo'], ['VI', 'sesto'], ['IV', 'quarto'], ['III', 'terzo'], ['II', 'secondo'], ['X', 'decimo'],
   ['Nasalli Rocca G\\.B\\.', 'Nasalli Rocca'], ['M\\.Vaticane', 'Mura Vaticane'], ['V\\.Lo', 'Vicolo'],
 ];
-export const STOREY = 3.8, PAVING = 'slabs';
+export const STOREY = 3.8;
 /** What the water is dyed with: the Tiber is green and brown. */
 export const WATER = [.62, .60, .36];
 export const LINES = { A: '#e27a1f', B: '#0a6cb0', B1: '#0a6cb0', C: '#0b8a4a' };

@@ -2,30 +2,39 @@ import { THREE, canvas, hash, late, IMG } from '../shared/util.js';
 import { spent } from '../shared/spent.js';
 import { oneColor } from '../shared/later.js';
 import { RETRO, patches } from '../render/retro.js';
-import { PAVING } from '#city/facts';
 /* Pictures laid over surfaces: scans, drawn ones, their relief and grain. The shared drawing tools and the cities use them too, so nothing here may need what a city draws. */
 export function tex(c, { srgb = true, rep = true, aniso = 8 } = {}) { const t = c.isTexture ? c : new THREE.Texture(c); t.needsUpdate = true; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; return t; }
 export function speckle(size, base, amt, n = 0, f = null) { const c = canvas(size), g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, size, size); f?.(g, size); const d = g.getImageData(0, 0, size, size); for (let i = 0; i < size * size; i++) { const x = i % size, y = i / size | 0, v = (hash(x, y, n) - .5) * amt + (hash(x >> 2, y >> 2, n) - .5) * amt * .6; for (let k = 0; k < 3; k++) d.data[i * 4 + k] += v; } g.putImageData(d, 0, 0); return RETRO ? patches(c, 4) : c; }
-/** The flower of Barcelona: four round petals and a ring, twenty centimetres a side. */
-export function panot() {
-  if (PAVING === 'slabs') return speckle(1024, '#6d6a65', 7, 5, (g, s) => { const n = 4, h = s / 8; // plain stone slabs in courses
+/** Pavements of a city with no pattern of its own: plain stone slabs in courses. A city's own is `PAVING` in its scenery.js. */
+export function slabPaving() {
+  return speckle(1024, '#6d6a65', 7, 5, (g, s) => { const n = 4, h = s / 8; 
     for (let j = 0; j < 8; j++) for (let i = 0; i < n; i++) { const w = s / n, x = i * w + (j % 2) * w / 2, l = 52 + hash(i, j, 3) * 13; g.fillStyle = `hsl(36,${4 + hash(i, j, 4) * 5}%,${l}%)`; for (const o of [0, -s]) g.fillRect(x + o + 2, j * h + 2, w - 4, h - 4); }
     g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .8; g.drawImage(IMG.concrete, 0, 0, s, s); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; });
-  return speckle(1024, '#6f6d68', 7, 5, (g, s) => { const n = 8, u = s / n; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    g.save(); g.translate((x + .5) * u, (y + .5) * u); const l = 55 + hash(x, y) * 8, tau = Math.PI * 2, b = u / 2 - 2; g.fillStyle = `hsl(40,4%,${l}%)`; g.fillRect(-b, -b, b * 2, b * 2);
-    // pressed into the cement: a round field, four petals that meet, a button in the middle
-    const flower = (c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); for (let a = 0; a < 4; a++) { const t = a * Math.PI / 2, X = Math.cos(t) * u * .215, Y = Math.sin(t) * u * .215; g.moveTo(X + u * .19, Y); g.arc(X, Y, u * .19, 0, tau); } g.stroke(); g.beginPath(); g.arc(0, 0, u * .075, 0, tau); g.stroke(); }; g.translate(1.5, 1.5); flower('rgba(235,232,224,.4)', 5); g.translate(-1.5, -1.5); flower('rgba(66,63,58,.6)', 5); g.fillStyle = `hsl(40,4%,${l}%)`; g.beginPath(); g.arc(0, 0, u * .055, 0, tau); g.fill(); g.restore(); }
-    g.globalCompositeOperation = 'soft-light'; g.globalAlpha = .7; g.drawImage(IMG.concrete, 0, 0, s, s); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }); }
+}
 export const reliefOf = (c, k = 2) => { const s = c.width, a = c.getContext('2d').getImageData(0, 0, s, s).data, o = canvas(s), g = o.getContext('2d'), d = g.createImageData(s, s), H = (x, y) => a[(((y + s) % s) * s + (x + s) % s) * 4]; for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { const i = (y * s + x) * 4; d.data[i] = 128 + (H(x - 1, y) - H(x + 1, y)) * k; d.data[i + 1] = 128 + (H(x, y + 1) - H(x, y - 1)) * k; d.data[i + 2] = 255; d.data[i + 3] = 255; } g.putImageData(d, 0, 0); return o; };
 // One copy each on the graphics card, whichever street asks. Shaders ask again for every tile.
 const shared = new Map(), once = (k, make) => { if (!shared.has(k)) shared.set(k, make()); return shared.get(k); };
 export const photo = n => once(n, () => tex(RETRO ? patches(IMG[n]) : IMG[n])); export const relief = n => once(n + '_n', () => tex(IMG[n + '_n'] ?? late(n + '_n', oneColor(128, 128, 255)), { srgb: false })); // smooth until it is here
 /** The plaster's relief with its grain in the blue channel, as linear light. The house fronts have no texture unit to spare:
     a Mac or a phone gives a shader sixteen, and one more turns every house black. */
-export const plasterBoth = () => once('plaster_both', () => { const s = IMG.plaster_n.width, c = canvas(s), g = c.getContext('2d', { willReadFrequently: true }), read = i => { g.drawImage(i, 0, 0, s, s); return g.getImageData(0, 0, s, s); }, a = read(IMG.plaster), n = read(IMG.plaster_n);
+export const plasterBoth = () => once('plaster_both', () => { const s = Math.max(IMG.plaster_n.width, IMG.brick.width), c = canvas(s), g = c.getContext('2d', { willReadFrequently: true }), read = i => { g.drawImage(i, 0, 0, s, s); return g.getImageData(0, 0, s, s); }, a = read(IMG.plaster), n = read(IMG.plaster_n);
   const linear = Uint8Array.from({ length: 256 }, (_, v) => Math.round(255 * (v <= 10 ? v / 3294.6 : ((v / 255 + .055) / 1.055) ** 2.4)));
   for (let i = 0; i < s * s * 4; i += 4) n.data[i + 2] = linear[a.data[i + 1]];
-  g.putImageData(n, 0, 0); return spent(tex(c, { srgb: false })); });
+  // Share one sampler with brick so the room geometry fits the 16-unit limit.
+  // DataArrayTexture needs bottom-up rows and both layers in linear light.
+  const brick = read(IMG.brick).data, layer = s * s * 4;
+  const pixels = new Uint8Array(layer * 2);
+  for (let y = 0; y < s; y++) {
+    const src = y * s * 4, dst = (s - 1 - y) * s * 4;
+    pixels.set(n.data.subarray(src, src + s * 4), dst);
+    for (let j = 0; j < s * 4; j++) pixels[layer + dst + j] = linear[brick[src + j]];
+  }
+  const walls = new THREE.DataArrayTexture(pixels, s, s, 2);
+  walls.generateMipmaps = true;
+  walls.minFilter = THREE.LinearMipmapLinearFilter;
+  walls.magFilter = THREE.LinearFilter;
+  return spent(tex(walls, { srgb: false }));
+});
 /** Gives any smooth surface the grain of real plaster or stone, laid on from three sides. */
 export function grain(m, size = 2.4, amt = 1, bump = .7) { const c = photo('plaster'), n = relief('plaster'), was = m.onBeforeCompile; m.onBeforeCompile = (q, r) => { was?.call(m, q, r); q.uniforms.gC = { value: c }; q.uniforms.gN = { value: n }; q.vertexShader = 'varying vec3 gP; varying vec3 gQ;\n' + q.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\ngP=position; gQ=normal;'); q.fragmentShader = `uniform sampler2D gC,gN; varying vec3 gP; varying vec3 gQ;\n` + q.fragmentShader.replace('#include <roughnessmap_fragment>', `vec3 gw=pow(abs(normalize(gQ)),vec3(4.)); gw/=gw.x+gw.y+gw.z; vec3 gp=gP/${size.toFixed(2)}; float gg=dot(vec3(texture2D(gC,gp.zy).g,texture2D(gC,gp.xz).g,texture2D(gC,gp.xy).g),gw); diffuseColor.rgb*=mix(1.,gg*1.62,${amt.toFixed(2)});\n#include <roughnessmap_fragment>`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n{ vec2 gn=(texture2D(gN,gp.zy).xy*gw.x+texture2D(gN,gp.xz).xy*gw.y+texture2D(gN,gp.xy).xy*gw.z)*2.-1.; vec3 gt=normalize(cross(vec3(.31,.95,.05),normal)); normal=normalize(normal+(gt*gn.x+cross(normal,gt)*gn.y)*${bump.toFixed(2)}); }`); }; m.customProgramCacheKey = () => 'grain' + size + amt + bump + (was || ''); return m; }
 /** The mean colour of a scan, so that it can be laid over a house in the house's own colour. */

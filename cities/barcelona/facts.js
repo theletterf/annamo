@@ -20,6 +20,11 @@ export const FOREST = './world/forest.json';
 /** The port's stacks, cranes, ships and tanks (cities/barcelona/tools/port.py), drawn by src/street/port.js, and the houses that are factories (tools/world/industry.py),
     drawn by src/buildings/factories.js. A city without these files has neither. */
 export const PORT = './world/port.json', PORT_DETAIL = './world/portdetail.json', INDUSTRY = './world/industry.json';
+/** The boats under way off the port (src/street/portShips.js): the points of their fairway, and the boats. */
+export const FAIRWAY = {
+  way: [[1050, 2450], [960, 3000], [800, 3700], [500, 4300], [300, 5500], [90, 6800], [-150, 7900]],
+  boats: [[30, 11, 4, 4.2, .12, 45], [22, 7, 4, 6.5, .66, -40], [150, 24, 2, 5, .42, 15]],
+};
 /** Degrees north, for the sun and the moon. */
 export const PINE_SIZE = 1;
 export const LATITUDE = 41.4;
@@ -132,8 +137,7 @@ export const VOICES = [['ca', 40], ['es', 16], ['en', 4], ['bcn', 18, 'warn']];
 export const REMARKS = { drizzle: 4, downpour: 5, shelter: 5, thunder: 3, gust: 3, after: 4, heat: 4, calima: 6, snow: 6, sagrada: 3, batllo: 3, window: 3, lizard: 3 };
 /** Which of those are about one of the SIGHTS. */
 export const SIGHT_REMARKS = { 'Sagrada Família': 'sagrada', 'Casa Batlló': 'batllo' };
-/** What the pavements are laid with (src/buildings/textures.js). WATER would be the color of a river's water (src/nature/water.js). */
-export const PAVING = 'flowers';
+/** WATER would be the color of a river's water (src/nature/water.js). */
 /** The colors of the metro's lines. */
 export const LINES = {L1:'#cf1026',L2:'#93258d',L3:'#187c36',L4:'#e8ab00',L5:'#0268b2',
   L6:'#797fb1',L7:'#ad5889',L8:'#d94689',L9N:'#e37d00',L9S:'#e37d00',

@@ -61,9 +61,6 @@ export function ship(L, B, kind) {
   parts.push(rod([0, deck, L * .44], [0, deck + 11, L * .44], .25, '#dddddd', .15, 4));
   return merge(parts);
 }
-/* Boats under way in the fairway, to and fro between its two ends. */
-const WAY = [[1050, 2450], [960, 3000], [800, 3700], [500, 4300], [300, 5500], [90, 6800], [-150, 7900]];
-const LEGS = WAY.slice(1).map((b, i) => Math.hypot(b[0] - WAY[i][0], b[1] - WAY[i][1])), ALL = LEGS.reduce((a, b) => a + b, 0);
 /** The wake: two pale lines that open behind the stern and fade. */
 function wake(L, B) {
   const p = [], c = [], I = [];
@@ -74,16 +71,19 @@ function wake(L, B) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(I); return g;
 }
-export function sail(group, mat) {
+/** Boats under way, to and fro between the two ends of a fairway: `way` is its points [x, z], `boats` rows of
+    [length, beam, kind of ship, metres a second, where on the way it begins from 0 to 1, metres to the side of it]. */
+export function sail(group, mat, { way, boats }) {
+  const legs = way.slice(1).map((b, i) => Math.hypot(b[0] - way[i][0], b[1] - way[i][1])), all = legs.reduce((a, b) => a + b, 0);
   const foam = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  for (const [L, B, kind, speed, from, aside] of [[30, 11, 4, 4.2, .12, 45], [22, 7, 4, 6.5, .66, -40], [150, 24, 2, 5, .42, 15]]) {
+  for (const [L, B, kind, speed, from, aside] of boats) {
     const hull = new THREE.Mesh(ship(L, B, kind), mat), trail = new THREE.Mesh(wake(L, B), foam), boat = new THREE.Group();
     boat.add(hull, trail); group.add(boat); hull.name = trail.name = 'port';
     for (const m of [hull, trail]) m.frustumCulled = false;
     const move = () => {
-      let s = (performance.now() / 1000 * speed + from * 2 * ALL) % (2 * ALL); const back = s > ALL; if (back) s = 2 * ALL - s;
-      let i = 0; while (i < LEGS.length - 1 && s > LEGS[i]) s -= LEGS[i++];
-      const [ax, az] = WAY[i], [bx, bz] = WAY[i + 1], t = Math.min(1, s / LEGS[i]), dx = (bx - ax) / LEGS[i], dz = (bz - az) / LEGS[i], o = back ? -aside : aside;
+      let s = (performance.now() / 1000 * speed + from * 2 * all) % (2 * all); const back = s > all; if (back) s = 2 * all - s;
+      let i = 0; while (i < legs.length - 1 && s > legs[i]) s -= legs[i++];
+      const [ax, az] = way[i], [bx, bz] = way[i + 1], t = Math.min(1, s / legs[i]), dx = (bx - ax) / legs[i], dz = (bz - az) / legs[i], o = back ? -aside : aside;
       boat.position.set(ax + (bx - ax) * t + dz * o, .3, az + (bz - az) * t - dx * o); boat.rotation.y = Math.atan2(dx, dz) + (back ? Math.PI : 0); boat.updateMatrixWorld(true);
     };
     hull.onBeforeRender = move; move();

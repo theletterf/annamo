@@ -47,6 +47,8 @@ export const falls = cascade;
 /** Street furniture in shapes other than the shared ones. */
 export const PROPS = {};
 export { BUS_BADGES } from './drawings/busBadges.js';
+/** The pavements of the streets, and the small pavers of the park at Glòries. */
+export { panot as PAVING, pavers as PAVERS } from './drawings/paving.js';
 /** Windows and front doors are the photographed ones. */
 export const WINDOWS = {}, DOORS = {};
 /** Aranya as in src/player/swinger.js. */

@@ -28,7 +28,7 @@ import { civic, placesAt } from './places.js';
 import { claim } from '../landmarks/index.js';
 import { Skins } from './skin.js';
 import { facadeSheets, LAY } from './facadeSheets.js';
-import { tex, photo, plasterBoth, meanOf, railing } from './textures.js';
+import { tex, plasterBoth, meanOf, railing } from './textures.js';
 import { night } from '../render/night.js';
 import { RETRO } from '../render/retro.js';
 import { plainFront } from '../render/retroShapes.js';
@@ -93,14 +93,14 @@ function facadeMaterial() {
     if (paint.level === 3) return wallColorAlone(q);
     showRooms(q); showHomes(q);
     q.uniforms.uRoom = { value: new Float32Array(KINDS.map(k => k.room)) };
-    q.uniforms.uCol = { value: s.col }; q.uniforms.uMat = { value: s.mat }; q.uniforms.uNight = night; q.uniforms.uRec = { value: s.rec.slice(0, LAY.store) }; q.uniforms.uDep = { value: s.dep.slice(0, LAY.store) }; q.uniforms.uPn = { value: plasterBoth() }; q.uniforms.uBr = { value: photo('brick') }; q.uniforms.uBm = { value: meanOf('brick') }; q.uniforms.uMarks = { value: wallSheet() };
+    q.uniforms.uCol = { value: s.col }; q.uniforms.uMat = { value: s.mat }; q.uniforms.uNight = night; q.uniforms.uRec = { value: s.rec.slice(0, LAY.store) }; q.uniforms.uDep = { value: s.dep.slice(0, LAY.store) }; q.uniforms.uPn = { value: plasterBoth() }; q.uniforms.uBm = { value: meanOf('brick') }; q.uniforms.uMarks = { value: wallSheet() };
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute float by; flat varying float vS; attribute vec2 fuv; attribute vec4 fl; varying vec3 vV; varying vec2 vF; flat varying vec3 vL; varying vec3 vP; varying vec3 vN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvS=fl.w; vF=fuv; vL=fl.xyz; vP=vec3(position.x,position.y-by,position.z); vN=normal; vV=(vec4((modelViewMatrix*vec4(position,1.)).xyz,0.)*viewMatrix).xyz;');
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
       ${mark(paint.level)}
       ${paint.level > 1 ? plainRooms : (hasHomes() ? homeGLSL : interiorGLSL) + shopGLSL}
       ${through}
       uniform float uRoom[${KINDS.length}];
-      uniform sampler2DArray uCol,uMat; uniform vec4 uRec[${LAY.store}]; uniform float uDep[${LAY.store}]; float fSun; vec2 fCm; uniform float uNight; varying vec2 vF; flat varying vec3 vL; varying vec3 vP; varying vec3 vN; varying vec3 vV; uniform sampler2D uPn,uBr,uMarks; uniform vec3 uBm; vec4 mark; flat varying float vS; vec4 fM; float fH; vec2 fW;
+      uniform sampler2DArray uCol,uMat; uniform vec4 uRec[${LAY.store}]; uniform float uDep[${LAY.store}]; float fSun; vec2 fCm; uniform float uNight; varying vec2 vF; flat varying vec3 vL; varying vec3 vP; varying vec3 vN; varying vec3 vV; uniform highp sampler2DArray uPn; uniform sampler2D uMarks; uniform vec3 uBm; vec4 mark; flat varying float vS; vec4 fM; float fH; vec2 fW;
       float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }`)
       .replace('#include <map_fragment>', `fH=h2(floor(vF)+vL.z*vec2(7.13,3.71)); vec3 at=vec3(vF,vL.x+floor(fH*max(1.,vL.y)*.999)); vec2 gx=dFdx(vF),gy=dFdy(vF);
@@ -119,10 +119,10 @@ function facadeMaterial() {
         diffuseColor.rgb*=mix(vec3(1.),coat*(.8+.45*tone),wood);
       }
       float dr=floor((vS+.5)/8.), stuff=vS-8.*dr; vec3 wall=vColor.rgb; float vk=stuff; if(stuff>3.5&&stuff<4.5){ float st=step(vP.y,11.2); wall=mix(wall,vec3(.56,.51,.42),st); wall=mix(wall,vec3(.72,.68,.6),step(abs(vP.y-11.25),.22)); vk=vP.y<11.5?2.:1.; } else if(stuff>4.5){ float zx=fW.x*2.6/3.3, z=abs(fract(zx)-.5)*2., zy=fract((vP.y-4.1-z*1.25)/3.2); wall=mix(wall,vec3(.78,.76,.7),step(zy,.13)); vk=zy<.13?0.:1.; } diffuseColor.rgb*=mix(vec3(1.),wall,fM.a); ${dressGLSL} { vec2 w=fW*2.6; float a=min(1.,fM.a*1.3);
-        if(vk>.5&&vk<1.5) diffuseColor.rgb*=mix(vec3(1.),clamp(texture2D(uBr,w/1.05).rgb/uBm,.25,2.2),a);
-        else { diffuseColor.rgb*=mix(1.,texture2D(uPn,fW).b*1.62,a); vec2 c=vk>2.5?vec2(1.35,.9):vec2(1.1,.42), g=w/c; float row=floor(g.y); g.x+=vk>2.5?0.:mod(row,2.)*.5; vec2 f=fract(g), fw=fwidth(w/c)+.0001, e=min(f,1.-f)*c; float j=1.-smoothstep(.008,.02+max(fw.x*c.x,fw.y*c.y),min(e.x,e.y)); if(vk>1.5){ diffuseColor.rgb*=1.-a*j*(vk>2.5?.3:.42)/(1.+18.*max(fw.x,fw.y)); diffuseColor.rgb*=1.+a*(h2(floor(g)+row)-.5)*(vk>2.5?.05:.13); } } } { float w=n2(vec2((vP.x+vP.z)*.9,vP.y*.13))*n2(vP.xz*.21+vP.y*.17); diffuseColor.rgb*=1.03-.32*w; diffuseColor.rgb*=mix(.72,1.,smoothstep(0.,1.6,vP.y)); }` + wallGLSL)
+        if(vk>.5&&vk<1.5) diffuseColor.rgb*=mix(vec3(1.),clamp(texture(uPn,vec3(w/1.05,1.)).rgb/uBm,.25,2.2),a);
+        else { diffuseColor.rgb*=mix(1.,texture(uPn,vec3(fW,0.)).b*1.62,a); vec2 c=vk>2.5?vec2(1.35,.9):vec2(1.1,.42), g=w/c; float row=floor(g.y); g.x+=vk>2.5?0.:mod(row,2.)*.5; vec2 f=fract(g), fw=fwidth(w/c)+.0001, e=min(f,1.-f)*c; float j=1.-smoothstep(.008,.02+max(fw.x*c.x,fw.y*c.y),min(e.x,e.y)); if(vk>1.5){ diffuseColor.rgb*=1.-a*j*(vk>2.5?.3:.42)/(1.+18.*max(fw.x,fw.y)); diffuseColor.rgb*=1.+a*(h2(floor(g)+row)-.5)*(vk>2.5?.05:.13); } } } { float w=n2(vec2((vP.x+vP.z)*.9,vP.y*.13))*n2(vP.xz*.21+vP.y*.17); diffuseColor.rgb*=1.03-.32*w; diffuseColor.rgb*=mix(.72,1.,smoothstep(0.,1.6,vP.y)); }` + wallGLSL)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=max(.06,fM.b);')
-      .replace('#include <normal_fragment_maps>', `{ vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); vec3 T=abs(dot(up,normal))>.9?normalize((viewMatrix*vec4(1.,0.,0.,0.)).xyz):normalize(cross(up,normal)); vec3 B=cross(normal,T); vec2 q=(fM.rg*2.-1.)*.9+(vec2(h2(floor(vF)+vL.z),h2(floor(vF)-vL.z))-.5)*.05*step(fM.b,.17)+(texture2D(uPn,fW).xy*2.-1.)*.32*min(1.,fM.a*1.3); normal=normalize(normal*sqrt(max(.05,1.-dot(q,q)))+T*q.x+B*q.y); }`)
+      .replace('#include <normal_fragment_maps>', `{ vec3 up=normalize((viewMatrix*vec4(0.,1.,0.,0.)).xyz); vec3 T=abs(dot(up,normal))>.9?normalize((viewMatrix*vec4(1.,0.,0.,0.)).xyz):normalize(cross(up,normal)); vec3 B=cross(normal,T); vec2 q=(fM.rg*2.-1.)*.9+(vec2(h2(floor(vF)+vL.z),h2(floor(vF)-vL.z))-.5)*.05*step(fM.b,.17)+(texture(uPn,vec3(fW,0.)).xy*2.-1.)*.32*min(1.,fM.a*1.3); normal=normalize(normal*sqrt(max(.05,1.-dot(q,q)))+T*q.x+B*q.y); }`)
       // Approximate the warm pavement bounce in the lower storeys.
       // Tint only the indirect component and leave room emission alone.
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>

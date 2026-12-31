@@ -15,6 +15,9 @@ export const plan = { slabs: {}, tables: [] }, setSeafront = () => {}, seafront 
 export const seaside = () => false, buildSeafront = () => {};
 /** The walls of a river that has a bed of its own (tools/passes/river.py). */
 export const buildRiver = () => {}, buildHarbor = () => {};
+/** What the pavements are laid with, and what the squares call `pavers`: each a function that paints a canvas. Without them the pavements are plain
+    stone slabs, as `slabPaving` in src/buildings/textures.js. */
+export const PAVING = null, PAVERS = null;
 /** Far houses that are drawn otherwise, and what stands out over the roofs. */
 export const gone = () => false, skyline = () => {};
 /** A park with lamps of its own. */

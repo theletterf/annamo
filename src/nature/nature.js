@@ -113,7 +113,7 @@ export function* plant(t,hi) {
     const code=data?.length===t.W.trees.length ? data[i] : '-';
     const [width,height,shape,color,bole]=trees[code]??trees[['p','a','d','n'][k]];
     const pine=shape==='umbrella' ? PINE_SIZE : 1; // Rome's pines are old and tall
-    const a=x+t.ox,b=z+t.oz, s=(.83+.33*hash(i,3,S))*(inPark(a,b) ? .72 : 1)*pine; // the trees at Glòries are a few years old
+    const a=x+t.ox,b=z+t.oz, s=(.83+.33*hash(i,3,S))*(inPark(a,b) ? .72 : 1)*pine; // the trees of such a park are a few years old
     const pos=[x,t.height(x,z),z,hash(i,S)*6.3];
     const row=[...pos,[width*s,height*s,width*s]];
     const isPlane=code==='p' || (!trees[code] && k===0);

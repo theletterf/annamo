@@ -5,16 +5,17 @@ CITY=<city> python tools/world/build_traffic.py DATA     (needs shapely, numpy)
 Every city takes an estimate from the roads of Overture Maps: DATA is a folder with segment.json of tools/fetch/fetch_overture.py. A street gets the
 vehicles a day that usually go in one direction on a road of its class and lanes (LANE). A city may correct that with figures of its own in
 cities/<city>/traffic.json: `gates`, rows of [street, [longitude, latitude] or null, vehicles a day] counted there, and `sampled`, by street name,
-any measure of how busy a road is next to the others. A city that counts its streets overrides the estimate in cities/<city>/tools/traffic.py, with a
-function records(DATA) that returns what traffic.json holds. Run it again after every rebuild of the squares.
+any measure of how busy a road is next to the others. A city that counts its streets has a function read(DATA) in
+cities/<city>/tools/traffic.py, which returns the arguments of `counted` below but the last: traffic.json then holds its counts instead of the estimate.
+Run it again after every rebuild of the squares.
 
 traffic.json holds, by street name, rows of [x, z, vehicles a day], as few as the game needs to find the right one for every stretch. The estimate
 also says under * what a street without a row has, by its lanes.
 """
-import collections as C,glob,json,math,os,sys
+import collections as C,glob,json,math,os,re,sys,unicodedata
 import numpy as np
 from shapely import STRtree
-from shapely.geometry import LineString
+from shapely.geometry import LineString,Point
 from repo import ROOT,own,world
 import frame as G
 T=G.TILE; REACH=1500   # as in src/traffic/flow.js
@@ -80,12 +81,49 @@ def estimate(data,WORLD):
     print(len(by),'streets,',len(out)-1,'with rows,',sum(map(len,out.values()))-3,'rows')
     return out
 
+def counted(points,skip,small,WORLD):
+    """What traffic.json holds from a city's own counts. `points` are rows of (description, longitude, latitude, vehicles a day); a point is given
+    to the street of the squares that runs beside it and is named in its description. `skip` are words that tell no street from another, `small`
+    those of them that do not count even when a name has nothing else."""
+    def words(s):
+        s=unicodedata.normalize('NFD',s.upper()).encode('ascii','ignore').decode()
+        all_=re.findall(r'[A-Z0-9]+',s); own={w for w in all_ if w not in skip}
+        return own or set(all_)-small
+
+    lines,names=[],[]
+    for f in sorted(glob.glob(os.path.join(WORLD,'[-0-9]*_*.json'))):
+        d=json.load(open(f))
+        for key,t in (d.items() if isinstance(d,dict) else []):
+            if not isinstance(t,dict) or 'edges' not in t: continue
+            ox,oz=(int(v)*T for v in key.split('_'))
+            for e in t.get('edges',[]):
+                if not e[4]: continue
+                x=z=0; p=[]
+                for i in range(0,len(e[5]),2): x+=e[5][i]; z+=e[5][i+1]; p.append((x/10+ox,z/10+oz))
+                if len(p)>1: lines.append(LineString(p)); names.append(e[4])
+    tree=STRtree(lines)
+
+    out=C.defaultdict(list); seen=C.Counter()
+    for description,lon,lat,vehicles in points:
+        x,z=G.ll(lon,lat); here=Point(x,z)
+        near=sorted(tree.query(here.buffer(45)),key=lambda i:lines[i].distance(here))
+        if not near: seen['off the map']+=1; continue
+        found=None
+        for part in re.split(r'\s*-\s*',description):   # the counted street is named first, mostly
+            w=words(re.sub(r'\(.*?\)','',part))
+            found=next((names[i] for i in near if w&words(names[i].split(' (')[0])),None)
+            if found: break
+        if not found: seen['no street of that name']+=1; continue
+        out[found].append([round(float(x)),round(float(z)),round(vehicles)]); seen['placed']+=1
+    print(dict(seen),len(out),'streets')
+    return dict(sorted(out.items()))
+
 def write(folder,records):
     with open(os.path.join(folder,'traffic.json'),'w') as f: f.write(json.dumps(records,separators=(',',':'),ensure_ascii=False))
 
 def main(data=None):
     OUT=world(); found=own(G.CITY,'traffic')
-    if found: write(OUT,found.records(data))
+    if found: write(OUT,counted(*found.read(data),OUT))
     elif data: write(OUT,estimate(data,OUT))
     else: sys.exit(__doc__)
 if __name__=='__main__': main(*sys.argv[1:2])

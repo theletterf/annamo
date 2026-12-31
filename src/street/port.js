@@ -121,7 +121,7 @@ export function buildPort(scene, city) {
     for (const list of squares(hulls.map(g => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()); return [c.x, 0, c.z, g]; })).values()) {
       const m = new THREE.Mesh(merge(list.map(r => r[3])), solidColor); m.name = 'port'; m.receiveShadow = true; m.matrixAutoUpdate = false; group.add(m); m.updateMatrixWorld(true);
     }
-    sail(group, solidColor);
+    if (FACTS.FAIRWAY) sail(group, solidColor, FACTS.FAIRWAY);
     raiseDetail(group, detail, {
       many, ground,
       /** Drawn only while its square, `side` metres wide, lies from `from` to `far` metres away. */

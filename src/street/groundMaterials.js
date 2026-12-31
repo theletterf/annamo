@@ -2,11 +2,12 @@
 import { THREE, hash, late, IMG, canvas } from '../shared/util.js';
 import { spent } from '../shared/spent.js';
 import { oneColor } from '../shared/later.js';
-import { tex, panot, photo, relief, reliefOf, grain } from '../buildings/textures.js';
+import { tex, slabPaving, photo, relief, reliefOf, grain } from '../buildings/textures.js';
 import { wet, noiseGLSL, wetGLSL, mirrorGLSL } from '../sky/weather.js';
 import { tracksGLSL } from './wear.js';
 import { gritGLSL, paveGLSL } from '../buildings/grime.js';
 import { trodden } from '../nature/beach.js';
+import { PAVING, PAVERS } from '#city/scenery';
 import { TILE } from '../shared/land.js';
 const WORN = `uniform sampler2D uH; varying vec2 vW; ${tracksGLSL} ${noiseGLSL}${wetGLSL}`;
 /** Tells the fragment shader where on the map a dot lies, as vW. */
@@ -57,17 +58,6 @@ function slabs() {
     x += w;
   }
   weather(g, n, .55); return tex(c);
-}
-/** The Parc de les Glòries: small pale pavers in courses, a dark one here and there. Two metres to a tile. */
-function pavers() {
-  const n = 1024, c = canvas(n), g = c.getContext('2d'), h = n / 16, w = n / 8;
-  g.fillStyle = '#8f887d'; g.fillRect(0, 0, n, n);
-  for (let j = 0; j < 16; j++) for (let i = 0; i < 8; i++) {
-    const dark = hash(i, j, 61) < .055, v = dark ? 104 + hash(i, j, 62) * 22 : 178 + hash(i, j, 63) * 20, x = i * w + (j % 2) * w / 2;
-    g.fillStyle = `rgb(${v | 0},${v * .965 | 0},${v * .915 | 0})`;
-    for (const o of [0, -n]) g.fillRect(x + o + 1.5, j * h + 1.5, w - 3, h - 3);
-  }
-  weather(g, n, .5); return tex(c);
 }
 /** Small blocks of dark lava in arcs: 12 cm a stone, 3.2 m to a sheet. */
 function setts() {
@@ -134,8 +124,13 @@ function cobbles() {
   const c = setts();
   return lay(std({ map: spent(tex(c)), normalMap: spent(tex(reliefOf(c, 1.3), { srgb: false })), roughness: .74, ...po(1) }), 1 / 3.2, .3, damped);
 }
+/** A city's own small pavers (`PAVERS` in its scenery.js), two metres to a tile. */
+function pale(c) {
+  weather(c.getContext('2d'), c.width, .5);
+  return lay(std({ map: spent(tex(c)), color: '#fffdf8', roughness: .86, ...po(1) }), 1 / 2, .7854, damped);
+}
 function materials() {
-  const pan = panot(), keep = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+  const pan = (PAVING ?? slabPaving)(), keep = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
   const over = k => ({ side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false, ...keep, ...po(k) });
   const two = { uA: { value: photo('road_a') }, uB: { value: photo('road_b') }, uH: { value: tex(late('road_h', oneColor(151, 127, 17)), { srgb: false }) }, uBn: { value: relief('road_b') } };
   const stroke = (color, k) => worn(std({ color, roughness: .62, ...over(k) }), two.uH.value);
@@ -155,7 +150,7 @@ function materials() {
     padel: std({ color: '#35648f', roughness: .85, ...po(3) }),
     turf: lay(std({ map: photo('grass'), color: '#d3efb8', roughness: 1, ...po(3) }), 1 / 1.3),
     play: std({ color: '#b98f5e', roughness: 1, ...po(3) }),
-    pavers: lay(std({ map: spent(pavers()), color: '#fffdf8', roughness: .86, ...po(1) }), 1 / 2, .7854, damped),
+    get pavers() { return this.paved ??= PAVERS ? pale(PAVERS()) : this.smooth; }, // small pale pavers, where a city draws them
     smooth: lay(std({ map: tex(IMG.concrete), color: '#a9a8a6', roughness: .82, ...po(1) }), 1 / 5, .7854, damped),
     band: lay(std({ map: tex(IMG.concrete), color: '#77787a', roughness: .8, ...po(2) }), 1 / 5, .7854, damped),
     earth: lay(std({ map: tex(IMG.concrete), color: '#d8c4a0', roughness: 1, ...po(1) }), 1 / 3.4, .4, damped),
