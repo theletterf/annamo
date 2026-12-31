@@ -58,3 +58,16 @@ test('full boost still prioritises the next square and fetches the next file',()
   assert.deepEqual(t.queue.slice(0,2).map(row=>row[1]),[0,1]);
   assert.ok(t.files.has('1_0'));
 });
+
+test('107 m flight prefetches without street builds and restores detail on descent',()=>{
+  const t=street();
+  planTiles(t,350,0,[668,0],false,10,107);
+  assert.ok(t.files.has('0_0') && t.files.has('1_0'));
+  assert.deepEqual(t.queue,[]);
+  planTiles(t,350,0,[668,0],false,11,78);
+  assert.equal(t.queue[0][1],0);
+  planTiles(t,350,0,[668,0],false,12,107);
+  assert.deepEqual(t.queue,[]);
+  planTiles(t,350,0,[668,0],false,13);
+  assert.ok(t.queue.length>=2);
+});

@@ -199,7 +199,7 @@ async function boot(saved = {}) {
   await step(.37);
   const aranya = makeAranya({ tiles, limit: far.limit, solid, traffic, sound, stands: () => temple ? [temple.group, ...far.stands] : far.stands, say });
   const lizard = makeLizard({ tiles, solid, traffic, sound, folk: () => people.P });
-  const drone = makeDrone({ me, tiles, blocks: aranya.blocks, solid, limit: far.limit, sound, say });
+  const drone = makeDrone({ me, tiles, flightRoof: far.flightRoof, blocks: aranya.blocks, solid, limit: far.limit, sound, say });
   const player = playerModels(scene, traffic, rider, hi, sky.probe, aranya, lizard, drone, cam.position);
   await step(.39,'Tracing the skyline');
   for(let i=0;i<400;i++){

@@ -176,11 +176,20 @@ export class Tiles {
     }
   }
   /** One frame's share of the work. */
-  step(x, z, ms, lead = [0, 0]) {
+  step(x, z, ms, lead = [0, 0], height = 0) {
     const start = performance.now();
     this.world.hurry = ms>=40;
     this.world.bin.empty(this.world.hurry ? ms / 2 : 1.5 + Math.min(3, this.world.bin.left / 1500)); // more when much has piled up
-    planTiles(this,x,z,lead,ms>=40);
+    planTiles(this,x,z,lead,ms>=40,start,height);
+    // Keep collision data available for a quick descent. Swap only after
+    // the skyline mesh exists, and let an in-progress build finish normally.
+    for (const t of this.at.values()) if (t.ready) {
+      const simple = height >= 90 && !!this.world.far.G.get(this.key(t.ox,t.oz))?.houses;
+      if (t.group.visible === simple) {
+        t.group.visible = !simple;
+        this.world.far.hide(t.i,t.j,!simple);
+      }
+    }
     if (!this.job) {
       for (const [k,t] of this.at) if(this.far(t.i,t.j,x,z)>this.keep &&
           !(MOBILE && this.queue.some(([,i,j]) => i===t.i && j===t.j))){
@@ -210,8 +219,8 @@ export class Tiles {
   /** Builds what lies round a place at once, for a jump across town. */
   async settle(x, z, r, tick) { const want = this.wanted(x, z, r); await Promise.all(want.map(([, i, j]) => this.file(i, j).p)); const left = () => want.filter(([, i, j]) => !this.at.get(i + ',' + j)?.ready).length, n = left() || 1; for (let g = 0; left() && g < 4000; g++) { this.step(x, z, 40); tick?.(1 - left() / n); await new Promise(q => setTimeout(q, 0)); } }
   get ready() { return [...this.at.values()].filter(t => t.ready); }
-  update(x, z, y) { for (const t of this.at.values()) if (t.ready) t.update(x, z, y); }
+  update(x, z, y) { for (const t of this.at.values()) if (t.ready && t.group.visible) t.update(x, z, y); }
   aloft(on) { if (!!on === !!this.world.aloft) return; this.world.aloft = on; for (const t of this.at.values()) if (t.ready) t.aloft(on); }
-  signals(p) { for (const t of this.at.values()) if (t.ready) t.signals(p); }
+  signals(p) { for (const t of this.at.values()) if (t.ready && t.group.visible) t.signals(p); }
   blocks(x, z) { const k = this.world.changed + ':' + Math.round(x / 60) + ',' + Math.round(z / 60); if (k !== this.bk) { this.bk = k; this.bl = this.ready.flatMap(t => t.W.blocks).filter(b => Math.hypot(b[0] - x, b[1] - z) < 330); } return this.bl; }
 }

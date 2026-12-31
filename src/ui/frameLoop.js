@@ -75,7 +75,8 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     const speed = at === me ? Math.abs(me.v) : 0, ahead = (clamp(speed / 6) * 160 + Math.max(0, speed - 13) * 9) * Math.sign(me.v);
     const budget = clock && rides() ? mobileBuildBudget(interval, performance.now() - last, clock.rate)
       : raw > .025 ? 1.4 : hi ? 3.4 : 2.6;
-    const working = tiles.step(at.x, at.z, budget, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead]);
+    const height = at === me && me.travel === 'vortex' ? Math.min(me.h, me.clearance ?? me.h) : 0;
+    const working = tiles.step(at.x, at.z, budget, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead], height);
     if (game.bench && rides()) {
       game.bench.sample(interval, working);
       hud.test(game.bench.left, ROUTE.speed);
