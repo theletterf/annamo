@@ -33,7 +33,7 @@ export function streetKind(roads, open) {
     if (d < 12) wide = Math.max(wide, w);
   }
   const room = clamp((open - 14) / 14);
-  return { avenue, square: room * (1 - avenue), lane: (1 - avenue) * (1 - room) * clamp(1 - (wide - 4) / 5) };
+  return { avenue, lane: (1 - avenue) * (1 - room) * clamp(1 - (wide - 4) / 5) };
 }
 
 /** A thing that makes a noise: the nearest of `spots` [x, z, its own radius], and how much of it reaches the rider. */
@@ -83,7 +83,7 @@ export function bellsFrom(me, known) {
 }
 
 /** What a kind of street sounds like by day: the recording and how loud. */
-const STREETS = { avenue: ['avenue', .5], square: ['square', .45], lane: ['lane', .45] };
+const STREETS = { avenue: ['avenue', .5], lane: ['lane', .45] };
 /** What is heard from where it stands: the recording, how loud close by, and from which hour to which. */
 const SPOTS = { playground: ['playground', .55, 9, 20.5], fountain: ['fountain', .5, 0, 24], pitch: ['pitch', .5, 10, 22] };
 
