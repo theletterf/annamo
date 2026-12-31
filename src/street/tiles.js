@@ -7,6 +7,7 @@ import { borders } from './lamps.js';
 import { planTiles } from './stream.js';
 import { warm } from '../render/warm.js';
 import { makeBin } from '../shared/bin.js';
+import { Shelf } from '../shared/shelf.js';
 import { behind, hideAll } from '../render/behind.js';
 import { metroEntrances } from '../transit/metro.js';
 import { THREE, REACH, scatter, canvas, hash } from '../shared/util.js';
@@ -53,9 +54,9 @@ function* read(R) {
 }
 class Tile {
   ready = false; ups = []; mine = []; spots = []; tables = []; panes = []; mask = null; signals = () => {};
-  constructor(i, j, solids) { Object.assign(this, { i, j, ox: i * TILE, oz: j * TILE, seed: hash(i, j) * 1e6 | 0 }); this.group = new THREE.Group(); this.group.position.set(this.ox, 0, this.oz); this.group.updateMatrixWorld(true); this.group.matrixAutoUpdate = false; this.solid = { push: s => solids.push(s, this) }; }
+  constructor(i, j, solids) { Object.assign(this, { i, j, ox: i * TILE, oz: j * TILE, seed: hash(i, j) * 1e6 | 0 }); this.group = new THREE.Group(); this.group.position.set(this.ox, 0, this.oz); this.group.updateMatrixWorld(true); this.group.matrixAutoUpdate = false; this.shelf = new Shelf(); this.group.add(this.shelf); this.shelf.updateMatrixWorld(true); this.solid = { push: s => solids.push(s, this) }; }
   own(o, hold = true) { o.matrixAutoUpdate = false; if (hold) { o.visible = false; this.mine.push(o); } this.group.add(o); o.updateMatrixWorld(true); return o; }
-  many([g, mat, o], rows) { if (rows.length) this.ups.push(scatter(this.group, g, mat, rows, o)); }
+  many([g, mat, o], rows) { if (rows.length) this.ups.push(scatter(this.shelf, g, mat, rows, o)); }
   bit(i, j) { return i < 0 || j < 0 || i >= SIDE || j >= SIDE ? this.mask[Math.min(SIDE - 1, Math.max(0, j)) * SIDE + Math.min(SIDE - 1, Math.max(0, i))] : this.mask[j * SIDE + i]; }
   paved(x, z) { return this.bit(Math.floor(x * F), Math.floor(z * F)) > 0; }
   /** The ground, and on the pavement a kerb higher; the edge of the kerb is a short ramp. */
@@ -104,7 +105,7 @@ class Tile {
   }
   /** The backs of the parapets are only drawn for who can see them. */
   aloft(on) { if (this.parapets) this.parapets.visible = !!on; }
-  update(x, z, y) { x -= this.ox; z -= this.oz; for (const f of this.ups) f(x, z, y); }
+  update(x, z, y) { x -= this.ox; z -= this.oz; for (const f of this.ups) f(x, z, y); this.shelf.settle(); }
   end(world) {
     behind.drop(this);
     this.pics?.drop(); this.dropSigns?.(); this.dropStops?.(); this.dropPlaques?.(); world.traffic.drop(this); world.solid.drop(this); world.scene.remove(this.group); world.far.hide(this.i, this.j, false);

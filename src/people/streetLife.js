@@ -265,12 +265,14 @@ class StreetLife {
   }
 
   /* ---- on the roofs ---- */
-  /** At home on the azoteas (buildings/roofPlan.js): more of them late in the day, none in the rain. */
+  /** At home on the azoteas (buildings/roofPlan.js): more of them late in the day, none in the rain. From the street the parapet hides
+      who sits, so only those who stand are drawn. */
   onRoofs(t){
     if(this.rain>.15) return;
     const full=busy(this.hour());
     for(const p of t.roofFolk??[]){
-      if(this.away(p.x,p.z)>((this.me.y??0)<p.y-3?ROOF_REACH/2:ROOF_REACH) || hash(p.seed*9973|0,31)>.25+full*.75) continue;
+      const below=(this.me.y??0)<p.y-3;
+      if(below && (p.pose===SIT||p.pose===CHAT) || this.away(p.x,p.z)>(below?ROOF_REACH/2:ROOF_REACH) || hash(p.seed*9973|0,31)>.25+full*.75) continue;
       this.person(p.x,p.z,p.yaw,p.pose,p.seed,p.pose===CHAT||p.pose===TALK?this.time*.12+p.seed:undefined,p.y,0,{extra:true});
     }
   }
