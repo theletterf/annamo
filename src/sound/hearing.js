@@ -1,12 +1,13 @@
 import { BELLS } from '#city/facts';
 import { clamp } from '../shared/numbers.js';
 import { parkProximity, seaProximity } from './ambience.js';
+import { listenPlaces, bellsFrom } from './places.js';
 
 /** What there is to hear around the rider. `heard` keeps the last answer of `listen`. */
 export function makeHearing(me, tiles, people) {
   const heard = {
     trees: 0, tables: 0, sea: 0, park: 0,
-    bells: m => Math.max(.08, ...BELLS.map(b => clamp(1.15 - Math.hypot(m.x - b[0], m.z - b[1]) / 450)))
+    bells: m => bellsFrom(m, BELLS)
   };
   function listen() {
     let nearest = 16, trees = 0, tables = 0;
@@ -28,6 +29,8 @@ export function makeHearing(me, tiles, people) {
     const away = d => Math.hypot(d.x - me.x, d.z - me.z);
     heard.dog = people.pack.all.reduce((b, d) => !b || away(d) < away(b) ? d : b, null);
     heard.flock = people.birds.nearest(me);
+    heard.deserted = !!people.deserted;
+    listenPlaces(heard, me, tiles);
   }
   return { heard, listen };
 }

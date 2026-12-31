@@ -35,7 +35,12 @@ const ERAS=[
   [3000,{school:['Wtn','gtn'],hospital:['Wtn','gtn'],clinic:['gtn','Wtn'],university:['gtn','Wtn'],library:['gtn','gtn'],police:['Wtn','gtn'],hall:['gtn','Wtn'],office:['gtn','gtn'],hotel:['gtn','Wtn'],industry:['Wtn','wtn'],stores:['gtn','gtn']},'f',['#c9ccca','#8f979b','#dcdad3','#a9b0b2','#d2c6b2']],
 ];
 let PLACES={}, USES={}, spots=null;
-export const setPlaces=p=>{PLACES=p;spots=null;};
+export const setPlaces=p=>{PLACES=p;spots=null;bells=null;};
+let bells=null;
+/** Where church bells ring: the front of every church on the map that has them, [x, z]. */
+export function churches() {
+  return bells??=Object.values(PLACES).flatMap(([,signs])=>signs.filter(s=>s[4]===CHURCH&&!/Evang|Cienciologia|Adventista|Pentecost|Apostòlica|Presbiteriana|Salvació|Avivamiento|Jesucrist/i.test(s[5])).map(([x,z])=>[x,z]));
+}
 export const setUses=u=>{USES=u;};
 const none=[[],[],[],[]];
 export const LABEL=['School','Hospital','Health center','Market','University','Church','Library','Theater','Museum','Police','Fire station','Public building','Station','Temple',,,,,'Post office'];

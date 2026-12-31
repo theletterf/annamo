@@ -15,7 +15,8 @@ export function gun(s, v) { if (!s.silent()) s.shot('cannon', { v: .9 * v, to: s
 /* ---- now and then in the street ---- */
 /** One far off. */
 export function siren(s) { if (!s.silent()) s.shot('siren-far', { v: .03, to: s.place(rnd(-.7, .7)) }); }
-export function churchBells(s, v) { if (!s.silent()) s.shot('church-bells', { v: .22 * v, to: s.place(0) }); }
+/** From the church's side; `at.level` is how much of them carries this far. */
+export function churchBells(s, at, me) { if (!s.silent()) s.shot('church-bells', { v: .22 * at.level, to: s.from(at, me).to }); }
 
 /* ---- the rider's own ---- */
 export function bell(s) { s.shot('fx-bell', { v: .3 }); }

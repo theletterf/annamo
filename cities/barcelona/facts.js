@@ -52,6 +52,8 @@ export const PROMENADE = SAGRADA;
 /** Where the photographed shopfronts of src/buildings/parts.json count from. */
 export const SHOPFRONTS = SAGRADA;
 export const BELLS = [[-281, -196], SAGRADA];
+/** Recordings made here for kinds of street, playgrounds, fountains and pitches, in public/sfx/: see docs/sounds.md. */
+export const PLACE_SOUNDS = true;
 /** What stands tallest gets hit by lightning: the mast and the church on the ridge, the Sagrada Família, the tower at Glòries.
     x, z, metres over the ground there, or `top`: over the sea. */
 export const SPIRES = [{ x: -3898, z: -3916, h: 288 }, { x: -3514.5, z: -4457, h: 70 }, { x: SAGRADA[0], z: SAGRADA[1], h: 172 }, { x: 2385.5, z: -2386, h: 144 }];

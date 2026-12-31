@@ -1,4 +1,5 @@
 import { METRO } from '#city/facts';
+import * as FACTS from '#city/facts';
 import { motorClips, nearest } from './motorClips.js';
 import { clamp } from '../shared/util.js';
 import { masterGain } from './ambience.js';
@@ -7,6 +8,7 @@ import { announcer, LEAD } from '../subway/voice.js';
 import { Samples, rnd } from './samples.js';
 import { snowSteps } from './snowSteps.js';
 import * as calls from './soundCalls.js';
+import { placeSounds } from './places.js';
 /* Everything one hears. All of it is recorded: samples.js plays it, soundCalls.js what sounds once, motorClips.js what drives. */
 
 /** How loud the talk at café tables is. Off for now; it was .12. A silent loop is never fetched. */
@@ -50,7 +52,10 @@ class Master {
 /** The steady noises round the rider. */
 class Surroundings {
   shower = 0; gusts = 0; timers = {};
-  constructor(s) { this.s = s; for (const [k, [name, loud, to]] of Object.entries(BEDS)) this[k] = s.loop(name + '-loop', s[to], loud); }
+  constructor(s) {
+    this.s = s; for (const [k, [name, loud, to]] of Object.entries(BEDS)) this[k] = s.loop(name + '-loop', s[to], loud);
+    this.spot = placeSounds(s, FACTS.PLACE_SOUNDS);
+  }
   /** Rain on the street and the helmet, and water thrown up by the tyres. */
   rain(k, wet, v, gust) {
     this.shower = k; this.gusts = gust;
@@ -69,9 +74,9 @@ class Surroundings {
     this.scrub.rate(.85 + slide * .25 - this.shower * .15, .08);
   }
   /** The city's hum and the talk at café tables. */
-  town(hour, tables, quiet) {
+  town(hour, tables, quiet, day = 0) {
     const busy = .35 + .65 * clamp((hour - 6) / 2) * clamp((25 - hour) / 3);
-    this.city.set((quiet ? .035 : .16) * busy, .5);
+    this.city.set((quiet ? .035 : .16 * (1 - .7 * day)) * busy, .5);
     this.murmur.set(tables * CHATTER * (1 - this.shower * .8) * busy, .3);
   }
   /** Leaves, the sea and crickets. */
@@ -88,7 +93,7 @@ class Surroundings {
   sometimes(t, at, me, day, quiet) {
     const { s, shower } = this;
     if (!quiet) this.every('siren', 90, 240, t, () => calls.siren(s));
-    if (day > .1) this.every('bells', 100, 220, t, () => calls.churchBells(s, at.bells(me)));
+    if (day > .1) this.every('bells', 100, 220, t, () => calls.churchBells(s, at.bells(me), me));
   }
 }
 
@@ -153,7 +158,8 @@ export function makeSound() {
       if (t - heard < .05) return;
       heard = t;
       const audible = !master.silent && !master.blurred, day = clamp((hour - 6) / 1.5) * clamp((21.5 - hour) / 1.5);
-      around.town(hour, at.tables, quiet); around.nature(at.trees, at.sea ?? 0, at.park ?? 0, 1 - day);
+      const byDay = around.spot(at, me, hour, quiet || zombies || at.deserted, around.shower);
+      around.town(hour, at.tables, quiet, byDay); around.nature(at.trees, at.sea ?? 0, at.park ?? 0, 1 - day);
       const near = quiet || zombies ? [] : nearest(cars.concat(rail), me);
       motors(me, near, audible, (pan, d) => { if (audible) s.shot('air-brake', { v: .25 / (1 + (d / 6) ** 1.5), to: s.place(pan) }); }); clips(audible, me, people, at, hour, zombies, near);
       around.sometimes(t, at, me, day, quiet);
