@@ -67,6 +67,10 @@ export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, f
 
   /** To a place to launch from. */
   async function toLaunch(site) {
+    if (game.race?.running) {
+      say('Finish your stage first');
+      return;
+    }
     if (game.courier?.on || game.hunt?.running) {
       say(game.courier?.on ? 'Finish your parcel first' : 'Catch the van first');
       return;

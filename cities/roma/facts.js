@@ -138,6 +138,8 @@ export const PLAQUES = {
 export const NOON = { at: at(12.4612, 41.8917), says: 'Noon: the cannon on the Gianicolo' };
 /** Number plates since 1994. */
 export const PLATE = { pattern: 'AA 000AA', letters: 'ABCDEFGHJKLMNPRSTVWXYZ', bands: 2 };
+/** The marathon can be run: its course is in marathon.json. */
+export const MARATHON = true;
 /** Doors of the courier mode and what is handed over there, by their name in world/places.json. */
 export const COURIER = [
   ['Liceo Classico Dante Alighieri', 'a stack of dictionaries'], ['Palazzo di Giustizia', 'a folder of stamped papers'], ['Liceo Scientifico Talete', 'a brass globe'], ['Chiesa di Sant\'Anna dei Palafrenieri', 'a box of candles'],

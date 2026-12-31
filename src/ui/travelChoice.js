@@ -50,6 +50,7 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, li
     if (game.onboard.aboard) return ['On board', 'Get off first'];
     if (game.bench || me.travel === id || !['menu', 'ride'].includes(trip.mode)) return [];
     if (me.flight || flight.running) return ['Land or return to launch first'];
+    if (game.race?.running) return ['You are in a race', 'On foot to the finish, or give up in the menu'];
     const { courier } = game;
     if (!courier || courier.may(id)) return null;
     return ['You have a parcel', ['aranya', 'lizard', 'drone'].includes(id) ? `${travel[id].label} takes no parcels` : `Go on ${GO[courier.job.by]} or on foot`];

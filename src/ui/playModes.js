@@ -3,9 +3,10 @@ import { ordinary } from '../player/travel.js';
 import { cityFile } from '../street/cityFiles.js';
 import { makeDelivery } from './delivery.js';
 import { wireModes } from './modes.js';
+import { makeMarathon } from './marathon.js';
 import { makeVanHunt } from './vanHunt.js';
 
-/** What one plays, one mode at a time: free, courier, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
+/** What one plays, one mode at a time: free, courier, the marathon, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
     and what is left of the time on screen. */
 export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, here, sound, say }, game) {
   let mode = people.zombies ? 'zombies' : 'free';
@@ -31,18 +32,20 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   }
   const jobs = wireModes({ $, courier, by: () => me.travel, here, choose, drop: () => delivery.drop(), take });
   const hunt = makeVanHunt({ $, me, trip, store, traffic, sound, say, here });
-  const draw = () => { jobs(mode); hunt.draw(); };
+  const race = makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say }, game);
+  const draw = () => { jobs(mode); hunt.draw(); race.draw(); };
 
-  /** Who is out: the usual, only walkers after the rider (zombies), or nobody at all (the last van). */
-  function setStreets(zombies, deserted) {
+  /** Who is out: the usual, only walkers after the rider (zombies), nobody at all (the last van), or everybody but the traffic, with
+      nothing parked (`closed`, the marathon). */
+  function setStreets(zombies, deserted, closed) {
     const were = people.zombies || people.deserted;
     if (people.zombies !== zombies) {
       people.zombies = zombies;
       if (zombies) people.clearExtras();
     }
     people.desert(deserted);
-    traffic.desert(deserted);
-    traffic.setQuiet(zombies || deserted, me);
+    traffic.desert(deserted || closed);
+    traffic.setQuiet(zombies || deserted || closed, me);
     if (were && !zombies && !deserted) people.again();
   }
   async function openOffice() {
@@ -61,14 +64,17 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   function choose(to) {
     mode = to;
     if (mode !== 'courier') delivery.drop();
-    const gone = mode === 'zombies' || mode === 'van'; // no buses, no trams
-    if (gone && game.onboard.aboard) game.onboard.leave(1);
-    if (mode === 'van' && game.below.on) game.metro.surface(); // and no metro
-    setStreets(mode === 'zombies', mode === 'van');
+    // Asked for in the address, a mode begins before there is a bus to leave.
+    const gone = ['zombies', 'van', 'marathon'].includes(mode); // no buses, no trams
+    if (gone && game.onboard?.aboard) game.onboard.leave(1);
+    if ((mode === 'van' || mode === 'marathon') && game.below?.on) game.metro.surface(); // and no metro
+    setStreets(mode === 'zombies', mode === 'van', mode === 'marathon');
     if (mode === 'van') hunt.start();
     else hunt.stop();
+    if (mode === 'marathon') race.start();
+    else race.stop();
     draw();
     if (mode === 'courier' && !game.courier) openOffice();
   }
-  return { choose, draw, delivery, hunt };
+  return { choose, draw, delivery, hunt, race };
 }
