@@ -1,7 +1,7 @@
 import { CRUISE_VORTEX, MAX_VORTEX } from '../shared/aircraft.js';
 
 const loops = ['hover', 'cruise', 'boost'];
-const names = [...loops, 'startup', 'lift', 'tilt', 'land'];
+export const vortexClips = [...loops, 'startup', 'lift', 'tilt', 'land'];
 const unit = x => Math.max(0, Math.min(1, x));
 
 // Load only when selected. Keep decoded samples across view changes and pauses.
@@ -38,7 +38,7 @@ export function vortexSound(ctx, bus, url = name => './audio/vortex-' + name + '
       selected = ignition = true;
       tilted = airborne = false;
     }
-    loading ??= Promise.allSettled(names.map(async name => {
+    loading ??= Promise.allSettled(vortexClips.map(async name => {
       const r = await fetch(url(name));
       if (r.ok) buffers.set(name, await ctx.decodeAudioData(await r.arrayBuffer()));
     }));
