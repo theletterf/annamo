@@ -1,5 +1,5 @@
-/* The debug panel: every sound that plays with a switch and a level, a few settings of the picture that take effect at once,
-   and the way to the WebGPU preview and the speed test. What is set here lasts until the page is left. */
+/* The debug panel: every sound that plays with a switch and a level, switches for who is in the street, a few settings of the
+   picture that take effect at once, and the way to the WebGPU preview and the speed test. What is set here lasts until the page is left. */
 import { heard, source, tune, tuneAll } from '../sound/mixer.js';
 
 const NAMES = {
@@ -29,7 +29,7 @@ function pictureControls({ post, sky, viewSize }) {
   ].filter(row => row[4]);
 }
 
-export function wireDebugPanel({ $, post, sky, viewSize, radio, muted }) {
+export function wireDebugPanel({ $, post, sky, viewSize, radio, muted, me, people, traffic, onboard, say }) {
   const box = $('#debug'), door = $('#bug'), list = $('#debugSounds'), empty = $('#debugQuiet'), picture = $('#debugPicture');
   const make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
   source('radio', {
@@ -46,6 +46,12 @@ export function wireDebugPanel({ $, post, sky, viewSize, radio, muted }) {
   });
   $('#debugReset').addEventListener('click', () => {
     for (const s of sliders) { s.value = 100; s.dispatchEvent(new Event('input')); }
+  });
+
+  $('#debugPeople').addEventListener('change', e => people.hide(!e.target.checked));
+  $('#debugVehicles').addEventListener('change', e => {
+    if (onboard.aboard) { e.target.checked = true; return say('Get off first'); }
+    traffic.hide(!e.target.checked, me);
   });
 
   const rows = new Map();

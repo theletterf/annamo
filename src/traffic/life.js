@@ -91,8 +91,21 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
     },
     /** Takes what is parked away too, or brings it back: nothing that carries anyone is left. Nothing moves either while
         `setQuiet` is on. `solid`: the walls, those round parked cars among them. */
-    desert(on) {
-      parked.gone = on; parked.stale(); solid.noCars = on; dockedMat.visible = !on;
+    desert(on) { this.deserted = on; this.clearKerbs(); },
+    /** The debug panel's switch: every vehicle goes, moving or parked, but the city stays lived in. */
+    hide(off, me) {
+      if (!!this.off === off) return;
+      this.off = off;
+      this.clearKerbs();
+      this.again();
+      this.cars = [];
+      updateTrams(me, this.rail, off || this.quiet);
+      fleet.begin(me.x, me.z); fleet.end();
+      shade.begin(); shade.end();
+    },
+    clearKerbs() {
+      const gone = !!(this.deserted || this.off);
+      parked.gone = gone; parked.stale(); solid.noCars = gone; dockedMat.visible = !gone;
     },
     cast: () => oneOfEach(K),
     streets: () => streets.all,
@@ -106,7 +119,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
     update(dt, me, cam) {
       const player = travel[me.travel] ?? travel.scooter, at = cam?.position ?? me;
       this.clock = drivers.time += dt; beat(this.clock); lightsAt(this.clock % 34, phase);
-      if (this.quiet) { // the kerbside fleet stays, and tram tracks, stops and the rider's shadow
+      if (this.quiet || this.off) { // the kerbside fleet stays, and tram tracks, stops and the rider's shadow
         updateTrams(me, this.rail, true);
         shade.begin(); fleet.begin(at.x, at.z);
         if (this.van) {

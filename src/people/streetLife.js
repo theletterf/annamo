@@ -80,8 +80,11 @@ class StreetLife {
   /** Moves the cyclists. Returns who and what those who cross have to look out for. */
   ride(me){
     const {traffic,changed}=this.world, {list}=this.cyclists;
-    this.cyclists.lanes(this.tiles.ready.flatMap(t=>t.rides),changed);
-    this.cyclists.update(this.dt,me,traffic.phase,this.ground.raised,this.onRoad);
+    if(traffic.off) list.length=0; // a bicycle is a vehicle too
+    else {
+      this.cyclists.lanes(this.tiles.ready.flatMap(t=>t.rides),changed);
+      this.cyclists.update(this.dt,me,traffic.phase,this.ground.raised,this.onRoad);
+    }
     const riders=list.map(c=>({x:c.x,z:c.z,vx:c.dx*c.v,vz:c.dz*c.v}));
     if(!(me.h>1)) riders.push({x:me.x,z:me.z,vx:Math.sin(me.yaw)*me.v,vz:-Math.cos(me.yaw)*me.v});
     const cars=traffic.cars.filter(c=>c.v>1 && Math.abs(c.x-me.x)<this.reach+30 && Math.abs(c.z-me.z)<this.reach+30)
