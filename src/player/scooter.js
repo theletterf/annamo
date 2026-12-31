@@ -19,10 +19,22 @@ export function makeRider(scene, probe) {
   }
   const silver = mirrors(probe), steel = noSnow(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 1, roughness: .16 }));
   for (const s of [-1, 1]) { mesh(merge([rod([s * .235, .73, .4], [s * .262, .86, .36], .0045, ALU, .0045, RETRO ? 4 : 8), rod([s * .262, .86, .36], [s * .322, 1, .245], .0045, ALU, .0045, RETRO ? 4 : 8), tint(new THREE.SphereGeometry(.062, RETRO ? 6 : 28, RETRO ? 3 : 14, 0, 7, 0, 1.57).rotateX(-Math.PI / 2).scale(1, 1, .4).translate(s * .325, 1.05, .235), ALU), tint(new THREE.TorusGeometry(.0595, .0035, RETRO ? 3 : 8, RETRO ? 6 : 36).rotateY(s * -.12).translate(s * .325, 1.05, .237), ALU)]), steel, turn); mesh(new THREE.CircleGeometry(.058, RETRO ? 6 : 40).rotateY(s * -.12).translate(s * .325, 1.05, .238), silver, turn).castShadow = false; } // they show the street as it was last photographed
-  const beam = new THREE.SpotLight('#ffeccb', 0, 45, .5, .7, 1.3), on = paint.userData.uOn.value; on.set(.35, .4); beam.position.set(0, .8, .12); beam.target.position.set(0, -.6, -12); turn.add(beam, beam.target); beam.visible = false;
+  const beam = new THREE.SpotLight('#ffeccb', 0, 45, .5, .7, 1.3), on = paint.userData.uOn.value; on.set(.35, .4); beam.position.set(0, .8, .12); beam.target.position.set(0, -.6, -12); beam.visible = false;
+  // The headlamp stands in the scene itself, not on the scooter: three.js compiles each material for the number of lights in sight,
+  // so a lamp that went away with the scooter would stall every change of vehicle after dark.
+  const lamp = new THREE.Group(); lamp.add(beam, beam.target); scene.add(lamp);
   const draw = cockpit(turn);
   const man = new Rider(tilt), V = (x, y, z) => new THREE.Vector3(x, y, z); let hands = 0, tuck = 0, down = 1, dark = 0;
-  return { root, tilt, fork, man, brake(b) { on.y = b ? 2.3 : .4 + dark * 1.2; }, lights(v) { dark = v; on.x = .35 + v * 6; beam.visible = v > .05; beam.intensity = v * 60; }, pose(s, dt, first) {
+  return { root, tilt, fork, man, brake(b) { on.y = b ? 2.3 : .4 + dark * 1.2; }, lights(v) { dark = v; on.x = .35 + v * 6; beam.visible = v > .05; },
+    /** Puts the headlamp where the bar is, lit only while the scooter is in the picture. */
+    headlamp() {
+      const lit = root.visible && root.parent.visible;
+      beam.intensity = lit ? dark * 60 : 0;
+      if (!lit) return;
+      turn.updateWorldMatrix(true, false);
+      turn.matrixWorld.decompose(lamp.position, lamp.quaternion, lamp.scale);
+    },
+    pose(s, dt, first) {
     root.position.set(s.x, s.y, s.z); root.rotation.y = -s.yaw; tilt.rotation.set(0, 0, 0); tilt.position.set(0, 0, 0); const pitch = s.pitch || (s.dive ?? 0), piv = pitch > 0 ? BX : AX; tilt.rotation.order = 'YXZ'; tilt.rotation.z = -s.lean; if (pitch) { tilt.rotation.x = pitch; const c = Math.cos(pitch), n = Math.sin(pitch); tilt.position.set(0, R - (R * c - piv * n), piv - (R * n + piv * c)); } turn.quaternion.setFromAxisAngle(COLUMN, -s.steer); wr.rotation.x = wf.rotation.x = -s.roll; const k = r => 1 - Math.exp(-dt * r); hands = lerp(hands, s.hands ? 1 : 0, k(8)); tuck = lerp(tuck, s.stand ? 1 : 0, k(5)); down = lerp(down, s.foot ? 1 : 0, k(9)); on.y = s.braking ? 4 : .25 + dark * 1.2; draw(Math.round(Math.abs(s.v) * 3.6), !!s.stand);
     // the left foot is on the ground when standing; the hands may leave the bar
     const grip = l => V(l * .305, .712, .415).applyQuaternion(turn.quaternion).add(fork.position), free = l => V(l * .36, .98, -.02), feet = [SEAT.feet[0].clone().lerp(V(-.33, .0, .08), down), SEAT.feet[1]];
