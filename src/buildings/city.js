@@ -1,3 +1,4 @@
+import { paneDetailGLSL } from './roomGeometry.js';
 import { matchRoof } from './roof.js';
 import {siteDetails,cloth} from './patina.js';
 import { ROOF_THINGS, rooftopKit } from './rooftops.js';
@@ -155,7 +156,7 @@ function facadeMaterial() {
           pane=1.-smoothstep(.10,.17,fM.b);
           // Lettering, posters and frosted film are lighter than bare glass.
           float film=store ? smoothstep(.045,.13,max(fT.r,max(fT.g,fT.b))) : 0.;
-          float detail=1.-smoothstep(55.,120.,length(vV));
+          ${paneDetailGLSL('vV')}
           float lit=store?opening:step(seed,business?.81:.43);
           vec3 inside=vec3(.035,.029,.024)*(1.-uNight)+vec3(.27,.18,.105)*lit*uNight;
           if(!business) inside=mix(vec3(.035,.029,.024),homeLight(seed)*.29,uNight);

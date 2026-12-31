@@ -4,7 +4,7 @@ import { ROOM_INTERIORS } from '../cities/barcelona/roomInteriors.js';
 import { BAR_INTERIOR } from '../cities/barcelona/barInterior.js';
 import { ROOMS, shopGLSL } from '../src/buildings/shopRooms.js';
 import { HOMES, OFFICES, homeGLSL } from '../src/buildings/homeRooms.js';
-import { roomGeometryData } from '../src/buildings/roomGeometry.js';
+import { roomGeometryData, paneDetailGLSL } from '../src/buildings/roomGeometry.js';
 
 test('Barcelona has a distinct reconstruction for every tile in both atlases', () => {
   const {shops, upper} = ROOM_INTERIORS;
@@ -53,8 +53,13 @@ test('the geometry texture contains each primitive and bounds its group', () => 
   }
 });
 
-test('shops, the measured bar and upper floors keep full geometry through 50 metres', () => {
-  const fade = '1. - smoothstep(50., 58., dist)';
+test('shops, the measured bar and upper floors keep full geometry through 80 metres', () => {
+  const fade = '1. - smoothstep(80., 88., dist)';
   assert.equal(shopGLSL.split(fade).length - 1, 2);
   assert.ok(homeGLSL.includes(fade));
+  for (const ray of ['vV', 'ray']) {
+    const pane = paneDetailGLSL(ray);
+    assert.ok(pane.includes(`smoothstep(mix(55.,88.,uRoomGeometry),120.,length(${ray}))`));
+    assert.ok(pane.includes(`smoothstep(55.,120.,length(${ray}))`));
+  }
 });

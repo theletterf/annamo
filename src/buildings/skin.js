@@ -1,3 +1,4 @@
+import { paneDetailGLSL } from './roomGeometry.js';
 import * as FACTS from '#city/facts';
 import { brings } from '../render/warm.js';
 import PANES from './photoPanes.js';
@@ -76,7 +77,7 @@ function material(mask) {
           bool shop=pane.a>.8;
           float kind=shop ? 6. : 8.+step(.5,seed);
           vec2 pos=mix(vec2(.28,.18),vec2(.72,.82),pane.rg);
-          float detail=1.-smoothstep(55.,120.,length(ray));
+          ${paneDetailGLSL('ray')}
           glazed=confidence;
           float tile=floor(mod(seed*255.,12.))*4.+floor(mod(seed*97.,4.));
           float opening=shop?picturedOpening(tile):1.;
