@@ -1,14 +1,15 @@
+import { Closures } from '../traffic/closures.js';
 import { dressRunners, Runners } from '../people/runners.js';
 import { Marathon, WIDE, long, perKm } from '../player/marathon.js';
 import { cityFile } from '../street/cityFiles.js';
 import { formatDistance } from './mapSearch.js';
 
 /** The marathon mode: the stages in the menu, the race on screen, the other runners and what is said on the way. `stage` is where runners
-    are drawn: { scene, hi, ground, tiles, cam }. `game` holds the parts that are made later. */
+    are drawn: { scene, hi, ground, tiles, cam, traffic }. `game` holds the parts that are made later. */
 export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say, stage }, game) {
   const chip = $('#race'), time = $('#raceTime'), head = $('#raceHead'), far = $('#raceFar'), bar = $('#raceBar');
   const box = $('#marathon'), title = $('#marathonHead'), sum = $('#marathonSum'), list = $('#stageList'), quit = $('#stageQuit');
-  let on = false, race = null, count = 0, shown = -1, clothes = null, others = null, at = 0, seen = null;
+  let on = false, race = null, count = 0, shown = -1, clothes = null, others = null, closed = null, at = 0, seen = null;
   const km = metres => (metres / 1000).toFixed(1);
 
   const bit = (tag, text, parent) => {
@@ -71,6 +72,11 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
       console.warn('No other runners today', err);
     }
   }
+  /** Barriers and police cars across the streets that meet the course. */
+  function close(plan) {
+    closed ??= new Closures(stage, stage.traffic.kinds, plan);
+    closed.set(on);
+  }
   async function begin(which) {
     if (me.flight || flight.running) {
       title.textContent = 'Land before the start';
@@ -99,10 +105,15 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
   async function start() {
     on = true;
     draw();
-    if (race) return dress();
+    if (race) {
+      closed.set(true);
+      return dress();
+    }
     title.textContent = 'Marking out the course…';
     try {
-      race = new Marathon(await cityFile('marathon.json'), store.get('marathon', null));
+      const plan = await cityFile('marathon.json');
+      race = new Marathon(plan, store.get('marathon', null));
+      close(plan);
     } catch {
       title.textContent = 'No marathon today';
       return;
@@ -116,6 +127,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     if (seen !== null && trip.view === 2) trip.view = seen; // as before the race
     seen = null;
     others?.clear();
+    closed?.set(false);
     rest();
     draw();
   }
@@ -150,6 +162,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     },
     /** Call as time passes and the rider moves above ground. */
     step(dt) {
+      if (on) closed?.show(stage.cam.position, dt);
       if (on) others?.step(dt, at = race.run?.s ?? at, !(race.run?.wait > 0), me);
       if (!race?.on) return;
       const news = race.step(dt, me.x, me.z, me.v), { run } = race;

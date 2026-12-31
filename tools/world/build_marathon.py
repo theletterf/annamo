@@ -6,13 +6,14 @@ Elsewhere a way that comes back to where it was is cut short, since a place may 
 all of one length. `water` is how many metres lie between two tables. The last place has to lie a little further than `km`: the finish is where
 the distance is full. A city without that file has no marathon. Run tools/checks/marathon_check.mjs after it.
 """
-import json,math,os,sys
+import collections,json,math,os,sys
 from pathlib import Path
 from repo import ROOT,world
 import frame
 from ways import COST,Streets,length,along,thin
 SOURCE=Path(ROOT)/'cities'/frame.CITY/'marathon.json'
 STEP=5; NEAR=25; LOOP=600   # metres: between points, how near counts as back where one was, and the longest detour that is cut
+UNIT=2.3; GAP=2.5; CAR=4.2; LEAST=5; LINED=32   # metres: a barrier, between the street and a barrier across, how far behind it a police car stands, the least room beside the line, and the barriers along it
 CLOSED={**COST,'service':1.4,'pedestrian':1.05,'living_street':1.05,'footway':4}   # footpaths only to get across
 
 def even(P,step=STEP):
@@ -32,6 +33,71 @@ def shorten(P,turns):
         back=[k for k in back if max(math.dist(P[i],p) for p in P[i:k])>NEAR*.8 and not any(math.dist(t,p)<STEP*2 for t in turns for p in P[i:k+1])]
         i=back[-1] if back else i+1
     return o
+def roads(world):
+    """The roadways of the squares: a line in metres and how wide it is. Roads with heights of their own pass over or under the streets."""
+    seen=set()
+    for f in Path(world).glob('[-0-9]*_*.json'):
+        for t in json.loads(f.read_text()).values():
+            for e in t.get('edges',[]):
+                if len(e)>8 and e[8] or str(e[:2]) in seen: continue
+                seen.add(str(e[:2])); x,z=e[0]; P=[(x/10,z/10)]
+                for dx,dz in zip(e[5][2::2],e[5][3::2]): x+=dx; z+=dz; P.append((x/10,z/10))
+                yield P,e[3]/10
+class Course:
+    """The line, to ask how far off a place is, how the line runs there and how much room the street takes on each side of it."""
+    def __init__(s,P,world):
+        s.P=P; s.cells=collections.defaultdict(list)
+        for i,p in enumerate(P): s.cells[p[0]//40,p[1]//40].append(i)
+        s.near=[(R,w) for R,w in roads(world) if any(s.off(*p)[0]<30 for p in even(R,8))]
+        s.room=[[LEAST,LEAST] for _ in P]   # to the left and to the right
+        for R,w in s.near:
+            for a,b in zip(E:=even(R,3),E[1:]):
+                d,i=s.off(*b)
+                if d>16 or (l:=math.dist(a,b))<1e-6: continue
+                (ux,uz),h=s.way(i),((b[0]-a[0])/l,(b[1]-a[1])/l)
+                if abs(ux*h[0]+uz*h[1])<.9: continue
+                side=(b[1]-P[i][1])*ux-(b[0]-P[i][0])*uz
+                for k in(0,1): s.room[i][k]=max(s.room[i][k],min(18,w/2+(side if k else -side)))
+        s.room=[[max(q[k] for q in s.room[max(0,i-2):i+3]) for k in(0,1)] for i in range(len(P))]
+    def off(s,x,z):
+        """How far the line is, and its nearest point. More than 40 m off it does not matter how far."""
+        I,J=x//40,z//40
+        return min(((math.dist((x,z),s.P[i]),i) for a in(-1,0,1) for b in(-1,0,1) for i in s.cells.get((I+a,J+b),())),default=(99,0))
+    def way(s,i):
+        a,b=s.P[max(0,i-1)],s.P[min(len(s.P)-1,i+1)]; l=math.dist(a,b) or 1; return (b[0]-a[0])/l,(b[1]-a[1])/l
+def closed(course,stages):
+    """What keeps the traffic out: rows of barriers [x, z, heading in degrees, how many] and police cars [x, z, heading]. One row across every
+    street that meets the course, and rows along both sides of it where a stage begins or ends."""
+    fences=[]; cars=[]; free=lambda x,z,d:course.off(x,z)[0]>d
+    for R,w in course.near:
+        for line in(E:=even(R,1),E[::-1]):
+            was=None
+            for a,b in zip(line,line[1:]):
+                d,i=course.off(*b); (ux,uz),l=course.way(i),math.dist(a,b) or 1; h=((b[0]-a[0])/l,(b[1]-a[1])/l); P=course.P[i]
+                side=(b[1]-P[1])*ux-(b[0]-P[0])*uz; past=d>course.room[i][int(side>0)]+GAP
+                if not past: was=b; continue
+                if was is None or abs(ux*h[0]+uz*h[1])>.85: continue
+                if d>25: was=None; continue
+                n=max(1,round((w+.4)/UNIT)); ends=[(b[0]-h[1]*k*n*UNIT/2,b[1]+h[0]*k*n*UNIT/2) for k in(-1,1)]
+                if not all(free(*e,5) for e in ends):   # at a slant: a little further out, unless it is another street by then
+                    if math.dist(was,b)<14: continue
+                    was=None; continue
+                was=None
+                if any(math.dist(b,f[:2])<6 for f in fences): continue
+                fences.append((*b,math.degrees(math.atan2(h[1],h[0]))+90,n))
+                c=(b[0]+h[0]*CAR,b[1]+h[1]*CAR)
+                if w>=5.5 and free(*c,9) and not any(math.dist(c,q[:2])<45 for q in cars): cars.append((*c,math.degrees(math.atan2(h[1],h[0]))+90+18))
+    for k in range(stages+1):
+        at=round((len(course.P)-1)*k/stages); reach=round(LINED/STEP)
+        for i in range(max(1,at-reach),min(len(course.P)-1,at+reach)):   # two barriers for each point of the line
+            (ux,uz),(x,z)=course.way(i),course.P[i]
+            for s in(-1,1):
+                r=course.room[i][s>0]+.4; p=(x-uz*r*s,z+ux*r*s)
+                if free(*p,LEAST-.3) and not any(math.dist(p,f[:2])<f[3]*UNIT/2+UNIT+.5 for f in fences if abs(math.sin(math.radians(f[2])-math.atan2(uz,ux)))>.5): fences.append((*p,math.degrees(math.atan2(uz,ux)),2))
+    # not on top of a row that came later
+    cars=[c for c in cars if all(abs((c[0]-x)*-math.sin(a:=math.radians(h))+(c[1]-z)*math.cos(a))>2.4 or abs((c[0]-x)*math.cos(a)+(c[1]-z)*math.sin(a))>n*UNIT/2+2.4 for x,z,h,n in fences)]
+    return dict(fences=[round(v,1) if k%4<2 else round(v)%180 if k%4==2 else v for k,v in enumerate(v for f in fences for v in f)],
+                cars=[round(v,1) if k%3<2 else round(v)%360 for k,v in enumerate(v for c in cars for v in c)])
 def main(overture):
     if not SOURCE.exists(): return print(f'{frame.CITY} has no marathon')
     plan=json.loads(SOURCE.read_text()); streets=Streets(overture,world(),plan.get('shut',[]),closed=True,cost=CLOSED)
@@ -46,7 +112,8 @@ def main(overture):
         near=next((j for j in range(k,len(P)) if math.dist(P[j],A[3])<40),k); k=near; print(f'  {near*STEP/1000:5.2f} km  {name}')
     if whole<full: sys.exit(f'The course has only {whole:.0f} m of {full:.0f}')
     line=thin(along(P,0,full),.6); print(f'{whole-full:.0f} m past the finish; {len(line)} points')
-    out=dict(km=plan['km'],water=plan['water'],stages=plan['stages'],line=[round(float(v),1) for p in line for v in p])
+    shut=closed(Course(even(line),world()),len(plan['stages'])); print(len(shut['fences'])//4,'rows of barriers,',sum(shut['fences'][3::4]),'in all;',len(shut['cars'])//3,'police cars')
+    out=dict(km=plan['km'],water=plan['water'],stages=plan['stages'],line=[round(float(v),1) for p in line for v in p],**shut)
     Path(world(),'marathon.json').write_text(json.dumps(out,separators=(',',':'),ensure_ascii=False)+'\n')
 if __name__=='__main__':
     if len(sys.argv)<2: sys.exit(__doc__)

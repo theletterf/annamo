@@ -160,6 +160,8 @@ The city's own marathon on foot, 42.195 km in stages of one length, on streets w
 
 A stage starts with the view from above, and the view from before comes back with another mode. The player wears a violet vest with a number, shorts and running shoes, on foot, as long as the mode lasts. Some 60 others run too, 28 on a phone: all wait for the start, some are faster and some slower, and whoever falls far behind or gets far ahead comes in again at the other end.
 
+Steel barriers close every street that meets the course, with a police car behind many of the wider ones, its blue lights flashing, and barriers line both sides where a stage starts or ends. They are made when the mode starts, stop whoever walks into them, and go with the mode. `build_marathon.py` works out where they stand and writes them to `world/marathon.json`: `fences` as [x, z, heading, how many barriers] and `cars` as [x, z, heading], in metres and degrees. `src/traffic/closed.js` reads them and `closures.js` draws them.
+
 `src/player/marathon.js` has the rules, `src/ui/marathon.js` the page and the race. `src/people/field.js` says where the others run, `runners.js` draws them, and `kit.js` paints the running clothes onto two bodies of the crowd: the colors are in `KITS`. The places the course passes are in `cities/<city>/marathon.json`, and the city says `MARATHON` in its `facts.js`. `CITY=<city> python tools/world/build_marathon.py OVERTURE_DIR` joins them along the streets into `world/marathon.json`. Run it, and then `node tools/checks/marathon_check.mjs`, again after streets change. Rome's course is put together from the street lists published for the race of 2026, not from a surveyed line.
 
 ### The last van

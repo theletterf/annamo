@@ -1,4 +1,5 @@
 // Runs the marathon of a built city in a real browser, without drawing it, and says where a runner gets stuck or into the water.
+// With the barriers and police cars of the mode in place.
 //   CITY=<city> npm run build && CITY=<city> node tools/checks/marathon_check.mjs [--part=1/3]
 // The runner follows the line of world/marathon.json, a point a few metres ahead, and is pushed out of walls as in the game.
 import {openBrowser} from './browser.mjs';
@@ -13,6 +14,7 @@ try {
   await page.goto(url,{waitUntil:'domcontentloaded',timeout:60e3});
   await page.waitForFunction(()=>window.__game && !document.querySelector('#go').disabled || /failed|can’t draw/.test(document.querySelector('#what').textContent),null,{timeout:300e3,polling:500});
   if(!await page.evaluate(()=>!!window.__game)) throw Error(await page.evaluate(()=>document.querySelector('#what').textContent));
+  await page.waitForFunction(()=>window.__game.solid.by.has('closures'),null,{timeout:60e3});
   const pieces=await page.evaluate(async()=>{
     const {line}=await (await fetch('./world/marathon.json')).json(), p=[[line[0],line[1]]];
     for(let i=2;i<line.length;i+=2) { const [x,z]=[line[i-2],line[i-1]], l=Math.hypot(line[i]-x,line[i+1]-z), n=Math.ceil(l); for(let k=1;k<=n;k++) p.push([x+(line[i]-x)*k/n,z+(line[i+1]-z)*k/n]); }
