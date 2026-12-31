@@ -2,6 +2,7 @@ import { heading } from '../player/tours.js';
 import { ordinary } from '../player/travel.js';
 import { skinSettle } from '../buildings/skin.js';
 import { nearestRoad } from '../traffic/nearestRoad.js';
+import { waiting } from './wait.js';
 
 /** Being carried somewhere at once: to a place on the map, a tour or a place to launch from. `game` holds the parts that are made later. */
 export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, flight, drone, way, pilot, travel, post, sound, say }, game) {
@@ -12,9 +13,6 @@ export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, f
     dim.classList.toggle('on', on);
     await new Promise(r => setTimeout(r, still ? 0 : 320));
   }
-  let crossing = 0; // jumps under way that show the bar
-  /** The bar over a jump across town: how far the new place is, from 0 to 1. */
-  const bar = p => { $('#jumpBar i').style.width = p * 100 + '%'; };
   const keepSafe = gy => { trip.safe = { x: me.x, z: me.z, yaw: me.yaw, gy }; };
   const land = () => { me.y = me.gy = tiles.height(me.x, me.z, me.gy); };
   /** Looks straight ahead again, with the camera where it belongs. */
@@ -44,16 +42,12 @@ export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, f
   async function jump([x, z, name], exact) {
     letGo();
     trip.mode = 'wait';
-    const shown = !exact?.quiet, since = performance.now();
-    if (shown) {
-      say(name ? name.replace(/^\d+\s*-?\s*/, '') : 'Bike station', 'On our way there');
-      crossing++;
-      bar(.05);
-      $('#jumping').hidden = false;
-    }
+    const quiet = !!exact?.quiet; // under a dark screen or in mid-air: the bar only if it takes a while
+    if (!quiet) say(name ? name.replace(/^\d+\s*-?\s*/, '') : 'Bike station', 'On our way there');
+    const wait = waiting($, quiet ? {} : { after: 0, least: 600, at: .05 });
     Object.assign(me, { v: 0, h: 0, vy: 0, pitch: 0, slip: 0, spin: 0 });
-    await tiles.settle(x, z, hi ? 300 : 180, shown ? p => bar(.1 + p * .75) : undefined);
-    if (shown) bar(.88);
+    await tiles.settle(x, z, hi ? 300 : 180, p => wait.set(.1 + p * .75));
+    wait.set(.88);
     await skinSettle(x, z, 4000);
     toRoad(x, z, name);
     if (exact) {
@@ -68,13 +62,7 @@ export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, f
     game.picture.renew();
     post?.cut();
     trip.mode = 'ride';
-    if (shown) {
-      bar(1);
-      // Long enough to be read, and until the new place has been drawn under it.
-      await new Promise(r => setTimeout(r, Math.max(0, 600 - (performance.now() - since))));
-      if (!document.hidden) await new Promise(r => requestAnimationFrame(r));
-      if (!--crossing) $('#jumping').hidden = true;
-    }
+    await wait.done();
   }
 
   /** To a place to launch from. */

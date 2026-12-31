@@ -45,6 +45,7 @@ import { failed, progress, step } from './ui/loading.js';
 import { makeCover } from './ui/cover.js';
 import { makeFrameLoop } from './ui/frameLoop.js';
 import { openCity } from './ui/opening.js';
+import { leaving } from './ui/wait.js';
 import { makeRenderer } from './render/renderer.js';
 import { raiseTemple } from './landmarks/temple.js';
 import { say, bigMap } from './ui/ui.js';
@@ -96,7 +97,7 @@ function again(url, me = {}, hour) {
   keepRide({ me: x == null ? undefined : { x, z, yaw, gy }, hour });
   // Where the address says to start would win over the ride that is kept.
   if (window.__game && !BENCH) for (const k of ['at', 't']) url.searchParams.delete(k);
-  location.replace(url);
+  leaving($, () => location.replace(url));
 }
 /** WebGPU gave up: the same ride again with WebGL. */
 function withoutWebGPU(reason, me, hour) {

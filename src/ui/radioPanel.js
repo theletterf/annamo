@@ -13,6 +13,7 @@ export function wireRadio(radio, { $, say, store, riding, stations = radio.stati
   const changed = (state, s) => {
     const silent = radio.on && radio.muted;
     list.value = radio.on ? s.id : '';
+    now.classList?.toggle('busy', !silent && state === 'tuning');
     now.textContent = silent ? 'Turn Sound on to hear the radio.' : { off: '', tuning: `Tuning in to ${s.name}…`, on: `Playing ${s.name}, live.`, failed: `${s.name} can’t be reached right now. Try another station.` }[state];
     site.hidden = state === 'off' && !silent; site.href = s.site; site.textContent = `${s.name}’s website`;
     if (radio.on) store.set('station', s.id);
@@ -22,7 +23,8 @@ export function wireRadio(radio, { $, say, store, riding, stations = radio.stati
     const first = !told; told = step;
     if (first && step === 'off' || document.hidden || !riding()) return;
     if (silent) say('The sound is off', 'Turn it on in the pause menu');
-    else say({ off: 'Radio off', tuning: s.name, on: s.name, failed: `${s.name} can’t be reached` }[state], { off: '', tuning: 'Tuning in…', on: s.about, failed: 'Press . for the next station' }[state]);
+    else if (state === 'tuning') say(s.name, 'Tuning in…', 15000, true);
+    else say({ off: 'Radio off', on: s.name, failed: `${s.name} can’t be reached` }[state], { off: '', on: s.about, failed: 'Press . for the next station' }[state]);
   };
   changed(radio.state, radio.station);
   return changed;

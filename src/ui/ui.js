@@ -24,7 +24,8 @@ function roadAt(tiles, x, z, y) {
 }
 /** The street under the wheels. */
 export function streetFinder(tiles) { return (x, z, y = null) => { const own = y === null ? '' : roadAt(tiles, x, z, y); if (own) return own; let b = 26, w = ''; for (const t of tiles.ready) { if (tiles.far(t.i, t.j, x, z) > 26) continue; const X = x - t.ox, Z = z - t.oz; for (const [n, L] of t.W.names) for (const p of L) for (let i = 0; i + 3 < p.length; i += 2) { const a = p[i], c = p[i + 1], dx = p[i + 2] - a, dz = p[i + 3] - c, k = nearestAlong(X, Z, a, c, dx, dz), q = Math.hypot(X - a - dx * k, Z - c - dz * k); if (q < b) { b = q; w = n; } } } return w; }; }
-export const say = (t, small = '', ms = 2600) => { const e = $('#tell'); e.textContent = t; if (small) { const s = document.createElement('small'); s.textContent = small; e.append(s); } e.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => e.classList.remove('on'), ms); };
+/** A message over the street. `busy`: with a bar, for something that is still on its way. */
+export const say = (t, small = '', ms = 2600, busy = false) => { const e = $('#tell'); e.textContent = t; if (small) { const s = document.createElement('small'); s.textContent = small; e.append(s); } if (busy) { const bar = document.createElement('i'); bar.className = 'wait'; e.append(bar); } e.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => e.classList.remove('on'), ms); };
 export function mini(cv, tiles, me, stations, metro, pin = null, leg = null) {
   const g = cv.getContext('2d'), n = cv.width, z = 1.15;
   g.save(); g.clearRect(0, 0, n, n); g.beginPath(); g.arc(n / 2, n / 2, n / 2, 0, 7); g.clip();

@@ -78,7 +78,8 @@ export function buses(scene) {
   fetch(WORLD + 'buses.json').then(r=>r.json()).then(data=>{
     network=new Transit(data);
     status.textContent='Buses and trams follow a timetable snapshot';
-  }).catch(()=>{status.textContent='Bus data unavailable';});
+    status.classList?.remove('busy');
+  }).catch(()=>{status.textContent='Bus data unavailable'; status.classList?.remove('busy');});
 
   /** cars: what else is on the road, each with its half length and width. */
   /** Metres the bus may go before its box would meet another: its route ahead, kept at the offset it drives at. */

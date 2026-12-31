@@ -1,5 +1,6 @@
 import { ROUTE } from '../render/bench.js';
 import { graphicsURL } from '../render/graphics.js';
+import { leaving } from './wait.js';
 
 /** The cover: its button starts the opening flight, or the speed test at once. */
 export function makeCover({ $, trip, view, camera, sound, native, quality, benched, skipFlight }) {
@@ -23,7 +24,7 @@ export function makeCover({ $, trip, view, camera, sound, native, quality, bench
     const url = graphicsURL(new URL(location.pathname, location.href), native);
     url.searchParams.set('bench', '');
     url.searchParams.set('q', quality);
-    location.assign(url);
+    leaving($, () => location.assign(url));
   });
   return {
     /** The city is there: one may start. */

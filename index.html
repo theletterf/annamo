@@ -39,8 +39,12 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-he
 #bar,#jumpBar{height:5px;border-radius:4px;background:#ffffff47;overflow:hidden}
 #bar i,#jumpBar i{display:block;position:relative;overflow:hidden;height:100%;width:0;background:#ffb384;transition:width .32s ease-out;border-radius:inherit}
 #bar i::after,#jumpBar i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff,transparent);animation:glint 1.65s ease-in-out infinite}
+/* A wait of unknown length: a light that runs along the bar. It comes only if the wait lasts. */
+.wait,.busy::after{content:'';display:block;width:100%;height:4px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,transparent,#ffb384,transparent) no-repeat #ffffff47;background-size:40% 100%;animation:run 1.2s linear infinite,appear 0s .2s backwards}
+#map.busy::after{background-color:#17130f55;height:6px;position:absolute;left:50%;top:50%;width:min(330px,70vw);transform:translate(-50%,-50%);pointer-events:none}
+@keyframes run{from{background-position:-70% 0}to{background-position:170% 0}}@keyframes appear{from{visibility:hidden}}
 @keyframes glint{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-@media(prefers-reduced-motion:reduce){#atlas canvas,#bar i::after,#jumpBar i::after{animation:none}#bar i,#jumpBar i,#view,#go{transition:none}}
+@media(prefers-reduced-motion:reduce){.wait,.busy::after{animation:appear 0s .2s backwards;background-position:50% 0}#atlas canvas,#bar i::after,#jumpBar i::after{animation:none}#bar i,#jumpBar i,#view,#go{transition:none}}
 .gone #cover{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .6s,visibility 0s .6s}
 .hud{position:fixed;opacity:0;pointer-events:none;transition:opacity .4s;text-shadow:0 1px 3px #000b,0 0 18px #0007}.riding .hud{opacity:1}.riding .hud button,.riding button.hud{pointer-events:auto}.bare .hud{opacity:0!important}
 #place{left:max(26px,env(safe-area-inset-left));bottom:max(24px,env(safe-area-inset-bottom));max-width:calc(100vw - 200px)}#here{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-weight:700;font-size:clamp(16px,1.65vw,23px);line-height:1.1}#place small{font-size:16px}#fps{margin-left:.7em;font-size:13px;opacity:.88}#place small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#place #spot[hidden],.below #spot{display:none}#place #pilot{display:block;min-height:38px;margin:0 0 10px;padding:0 15px;border-radius:19px;background:#17130fb8;color:#fff;font-weight:700;font-size:14px;text-shadow:none}#place #pilot[hidden]{display:none}#place #pilot[aria-pressed=true]{background:#1f6fd6}#place #pinHud{display:flex;gap:.5em;margin-top:2px;max-width:min(24em,100%);color:#ffd23f;font-weight:700;font-size:14px}#pinName{overflow:hidden;text-overflow:ellipsis;min-width:0}#pinFar{flex:none}#speed,#fps,#pinHud{font-variant-numeric:tabular-nums}
@@ -215,7 +219,7 @@ body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
 <div class="row wide"><label for="camera">View</label><select id="camera"></select></div>
 <div class="row"><b id="returnLabel">Return to the street</b><button id="resetRide" type="button">Return</button></div>
 <div class="row"><label for="display">Street name, speed and map</label><input id="display" type="checkbox" role="switch"></div>
-<div class="quiet"><p id="finds"></p><small id="transit">Loading bus routes…</small></div>
+<div class="quiet"><p id="finds"></p><small id="transit" class="busy">Loading bus routes…</small></div>
 </section>
 <section data-page="sky" aria-labelledby="page-sky" hidden><button class="back" type="button">Menu</button><h2 id="page-sky">Time and weather</h2>
 <div class="row wide"><label for="hour">Time of day</label><div class="time"><input id="hour" type="range" min="5" max="24" step=".1"><span id="hourt"></span><button id="switchTime" data-do="time">Switch to night</button></div></div>

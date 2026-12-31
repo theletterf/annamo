@@ -41,6 +41,12 @@ export class MapSheets {
   }
   /** Keep an overview beneath the sharp pieces, and use the pieces if the overview cannot load. */
   draw() {
+    this.pieces();
+    // A bar on the map while a sheet in sight is still on its way.
+    const coming = [...this.sheets.values()].some(s => !s.ready && !s.failed);
+    this.g.canvas?.parentElement?.classList.toggle('busy', coming);
+  }
+  pieces() {
     const { rect, paper, view, sheets } = this; if (!paper) return this.quarters();
     const overview = this.sheet('paper', rect), seen = new Set(['paper']);
     if (view.k * (rect[2] - rect[0]) > paper.over * 1.6 || !overview && sheets.get('paper')?.failed) for (const n of this.inSight()) {

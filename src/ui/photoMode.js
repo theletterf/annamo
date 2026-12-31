@@ -1,4 +1,5 @@
 /* Photo mode: the ride stops, the camera leaves the rider and goes where one likes, through a lens one can set. */
+import { waiting } from './wait.js';
 import { clamp } from '../shared/numbers.js';
 import { skinSettle } from '../buildings/skin.js';
 import { makePhotoCamera, LENS } from '../player/photoCamera.js';
@@ -88,7 +89,9 @@ export function makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, nat
     place(0);
     game.picture.draw(0, viewSize.height, focus);
     const name = `${document.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.jpg`;
+    const wait = waiting($);
     view.toBlob(blob => {
+      wait.done();
       if (!blob) return say('No picture', 'The browser would not give it');
       file = new File([blob], name, { type: 'image/jpeg' });
       url = URL.createObjectURL(blob);
@@ -256,13 +259,12 @@ export function makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, nat
     if (Math.hypot(camera.x - me.x, camera.z - me.z) > SHOVE) {
       // the streets round the rider were let go while the camera was elsewhere
       trip.mode = 'wait';
-      $('#jumpBar i').style.width = '10%';
-      $('#jumping').hidden = false;
-      await tiles.settle(me.x, me.z, hi ? 300 : 180, p => { $('#jumpBar i').style.width = 10 + p * 80 + '%'; });
+      const wait = waiting($, { after: 0, at: .1 });
+      await tiles.settle(me.x, me.z, hi ? 300 : 180, p => wait.set(.1 + p * .8));
       await skinSettle(me.x, me.z, 4000);
       traffic.again();
       people.again();
-      $('#jumping').hidden = true;
+      await wait.done();
     }
     cam.fov = was.fov;
     game.camera.snap();

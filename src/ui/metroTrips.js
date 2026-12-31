@@ -1,4 +1,5 @@
 import { WORDS } from '#city/facts';
+import { waiting } from './wait.js';
 
 /** The stairs to the metro, and the time spent down there. The picture goes dark for a moment, and the city stays as it was
     until one comes up again. */
@@ -27,7 +28,11 @@ export function makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way
     Object.assign(me, { x: entrance.front[0], z: entrance.front[1], yaw: entrance.look, gy: undefined, v: 0, h: 0, vy: 0 });
     trip.safe = { x: me.x, z: me.z, yaw: me.yaw };
     lookAhead();
+    // Building a station holds up the page, so the bar has to be there before.
+    const wait = waiting($, { after: 0, least: 0 });
+    await wait.painted();
     below.enter(entrance);
+    await wait.done();
     door = null;
     document.body.classList.add('below');
     const { spec, line } = below.station;
@@ -59,7 +64,10 @@ export function makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way
   async function change(link) {
     trip.mode = 'wait';
     await journeys.shade(true);
+    const wait = waiting($, { after: 0, least: 0 });
+    await wait.painted();
     below.change(link);
+    await wait.done();
     arrive(link.name);
     trip.mode = 'ride';
     say(link.name, 'Now at ' + link.line.line);

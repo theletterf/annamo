@@ -46,12 +46,16 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
     if (were && !zombies && !deserted) people.again();
   }
   async function openOffice() {
+    const board = $('#jobs');
+    board.classList.add('busy');
     try {
       const plan = await cityFile('courier.json');
       game.courier ??= new Courier(plan, store.get('courier', null));
       draw();
     } catch {
       head.textContent = 'No parcels today';
+    } finally {
+      board.classList.remove('busy');
     }
   }
   function choose(to) {

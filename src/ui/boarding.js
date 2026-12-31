@@ -1,5 +1,6 @@
 import { skinSettle } from '../buildings/skin.js';
 import { makeRide } from '../transit/ride.js';
+import { waiting } from './wait.js';
 
 const PARTS = { board: 'board', boardText: 'board', stop: 'stop', stopName: 'stopName', rows: 'arrivals', bar: 'ride', barText: 'rideNext', out: 'rideOut', list: 'stops', listRows: 'stopRows' };
 
@@ -33,8 +34,10 @@ export function makeBoarding({ $, me, trip, cam, hi, scene, tiles, traffic, peop
       stay();
       traffic.update(.016, me, cam);
       stay();
-      await tiles.settle(me.x, me.z, hi ? 260 : 170);
+      const wait = waiting($);
+      await tiles.settle(me.x, me.z, hi ? 260 : 170, p => wait.set(.1 + p * .75));
       await skinSettle(me.x, me.z, 4000);
+      await wait.done();
       game.picture.renew();
       post?.cut();
       trip.mode = 'ride';
