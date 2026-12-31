@@ -17,7 +17,7 @@ test('café tables stand where the city allows them, none in another', () => {
     const l = tables(t), cells = new Map(); all += l.length; named += l.filter(q => q[5] !== undefined).length;
     for (const q of l) { const k = Math.floor(q[0] / 2) * 1000 + Math.floor(q[2] / 2); for (const a of [-1000, 0, 1000]) for (const b of [-1, 0, 1]) for (const o of cells.get(k + a + b) ?? []) assert.ok(Math.hypot(o[0] - q[0], o[2] - q[2]) > 1.3, `${name}: two tables at ${q[0]}, ${q[2]}`); cells.get(k)?.push(q) ?? cells.set(k, [q]); }
   }
-  assert.ok(all > 24000, `${all} tables`); assert.ok(named > all * .63);   // the rest are the towns outside Barcelona, which publish no permits: Sant Adrià, L'Hospitalet, Santa Coloma, Badalona, Cornellà, Esplugues, Sant Just Desvern and Sant Joan Despí
+  assert.ok(all > 24000, `${all} tables`); assert.ok(named > all * .6);   // the rest are the towns outside Barcelona, which publish no permits: Sant Adrià, L'Hospitalet, Santa Coloma, Badalona, Cornellà, Esplugues, Sant Just Desvern, Sant Joan Despí and El Prat
 });
 test('the ramblas have walks down their middle, clear of tables and kiosks', () => {
   let n = 0;

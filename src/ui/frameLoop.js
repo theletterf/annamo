@@ -120,6 +120,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     tiles.update(x, z, cam.position.y);
     skinStep(x, z);
     port.step(x, z);
+    world.airport.step(x, z);
   }
   function hear(alive) {
     const { birds } = people;

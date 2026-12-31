@@ -26,6 +26,7 @@ import { Tiles } from './street/tiles.js';
 import { buildFar, loadFar } from './buildings/far.js';
 import { buildForest } from './nature/forest.js';
 import { buildPort } from './street/port.js';
+import { buildAirport } from './street/airport.js';
 import { setUploader, skinSettle } from './buildings/skin.js';
 import { buildTraffic } from './traffic/life.js';
 import { buildPeople } from './people/walkers.js';
@@ -192,6 +193,7 @@ async function boot(saved = {}) {
   }
   sound.mute(opt.mute);
   const forest = world.forest = buildForest(scene, city, tiles, hi), port = world.port = buildPort(scene, city);
+  const airport = world.airport = buildAirport(scene);
   await step(.36, 'Building towers');
   const temple = raiseTemple(scene, solid);
   await step(.37);

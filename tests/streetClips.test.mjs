@@ -39,12 +39,12 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { cities } from '../tools/city.mjs';
 
 test('speech and effects cover the complete shipped script', () => {
-  const effects = new Set(['fx-snow','fx-horn','fx-beep','fx-brake','fx-tram','fx-cricket']);
+  const effects = new Set(['fx-snow','fx-horn','fx-beep','fx-tram','fx-cricket']);
   for (const at of [{ sea: 1 }, { park: 1 }, { trees: 1, cafe: { x: 0, z: 0 } }]) {
     for (const k of surroundings(at, 12, { x: 0, z: 0 }).effects) effects.add('fx-' + k);
   }
   const clips = [...Object.values(lines).flat(), ...Object.values(undead).flat(), ...motors.map(k => 'motor-' + k), ...effects].sort();
-  assert.equal(clips.length, 207);
+  assert.equal(clips.length, 205);
   assert.deepEqual(clips, Object.keys(JSON.parse(readFileSync('tools/assets/street-audio.json'))).sort());
   assert.deepEqual(clips.map(k => k + '.mp3'), readdirSync('public/audio').sort());
 });

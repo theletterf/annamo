@@ -8,7 +8,6 @@ Nothing you hear is synthesized in code. The voices are generated speech (see [A
 | `fx-bell.mp3` | [Bicycle Bell Ringing](https://freesound.org/people/Kinoton/sounds/431320/) | Kinoton | CC0 |
 | `fx-blackbird.mp3` | [Blackbird (isolated)](https://freesound.org/people/richwise/sounds/811988/) | richwise | CC0 |
 | `fx-boules.mp3` | [250710_20h42 Espéraza Terrain de pétanque de la gare - Grasshoppers- MKE600](https://freesound.org/people/Sadiquecat/sounds/816268/) | Sadiquecat | CC0 |
-| `fx-brake.mp3` | [bus_arrive_braking1](https://freesound.org/people/limiik/sounds/769568/) | limiik | CC0 |
 | `fx-cricket.mp3` | [A single cricket at night](https://freesound.org/people/LukaCafuka/sounds/750840/) | LukaCafuka | CC0 |
 | `fx-dog.mp3` | [Dogs - Two Small Dogs Barking, Distant](https://freesound.org/people/TheKingOfGeeks360/sounds/846342/) | TheKingOfGeeks360 | CC0 |
 | `fx-gulls.mp3` | [seagull 2 fx.wav](https://freesound.org/people/Snapper4298/sounds/166710/) | Snapper4298 | CC0 |
@@ -38,7 +37,6 @@ Nothing you hear is synthesized in code. The voices are generated speech (see [A
 | `motor-car.mp3` | [car_idle_ext_loop.wav](https://freesound.org/people/AndrewAlexander/sounds/369054/) | AndrewAlexander | CC0 |
 | `motor-coast.mp3` | [freewheel.wav](https://freesound.org/people/stib/sounds/494328/) | stib | CC0 |
 | `motor-electric.mp3` | [Electric Scooter](https://freesound.org/people/IENBA/sounds/697379/) | IENBA | CC0 |
-| `motor-moto.mp3` | [Motorbike Idle Rumble](https://freesound.org/people/Joao_Janz/sounds/478470/) | Joao_Janz | CC0 |
 | `motor-pedal.mp3` | [Bicycle Spokes And Chain](https://freesound.org/people/IENBA/sounds/751077/) | IENBA | CC0 |
 | `motor-rail.mp3` | [03_ride.wav](https://freesound.org/people/15GPanskaMatejcovaRebeka/sounds/461303/) | 15GPanskaMatejcovaRebeka | CC0 |
 
@@ -54,7 +52,6 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `patter-loop.mp3` | [Rain Underneath Umbrella](https://freesound.org/people/TariqMK/sounds/497151/) | TariqMK | CC0 |
 | `spray-loop.mp3` | [Passing Car (Wet road)](https://freesound.org/people/Breviceps/sounds/462862/) | Breviceps | CC0 |
 | `wind-loop.mp3` | [Ambiance_Wind_Strong_Warehouse_Loop.wav](https://freesound.org/people/Nox_Sound/sounds/591664/) | Nox_Sound | CC0 |
-| `roll-loop.mp3` | [Interior Car Drive Night Shelby Rd East Nashville - 2015 Mazda Cx-5 T5](https://freesound.org/people/tickle_feet_frida/sounds/847763/) | tickle_feet_frida | CC0 |
 | `scrub-loop.mp3` | [Tire.ogg](https://freesound.org/people/egomassive/sounds/536769/) | egomassive | CC0 |
 | `city-loop.mp3` | [City Ambience, Night](https://freesound.org/people/HECKFRICKER/sounds/723696/) | HECKFRICKER | CC0 |
 | `murmur-loop.mp3` | the city's own spoken lines, mixed (below) | generated speech | see ASSETS.md |

@@ -4,11 +4,12 @@ import { later, oneColor } from '../shared/later.js';
 import { tex } from '../buildings/textures.js';
 /* The ground of the port: the quays and yards wear the city's aerial photograph at 1.25 m a dot (cities/barcelona/tools/port_photo.py) instead of
    the pavement's tiles, with the grain of concrete and the joints of its slabs, which show up close. */
-let data = null, has = new Set();
+let data = null, has = new Set(), dry = new Set();
 const worn = new Map();
-export function setPortGround(d) { data = d; has = new Set(d.tiles.map(t => t.join('_'))); }
+export function setPortGround(d) { data = d; has = new Set(d.tiles.map(t => t.join('_'))); dry = new Set((d.dry || []).map(t => t.join('_'))); }
 
-function material(a, b) {
+/** `sea`: the harbour lies in this ground, and what looks like water in the photograph is left out; the airfield has none. */
+function material(a, b, sea) {
   const x0 = a * data.side, z0 = b * data.side;
   const photo = later(`${WORLD}port-${a}_${b}.webp`, oneColor(160, 154, 142), 2);
   photo.colorSpace = THREE.SRGBColorSpace; photo.anisotropy = 4;
@@ -22,10 +23,10 @@ function material(a, b) {
         float g=texture2D(map,vMapUv).g/max(.05,textureLod(map,vMapUv,9.).g);
         vec2 s=abs(fract(vPort/6.)-.5); float joint=smoothstep(.492,.5,max(s.x,s.y));
         float wet=smoothstep(1.04,1.3,c.b/max(c.r,.004))*smoothstep(5.,3.,vHigh)*smoothstep(.3,.16,c.g); // the harbour in the photograph takes the color of the water round it
-        if(wet>.5) discard; // the sea lies under it: coarse ground that stands above the water would be a pale pane on it
+        if(wet>.5){ ${sea ? 'discard;' : ''} } // the sea lies under it: coarse ground that stands above the water would be a pale pane on it
         diffuseColor.rgb=c*mix(1.,(.45+.55*g)*(1.-.22*joint),near); }`);
   };
-  m.customProgramCacheKey = () => 'port ground';
+  m.customProgramCacheKey = () => 'port ground ' + sea;
   /** Whether the piece of the photograph is here; until then it is one flat color. */
   const stand = photo.image; m.userData.here = () => photo.image !== stand;
   return m;
@@ -34,7 +35,7 @@ export const portTile = (i, j) => has.has(i + '_' + j);
 /** What the pavement of tile (i, j) is made of, where that tile lies in the port; else null. */
 export function portGround(i, j, tile) {
   if (!portTile(i, j)) return null;
-  const a = Math.floor(i * tile / data.side), b = Math.floor(j * tile / data.side), k = a + '_' + b;
-  if (!worn.has(k)) worn.set(k, material(a, b));
+  const a = Math.floor(i * tile / data.side), b = Math.floor(j * tile / data.side), sea = !dry.has(i + '_' + j), k = a + '_' + b + '_' + sea;
+  if (!worn.has(k)) worn.set(k, material(a, b, sea));
   return worn.get(k);
 }
