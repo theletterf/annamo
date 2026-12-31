@@ -11,6 +11,7 @@ import json,math,os,sys
 import numpy as np,shapely
 from shapely.geometry import LineString,Point,Polygon,box
 from repo import ROOT,world as folder
+from tiles import walls as along
 
 T=400
 class World:
@@ -234,10 +235,7 @@ def floors(W,houses):
         t=W.square(key,write=False); unit,=[u for u in t['units'] if u[2]==house]
         if unit[1]==count: continue
         if unit[:2]!=[46,1] or len(unit[6])!=1: raise ValueError(f'Review changed footprint {house}')
-        points=[tuple(p) for p in np.array(unit[6][0]).reshape(-1,2).cumsum(0).tolist()]; walls=unit[7]; x,z=walls[:2]; k=2; fronts=set()
-        while k<len(walls):
-            if walls[k]==9999: x,z=walls[k+1:k+3]; k+=3
-            else: dx,dz=walls[k:k+2]; fronts.add(((x,z),(x+dx,z+dz))); x+=dx; z+=dz; k+=4
+        points=[tuple(p) for p in np.array(unit[6][0]).reshape(-1,2).cumsum(0).tolist()]; walls=unit[7]; fronts={((x,z),(x+dx,z+dz)) for x,z,dx,dz,*_ in along(walls)}
         for n,(a,b) in enumerate(zip(points,points[1:]+points[:1])):   # tile rings run opposite the outward-facing wall chain
             if n in street: fronts.remove((b,a))
             else: walls.extend([9999,*b,a[0]-b[0],a[1]-b[1],46,3])

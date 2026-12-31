@@ -9,6 +9,7 @@ Swimming pools and the sea come from OpenStreetMap through Overture Maps (ODbL).
 how high they go and the bowls without an outline are estimates. Run it again whenever ponds, beaches or heights change."""
 import json,re
 import frame
+from overture import rows
 
 def read(args):
     """(rows of Overture's water.json, [(name, x, z, still)])"""
@@ -18,4 +19,4 @@ def read(args):
         if not r['LATITUD']: continue
         name=r['NOM'].strip(); x,z=frame.ll(float(r['LONGITUD']),float(r['LATITUD']))
         fountains.append((name,x,z,bool(STILL.search(name) and not JUMPS.search(name))))
-    return json.load(open(args[0]))['rows'],fountains
+    return rows(args[0]),fountains

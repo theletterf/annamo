@@ -11,7 +11,10 @@ may be rerun at any time, and has to be after a change of heights.json or of the
 The wall, its stairs, the ramps and the footbridge follow OpenStreetMap (fences, retaining walls, steps), through Overture Maps (ODbL).
 The upper heights are those of the street behind (municipal map); the lower ones are read off the beach beyond, where the smoothing of
 the grid no longer reaches, and are good to some 30 cm."""
-from tiles import origin
+from finished import each,square_files
+from overture import rows,tags
+from relief import ground
+from tiles import area,origin,run
 import json,sys
 from pathlib import Path
 import numpy as np,shapely
@@ -32,7 +35,7 @@ BRIDGE=[(-2,0),(11,0),(11,-21.5),(8,-21.5),(8,-4.4),(4.65,-4.4),(4.65,-25.3)]   
 DECKS=[(2646.5,302.5),(2700.4,191.3),(2753,82)]   # beach platforms with showers, on the municipal map
 L=LineString([p[:2] for p in LINE]); S=np.array([L.project(Point(p[:2])) for p in LINE]); S[0]=0; S[-1]=L.length
 V,U,K=(np.array([p[i] for p in LINE],float) for i in(2,3,4))
-Z=json.loads((W/'heights.json').read_text()); nx,nz=Z['nx'],Z['nz']; d=np.array(Z['d'],int).reshape(nz,nx); d[:,0]=np.cumsum(d[:,0]); h=np.cumsum(d,1)/10
+h,Z=ground(W); nz,nx=h.shape
 def H(x,z):
     x=x/G-Z['x0']; z=z/G-Z['z0']; i,j=int(x),int(z); a,c=x-i,z-j; p,t=h[j,i],h[j+1,i+1]; q=h[j,i+1] if a>=c else h[j+1,i]; return p+(a*(q-p)+c*(t-q) if a>=c else c*(q-p)+a*(t-q))
 def side(l,w): return max(shapely.get_parts(l.buffer(w,single_sided=True,join_style='round')),key=lambda p:p.area)   # positive: towards the sea
@@ -53,15 +56,12 @@ for j in range(int(b[1]//G),int(b[3]//G)+2):
 print(len(up),'heights above,',len(lo),'below the wall;',round(L.length),'m of it')
 r=lambda c:[round(float(v),2) for q in c for v in q]
 # grey slabs instead of the flower tiles of the inner city
-walks=[frame.geom(q).buffer(0) for q in json.load(open(sys.argv[1]))['rows'] if q.get('class') in('pedestrian','plaza') and dict(q.get('source_tags') or []).get('surface')=='paving_stones']
+walks=[frame.geom(q).buffer(0) for q in rows(sys.argv[1]) if q.get('class') in('pedestrian','plaza') and tags(q).get('surface')=='paving_stones']
 near=LineString([(2360,960),(2425,830),(2470,690),*[p[:2] for p in LINE]]).buffer(60)
 zone=unary_union([*(g for g in walks if g.intersects(near) and g.area<3e4),side(L,-13),side(L,24),side(shapely.ops.substring(L,L.project(Point(3000,-360)),L.length),52)])
 slabs={}; reefs=[]
 import re; REEFS=set(json.loads(re.search(r'REEFS = (\[.*?\])',Path('cities/barcelona/landmarks.js').read_text())[1]))   # breakwaters, which the map calls houses
-for f in sorted(W.glob('[-0-9]*_*.json')):
-    for k,t in json.loads(f.read_text()).items():
-        for u in t.get('units',[]):
-            if u[2] in REEFS and u[0]<50: reefs.append(shapely.make_valid(Polygon(np.cumsum(np.array(u[6][0],float).reshape(-1,2),0)/10+origin(k))))
+for k,t in each(W): reefs+=[area(u[6][:1],origin(k)) for u in t.get('units',[]) if u[2] in REEFS and u[0]<50]
 rocks=unary_union(reefs); reefs=[]
 for f in sorted(W.glob('far-*.json')):   # the same ones on the skyline
     for k,l in json.loads(f.read_text()).items():
@@ -69,23 +69,20 @@ for f in sorted(W.glob('far-*.json')):   # the same ones on the skyline
             if q[0]<13 and len(q[1])>5:
                 a=np.cumsum(np.array(q[1],float).reshape(-1,2),0)/2+origin(k); g=shapely.make_valid(Polygon(a))
                 if g.intersects(rocks) and g.intersection(rocks).area>.5*g.area: reefs+=[round(float(v)) for v in a.mean(0)]
-for f in sorted(W.glob('[-0-9]*_*.json')):
+for f in map(Path,square_files(W)):
     a,c=map(int,f.stem.split('_'))
     if not box(a*800,c*800,a*800+800,c*800+800).intersects(zone): continue
     for k,t in json.loads(f.read_text()).items():
         o=origin(k); g=zone.intersection(box(*o,*(o+T)))
         if g.is_empty: continue
-        P=[]
-        for q in t.get('raised',[]):
-            R=[np.cumsum(np.array(v,float).reshape(-1,2),0)/10+o for v in q if len(v)>5]
-            if R: P.append(shapely.make_valid(Polygon(R[0],R[1:])))
+        P=[area(q,o) for q in t.get('raised',[])]
         if not P: continue
-        soft=[shapely.make_valid(Polygon(*(lambda R:(R[0],R[1:]))([np.cumsum(np.array(v,float).reshape(-1,2),0)/10+o for v in q if len(v)>5]))) for c,q in t.get('green',[]) if len(q[0])>5]
+        soft=[area(q,o) for c,q in t.get('green',[])]
         g=unary_union(P).intersection(g).difference(unary_union(soft)).buffer(-.05).simplify(.05)
         l=[[r(np.array(v.coords)[:-1]-o) for v in(q.exterior,*q.interiors)] for q in shapely.get_parts(g) if q.geom_type=='Polygon' and q.area>2]
         if l: slabs[k]=l
         for n,u in enumerate(t.get('units',[])):   # does a house nearby still stand on its ground?
-            c0=np.cumsum(np.array(u[6][0],float).reshape(-1,2),0).mean(0)/10+o
+            c0=run(u[6][0],o).mean(0)
             if L.distance(Point(c0))<34 and not past(Point(c0)): print('house near the wall:',u[2],c0.round(),'stands at',u[4]/10,'the wall top there is',round(float(np.interp(L.project(Point(c0)),S,V)),1))
 print(sum(len(l) for l in slabs.values()),'pieces of slab paving on',len(slabs),'tiles')
 def flight(x,z,way,l):   # along the wall, on its sea side

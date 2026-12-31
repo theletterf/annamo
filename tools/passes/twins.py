@@ -11,26 +11,24 @@ A volume of the same tile goes if it is hidden in others that are at least as ta
 Then the walls: where two walls that face the same way still lie within a hand's breadth of each other, the lower one gives way.
 restand.py measures walls anew and may bring some of these back, so this comes last. Running it twice changes nothing.
 """
-import collections,glob,json,math,os,re,sys
+import collections,glob,json,os,re,sys
 from pathlib import Path
 import numpy as np,shapely
+from finished import Squares,rewrite
+from volumes import take_out
 from repo import world
-from shapely.geometry import Polygon
+from tiles import area,origin,walls as along
 from shapely.strtree import STRtree
 
-W=Path(world()); T=400; COVERED,GROUND=.9,3
-files={f:json.loads(Path(f).read_text()) for f in sorted(glob.glob(str(W/'[-0-9]*_*.json')))}
-at={k:t for d in files.values() for k,t in d.items()}
-def poly(R,k):
-    o=np.array([int(v)*T for v in k.split('_')],float); R=[np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o for r in R if len(r)>5]
-    return shapely.make_valid(Polygon(R[0],R[1:])) if R else Polygon()
-U=[(k,n,u) for k,t in at.items() for n,u in enumerate(t.get('units',[]))]; P=np.array([poly(u[6],k) for k,_,u in U],object); area=shapely.area(P)
+W=Path(world()); COVERED,GROUND=.9,3
+squares=Squares(W); at=squares.tiles
+U=[(k,n,u) for k,t in at.items() for n,u in enumerate(t.get('units',[]))]; P=np.array([area(u[6],origin(k)) for k,_,u in U],object); size_of=shapely.area(P)
 places,uses,ages=(json.loads((W/f'{n}.json').read_text()) for n in('places','uses','ages'))
 CITY=Path('cities')/(os.environ.get('CITY') or 'barcelona')   # houses that its drawings and halls name stay
 DRAWN={int(n) for f in [*glob.glob('src/landmarks/*.js'),*glob.glob(f'{CITY}/halls.js'),*glob.glob(f'{CITY}/drawings/*.js')] for n in re.findall(r'\b\d{5,8}\b',Path(f).read_text())}
 NAMED={(k,h[0]) for k,v in places.items() for h in v[0]+v[2]}
 size=collections.Counter()
-for (k,_,u),a in zip(U,area): size[k,u[2]]+=a
+for (k,_,u),a in zip(U,size_of): size[k,u[2]]+=a
 rank=[(u[2] in DRAWN,(k,u[2]) in NAMED,size[k,u[2]],k) for k,_,u in U]
 
 top=np.array([(u[4]+u[0])/10 for *_,u in U])
@@ -39,35 +37,25 @@ m=(a!=b)&(abs(base[a]-base[b])<GROUND); over=collections.defaultdict(list)
 for i,j in zip(a[m].tolist(),b[m].tolist()):
     if tile[i]!=tile[j]:
         if rank[j]>rank[i]: over[i].append(j)
-    elif not rank[i][0] and (top[j],area[j],j)>(top[i],area[i],i): over[i].append(j)
+    elif not rank[i][0] and (top[j],size_of[j],j)>(top[i],size_of[i],i): over[i].append(j)
 gone=set()
-for i in sorted(over,key=lambda i:(rank[i],top[i],area[i],i)):
-    if area[i] and shapely.area(shapely.intersection(P[i],shapely.union_all([P[j] for j in over[i] if j not in gone])))>=COVERED*area[i]: gone.add(i)
+for i in sorted(over,key=lambda i:(rank[i],top[i],size_of[i],i)):
+    if size_of[i] and shapely.area(shapely.intersection(P[i],shapely.union_all([P[j] for j in over[i] if j not in gone])))>=COVERED*size_of[i]: gone.add(i)
 
 drop=collections.defaultdict(set)
 for i in gone: drop[U[i][0]].add(U[i][1])
 lost=0
 for k,out in drop.items():
-    units=at[k]['units']; order=list(dict.fromkeys(u[2] for u in units)); left=[n for n in range(len(units)) if n not in out]; new={n:m for m,n in enumerate(left)}
-    at[k]['units']=[units[n] for n in left]; have={u[2] for u in at[k]['units']}; lost+=len(order)-len(have)
-    if 'setbacks' in at[k]: at[k]['setbacks']={str(new[int(n)]):v for n,v in at[k]['setbacks'].items() if int(n) in new}
-    if len(ages.get(k,''))==len(order): ages[k]=''.join(c for c,b in zip(ages[k],order) if b in have)
-    if k in uses:
-        uses[k]=[r for r in uses[k] if r[0] in have]
-        if not uses[k]: del uses[k]
+    n=take_out(k,at[k],out,places,uses,ages)[1]; lost+=n; have={u[2] for u in at[k]['units']}
     if k in places:
         for n in(0,2): places[k][n]=[h for h in places[k][n] if h[0] in have]
-        if len(places[k])>3: places[k][3]=[[new[n],v] for n,v in places[k][3] if n in new]
-print(len(gone),'of',len(U),'volumes stood twice,',round(sum(area[i] for i in gone)),'m2;',lost,'whole houses')
+print(len(gone),'of',len(U),'volumes stood twice,',round(sum(size_of[i] for i in gone)),'m2;',lost,'whole houses')
 
 # ---- walls: [volume, start, end, foot, kind], in decimetres of the whole city
 walls=[]; keep=[i for i in range(len(U)) if i not in gone]
 for i in keep:
-    k,_,u=U[i]; c=u[7]; ox,oz=(int(v)*T*10 for v in k.split('_')); n=0; fresh=True
-    while n<len(c):
-        if fresh: x,z=c[n]+ox,c[n+1]+oz; n+=2; fresh=False; continue
-        if c[n]==9999: n+=1; fresh=True; continue
-        dx,dz,lo,kind=c[n:n+4]; n+=4; walls.append((i,x,z,x+dx,z+dz,lo,kind)); x+=dx; z+=dz
+    k,_,u=U[i]; ox,oz=origin(k)*10; ox,oz=int(ox),int(oz)
+    for x,z,dx,dz,lo,kind in along(u[7]): walls.append((i,x+ox,z+oz,x+dx+ox,z+dz+oz,lo,kind))
 E=np.array([w[1:5] for w in walls],float); V=E[:,2:]-E[:,:2]; L=np.hypot(*V.T); V/=np.maximum(L,.01)[:,None]; own=np.array([w[0] for w in walls]); foot=base[own]*10+np.array([w[5] for w in walls]); head=top[own]*10
 a,b=STRtree(shapely.linestrings(E.reshape(-1,2,2))).query(shapely.linestrings(E.reshape(-1,2,2)),predicate='dwithin',distance=1.1)
 m=(own[a]!=own[b])&(L[a]>5)&(L[b]>5)&((V[a]*V[b]).sum(1)>.9995); a,b=a[m],b[m]
@@ -80,7 +68,7 @@ def span(w,v):
 cut=collections.defaultdict(list)
 for w,v,s,e in zip(a[m].tolist(),b[m].tolist(),s0[m].tolist(),s1[m].tolist()):
     i,j=own[w],own[v]
-    if (head[w],area[i],i)>=(head[v],area[j],j): continue
+    if (head[w],size_of[i],i)>=(head[v],size_of[j],j): continue
     if foot[v]<=foot[w]+3:
         if not rank[i][0]: cut[w].append((s,e,None))
     elif not rank[j][0]: cut[v].append((*span(v,w),round(head[w]-base[j]*10))) # it stands on higher ground: it begins where the other ends
@@ -90,7 +78,7 @@ of=collections.defaultdict(list)
 for w,(i,*_) in enumerate(walls):
     if i in torn: of[i].append(w)
 for i,L_ in of.items():
-    k,_,u=U[i]; ox,oz=(int(v)*T*10 for v in k.split('_')); c=[]; last=None
+    k,_,u=U[i]; ox,oz=(int(v)*400*10 for v in k.split('_')); c=[]; last=None
     for w in L_:
         _,x0,z0,x1,z1,lo,kind=walls[w]; left=[]; s=0
         for p,q,up in sorted(cut.get(w,[]),key=lambda c:c[:2])+[(L[w],L[w],None)]:
@@ -106,8 +94,5 @@ for i,L_ in of.items():
 print(len(cut),'of',len(walls),'walls gave way to one in the same place')
 print(*sorted(drop),sep='\n')
 if '--write' in sys.argv:
-    def put(p,d):
-        p=Path(p); p.write_text(json.dumps(d,separators=(',',':'),ensure_ascii=False)+('\n' if p.read_text().endswith('\n') else ''))
-    for f,d in files.items():
-        if (drop.keys()|{U[i][0] for i in torn})&d.keys(): put(f,d)
-    for n,d in(('places',places),('uses',uses),('ages',ages)): put(W/f'{n}.json',d)
+    squares.save(drop.keys()|{U[i][0] for i in torn})
+    for n,d in(('places',places),('uses',uses),('ages',ages)): rewrite(W/f'{n}.json',d)

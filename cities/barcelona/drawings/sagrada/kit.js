@@ -1,5 +1,6 @@
 import { THREE, hash, canvas, tint, merge as joined } from '../../../../src/shared/util.js';
 import { tex, reliefOf } from '../../../../src/buildings/textures.js';
+import { weathered } from '../../../../src/landmarks/weathering.js';
 /* What the basilica is built with. Every part is painted one color and dropped into a bucket; at the end each bucket is one mesh,
    with its picture laid on from the side each face looks to, so that courses of stone run level all round the building. */
 export const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -65,9 +66,10 @@ export function materials() {
   const std = o => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .9, metalness: 0, ...o });
   const stoneArt = ashlar(), rockArt = rock(), tileArt = trencadis(), glassArt = leaded();
   const faced = (art, k, o) => std({ map: tex(art), normalMap: tex(reliefOf(art, k), { srgb: false }), ...o });
+  // The stone has its courses painted and carved already; weather adds only streaks, soot and uneven tones.
   return {
-    stone: faced(stoneArt, 3.2, { normalScale: new THREE.Vector2(1.2, 1.2) }),
-    rock: faced(rockArt, 2.4, {}),
+    stone: weathered(faced(stoneArt, 3.2, { normalScale: new THREE.Vector2(1.2, 1.2) }), { amount: .8 }),
+    rock: weathered(faced(rockArt, 2.4, {}), { amount: 1 }),
     plain: std({ roughness: .8 }),
     mosaic: faced(tileArt, 2, { roughness: .24 }),
     white: std({ roughness: .3, flatShading: true }),

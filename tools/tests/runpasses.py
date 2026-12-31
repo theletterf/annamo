@@ -23,12 +23,16 @@ PASSES={
     'playgrounds':  ('roma','passes/playgrounds.py',['WORK','--write']),
     'terraces':     ('roma','passes/terraces.py',['WORK','--write']),
     'squares':      ('roma','passes/squares.py',['WORK','--write']),
+    'bus_stops':    ('roma','passes/bus_stops.py',['WORK/infrastructure.json','--write']),
+    'street_posts': ('roma','passes/street_posts.py',['WORK','--write']),
+    'forest':       ('roma','world/forest.py',['WORK']),
+    'industry':     ('roma','world/industry.py',['WORK']),
 }
 
 def tree(at,tools,world):
     """What a pass may read, at `at`: the tools to try, the cities' own files and a copy of each world in `world` (city -> folder)."""
     shutil.copytree(tools,at/'tools',ignore=shutil.ignore_patterns('.venv','__pycache__','fixtures','room_sources'))
-    for f in [*glob.glob('cities/**/*.js',root_dir=ROOT,recursive=True),*glob.glob('cities/*/*.json',root_dir=ROOT),*glob.glob('src/landmarks/*.js',root_dir=ROOT)]:
+    for f in [*glob.glob('cities/**/*.js',root_dir=ROOT,recursive=True),*glob.glob('cities/*/*.json',root_dir=ROOT),*glob.glob('src/**/*.js',root_dir=ROOT,recursive=True),'package.json']:
         (at/f).parent.mkdir(parents=True,exist_ok=True); shutil.copy(ROOT/f,at/f)
     for city,folder in world.items():
         shutil.copytree(folder,at/WORLDS[city])
@@ -64,7 +68,8 @@ def streets(folder):
 
 def disturb(folder):
     """Puts the squares a little out of order, the same way every time."""
-    for f,d in list(squares(folder)):
+    every=list(squares(folder)); known={key for _,d in every for key in d}   # a tile lies in one square only
+    for f,d in every:
         for key,t in d.items():
             for n,u in enumerate(t.get('units',[])):
                 if n%7==3: u[4]+=40                                                    # off the ground: restand.py
@@ -100,7 +105,7 @@ def disturb(folder):
                     if n<len(walls): walls[n]+=4000
                 copies.append(v)
             if copies and other in d: d[other].setdefault('units',[]).extend(copies)
-            elif copies: d[other]={'units':copies}
+            elif copies and other not in known: d[other]={'units':copies}
         dump(f,d)
 
 def downloads(work,at,city):
@@ -115,10 +120,20 @@ def downloads(work,at,city):
     rows=[{'subtype':'road','class':'residential','names':{'primary':e[4]},'geometry':{'type':'LineString','coordinates':[ll(*p) for p in pts]}} for _,e,pts in found]
     dump(work/'segment.json',{'rows':rows})
     stops=[{'class':'stop' if n%2 else 'give_way','geometry':{'type':'Point','coordinates':ll(*pts[len(pts)//2])},'source_tags':[['direction','forward']]} for n,(_,_,pts) in enumerate(found)]
+    # beside every street a bus stop and a few bollards, for bus_stops.py and street_posts.py
+    for _,e,pts in found:
+        (ax,az),(bx,bz)=pts[0],pts[1]; l=math.dist(pts[0],pts[1]); side=e[3]/20+1
+        beside=lambda s: {'type':'Point','coordinates':ll(ax+(bx-ax)*s-(bz-az)/l*side,az+(bz-az)*s+(bx-ax)/l*side)}
+        stops.append({'class':'bus_stop','names':{'primary':e[4]},'geometry':beside(.4)}); stops+=[{'class':'bollard','geometry':beside(s/10)} for s in range(10)]
     dump(work/'infrastructure.json',{'rows':stops})
     # a newspaper kiosk by every street, for terraces.py
     dump(work/'place.json',{'rows':[{'names':{'primary':'Edicola'},'taxonomy':{'primary':'kiosk'},'confidence':.9,'geometry':{'type':'Point','coordinates':ll(*pts[len(pts)//2])}} for _,_,pts in found]})
-    dump(work/'building.json',{'rows':[]})
+    # woods with a clearing and works with a house in them, for forest.py and industry.py
+    def patch(x,z,side,*holes,**row): return {**row,'geometry':{'type':'Polygon','coordinates':[[ll(x+a*s,z+b*s) for a,b in((0,0),(1,0),(1,1),(0,1),(0,0))] for x,z,s in((x,z,side),*holes)]}}
+    dump(work/'land.json',{'rows':[patch(10,10,380,(150,150,60),subtype='forest'),patch(-300,20,200,subtype='shrub',**{'class':'scrub'})]})
+    dump(work/'land_use.json',{'rows':[patch(20,20,60,**{'class':'pitch'}),patch(-700,100,250,(-620,180,50),**{'class':'industrial'}),patch(30,200,40,**{'class':'dog_park'})]})
+    dump(work/'water.json',{'rows':[patch(300,300,50,**{'class':'pond'}),{'geometry':{'type':'LineString','coordinates':[ll(0,390),ll(390,200)]}}]})
+    dump(work/'building.json',{'rows':[patch(-690,120,30,subtype='residential'),patch(-500,320,60,**{'class':'warehouse'})]})
     seps=[]
     for _,_,pts in found:
         (ax,az),(bx,bz)=pts[0],pts[1]; l=math.dist(pts[0],pts[1])
@@ -133,10 +148,12 @@ def run(name,at,work):
     read=lambda: {str(f.relative_to(at)):f.read_bytes() for c in WORLDS for f in sorted((at/WORLDS[c]).glob('*.json'))}
     if name=='squares':                                             # the fixture has no plaza: a street becomes one
         for f in (at/WORLDS[city]).glob('*.json'): f.write_text(f.read_text().replace('Carrer de Rocafort','Piazza Rocafort'))
+    if name=='bus_stops':                                           # nor a shelter
+        for f in (at/WORLDS[city]).glob('*.json'): f.write_text(f.read_text().replace('"things":{','"things":{"bus":[[2000,2000,0,1]],',1))
     before=read()
     tools=at/'tools'; path=os.pathsep.join(str(tools/f) for f in FOLDERS)   # the copy's modules before the repository's
     if not (tools/script).exists(): script=Path(script).name                  # tools from before they were sorted into folders
-    done=subprocess.run([sys.executable,str(tools/script),*(str(work) if a=='WORK' else a for a in args)],cwd=at,capture_output=True,text=True,env={**os.environ,'CITY':city,'PYTHONHASHSEED':'0','PYTHONPATH':path})
+    done=subprocess.run([sys.executable,str(tools/script),*(a.replace('WORK',str(work)) for a in args)],cwd=at,capture_output=True,text=True,env={**os.environ,'CITY':city,'PYTHONHASHSEED':'0','PYTHONPATH':path})
     if done.returncode: raise RuntimeError(f'{name} failed:\n{done.stdout[-3000:]}{done.stderr[-3000:]}')
     after=read()
     return done.stdout,{f:b for f,b in after.items() if before.get(f)!=b}

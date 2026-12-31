@@ -4,14 +4,16 @@ WORK/land_use.json is Overture's land use (OpenStreetMap, ODbL) and is fetched i
 `fence` has a character for each stretch of fence round it (order as in src/street/pitchPlan.js): 1 where it stands, 0 where a house or a street is in
 the way. The fence and the sizes of the markings are estimates; the outlines are the map's. Pitches on roofs are left out."""
 from tiles import points
+from finished import each
+from overture import rows,tags
 from repo import ROOT,world
-import glob,json,math,os,subprocess,sys
+import json,math,os,subprocess,sys
 import frame as F
 from shapely import STRtree
 from shapely.geometry import LineString,Polygon
 CITY=F.CITY
 WORLD=world(CITY)
-W={k:t for f in glob.glob(os.path.join(WORLD,'[-0-9]*_*.json')) for k,t in json.load(open(f)).items()}
+W=dict(each(WORLD))
 HOUSES=[]; STREETS=[]
 for k,t in W.items():
     o=[int(v)*400 for v in k.split('_')]
@@ -24,8 +26,8 @@ if not os.path.exists(path):
     box=[F.lon0+x0/F.kx,F.lat0-z1/F.ky,F.lon0+x1/F.kx,F.lat0-z0/F.ky]
     subprocess.run([sys.executable,os.path.join(ROOT,'tools','fetch','fetch_overture.py'),sys.argv[1],*map(str,box),'land_use'],check=True)
 found=[]
-for r in json.load(open(path))['rows']:
-    sport=dict(r.get('source_tags') or {}).get('sport','')
+for r in rows(path):
+    sport=tags(r).get('sport','')
     if r.get('class')!='pitch' or not('soccer' in sport or 'futsal' in sport or sport=='multi'): continue
     g=F.geom(r)
     if sport=='multi' and g.area<4000: continue   # so large a ground for many games is a soccer field

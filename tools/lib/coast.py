@@ -1,16 +1,17 @@
 """The sea on a city's map: which ponds are the harbor, the lawns that lie across a pond, and shore.png, which the game reads to draw the coast.
 For tools/world/build_water.py. `rows` are those of Overture's water.json, `tiles` the squares by their key, `ponds` rows of (key, index, polygon, height).
 """
-from tiles import origin
-import json,math,re
+from finished import dumps,square_files
+import relief
+from tiles import area,corners,origin
+import json,math
+from pathlib import Path
 import cv2,numpy as np,shapely
 from shapely.geometry import Polygon,box
 from shapely.ops import unary_union
 import frame
 
 T=frame.TILE; SEA=.3; LIFT=.17
-pts=lambda r,o:np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o
-poly=lambda p,o:shapely.make_valid(Polygon(pts(p[0],o),[pts(r,o) for r in p[1:] if len(r)>5])) if p and len(p[0])>5 else Polygon()
 def sea_of(rows): return [frame.geom(r) for r in rows if r.get('subtype') in('ocean','physical') and 'Polygon' in r['geometry']['type']]
 
 def harbor(rows,ponds,kind):
@@ -25,24 +26,17 @@ def harbor(rows,ponds,kind):
 
 def cut_lawns(folder,tiles,ponds,kind):
     """Cuts out of the squares the lawns that the map lays right across a pond. Running it again changes nothing."""
-    def rings(p,o):
-        out=[]
-        for r in(p.exterior,*p.interiors):
-            a=np.rint((np.array(r.coords)[:-1]-o)*10).astype(int); a=a[np.any(a!=np.roll(a,1,0),1)]
-            if len(a)>2: out.append(np.diff(a,axis=0,prepend=[[0,0]]).ravel().tolist())
-        return out
     n=0
-    for f in folder.glob('*_*.json'):
-        if not re.fullmatch(r'-?\d+_-?\d+',f.stem): continue
+    for f in map(Path,square_files(folder)):
         d=json.loads(f.read_text()); was=n
         for k,t in d.items():
             wet=unary_union([g for q,i,g,y in ponds if q==k and kind[k,i]!=3]); o=origin(k); new=[]
             for c,p in t.get('green',[]):
-                g=poly(p,o)
+                g=area(p,o)
                 if wet.is_empty or g.intersection(wet).area<1.5: new.append([c,p]); continue
-                n+=1; new+=[[c,r] for q in shapely.get_parts(g.difference(wet)) if q.geom_type=='Polygon' and q.area>1 and (r:=rings(q,o))]
+                n+=1; new+=[[c,r] for q in shapely.get_parts(g.difference(wet)) if q.geom_type=='Polygon' and q.area>1 and (r:=corners(q,o))]
             if 'green' in t: t['green']=new
-        if n>was: f.write_text(json.dumps(d,ensure_ascii=False,separators=(',',':'))); tiles.update(d)
+        if n>was: f.write_text(dumps(d)); tiles.update(d)
     print(n,'lawns cut')
 
 def shore(folder,tiles,rows,ponds,kind):
@@ -63,16 +57,16 @@ def shore(folder,tiles,rows,ponds,kind):
         if i<0 or j<0 or i+n>w or j+n>h: continue
         if t.get('floor') is not None:
             m=np.zeros_like(land)
-            for p in t['floor']: cv2.fillPoly(m,px(g) if (g:=poly(p,o)).geom_type=='Polygon' else [q for s in shapely.get_parts(g) if s.geom_type=='Polygon' for q in px(s)],1)
+            for p in t['floor']: cv2.fillPoly(m,px(g) if (g:=area(p,o)).geom_type=='Polygon' else [q for s in shapely.get_parts(g) if s.geom_type=='Polygon' for q in px(s)],1)
             land[j:j+n,i:i+n]=m[j:j+n,i:i+n]
         else: land[j:j+n,i:i+n]=1
     for k,i,g,y in ponds:   # a pond in a park is no sea
         if kind[k,i]!=3: fill(land,g,1)
-    D=json.loads((folder/'heights.json').read_text()); G=np.cumsum(np.array(D['d'],float).reshape(D['nz'],D['nx']),1); first=np.cumsum(G[:,0]); G=(G-G[:,:1]+first[:,None])/10
+    G,D=relief.ground(folder)
     xs=((np.arange(w)+.5)*S+X0)/16-D['x0']; zs=((np.arange(h)+.5)*S+Z0)/16-D['z0']; mx,mz=np.meshgrid(xs,zs); H=cv2.remap(G.astype(np.float32),mx.astype(np.float32),mz.astype(np.float32),cv2.INTER_LINEAR)
     for k,t in tiles.items():
         for c,p in t.get('green',[]):
-            if c=='beach': fill(sand,poly(p,origin(k)).buffer(3),1)
+            if c=='beach': fill(sand,area(p,origin(k)).buffer(3),1)
     land[(sand>0)&(H+LIFT<SEA)]=0   # sand that lies under the sea
     for d in D.get('dry',[]): fill(land,Polygon(np.array(d,float).reshape(-1,2)),1)
     sea=cv2.distanceTransform(1-land,cv2.DIST_L2,5)*S-S/2; inland=cv2.distanceTransform(land,cv2.DIST_L2,5)*S-S/2; way=np.where(land>0,-inland,sea)

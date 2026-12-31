@@ -1,16 +1,17 @@
 """Says how the streets lie on the ground: how far they lean sideways, and how bumpy and steep they are.
 
 usage: python tools/passes/measure_roads.py"""
+from finished import each
+from relief import ground
 from repo import ROOT
-import json,re,glob,os
+from tiles import ground_edges,origin,run
 from pathlib import Path
 import numpy as np
 
 class Grid:
     """The ground as H() in src/shared/land.js: a 16 m grid of flat triangles, cut along x-z."""
     def __init__(s,world):
-        L=json.loads((world/'heights.json').read_text()); nx,nz,s.x0,s.z0=L['nx'],L['nz'],L['x0'],L['z0']
-        D=np.array(L['d'][:nx*nz]).reshape(nz,nx); D[:,0]=np.cumsum(D[:,0]); s.h=np.cumsum(D,1)/10
+        s.h,file=ground(world); s.x0,s.z0=file['x0'],file['z0']
     def weights(s,x,z):
         """The three nodes under each place, and how much of the height each gives."""
         nz,nx=s.h.shape; x=x/16-s.x0; z=z/16-s.z0
@@ -19,21 +20,14 @@ class Grid:
         return [(k,np.where(u,1-a,1-b)),(np.where(u,k+1,k+nx),np.abs(a-b)),(k+nx+1,np.where(u,b,a))]
     def __call__(s,x,z): return sum(s.h.ravel()[k]*v for k,v in s.weights(x,z))
 
-def squares(world):
-    for f in sorted(glob.glob(str(world/'*_*.json'))):
-        if not re.match(r'-?\d+_-?\d+\.json$',os.path.basename(f)): continue
-        for key,t in json.loads(Path(f).read_text()).items():
-            yield tuple(map(int,key.split('_'))),t
-
 _streets={}
 def streets(world):
     """A place every 4 m along every street on the ground: x, z, its direction, half its width."""
     if world not in _streets:
         S=[]
-        for (i,j),t in squares(world):
-            for e in t.get('edges',[]):
-                if len(e)>8 and e[8]: continue
-                a=np.array(e[5],float).reshape(-1,2).cumsum(0)*.1+(i*400,j*400)
+        for key,t in each(world):
+            for e in ground_edges(t):
+                a=run(e[5],origin(key))
                 for p,q in zip(a[:-1],a[1:]):
                     d=q-p; l=np.hypot(*d)
                     if l<1: continue

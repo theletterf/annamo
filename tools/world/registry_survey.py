@@ -10,8 +10,8 @@ from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 import frame as G, extend as E
-T=G.TILE; name=lambda r:(r.get('names') or {}).get('primary') or ''; polys=E.polygons
-rows=lambda d,n:json.load(open(f'{d}/{n}.json'))['rows']
+from overture import name,rows,tags
+T=G.TILE; polys=E.polygons
 def area(R,what):
     """The land of a town, or of some of its quarters: "Badalona: Gorg, Progrés"."""
     town,_,quarters=what.partition(':'); land=[G.geom(r).buffer(0) for r in R if name(r)==town and r.get('subtype')=='locality' and r.get('class')=='land']; assert len(land)==1,town+' is missing from division_area'
@@ -146,7 +146,7 @@ def survey(ov,reg,out):
         if r.get('class')!='tree': continue
         g=G.geom(r)
         if g.geom_type!='Point' or not wide.contains(g): continue
-        t=dict(tuple(x) for x in r.get('source_tags') or []); s=t.get('genus') or t.get('species') or ''; k=2 if s.startswith(PALM) or t.get('leaf_type')=='palm' else 3 if s.startswith(PINE) or t.get('leaf_type')=='needleleaved' else 1 if s and not s.startswith('Platanus') else 0
+        t=tags(r); s=t.get('genus') or t.get('species') or ''; k=2 if s.startswith(PALM) or t.get('leaf_type')=='palm' else 3 if s.startswith(PINE) or t.get('leaf_type')=='needleleaved' else 1 if s and not s.startswith('Platanus') else 0
         trees.append((g.x,g.y))
         if s or k: kinds.append((g.x,g.y,k))
     inf=rows(ov,'infrastructure'); pt=lambda c:[(q.x,q.y) for r in inf if r.get('class')==c for q in[G.geom(r)] if q.geom_type=='Point' and wide.contains(q)]

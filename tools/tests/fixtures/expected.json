@@ -20,6 +20,21 @@
    "public/world/lights.json": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
   }
  },
+ "bus_stops": {
+  "said": [
+   "     1 post by the room",
+   "     2 posts",
+   "     1 posts where a shelter found no room",
+   "     2 shelter by the room",
+   "     1 shelters that stay",
+   "     1 stops beyond the streets of the game",
+   "     1 stops without a post",
+   "shelters in the old town 0"
+  ],
+  "wrote": {
+   "cities/roma/public/world/-1_0.json": "a3cb96f7ec942c5a3eb5bfa37438931b3baee8800bf95e54550fced72487fc12"
+  }
+ },
  "clear_lanes": {
   "said": [
    "     1 banks of containers moved",
@@ -47,6 +62,22 @@
   ],
   "wrote": {
    "public/world/-1_0.json": "2b5388ba68d9be20c3843827e2f6985c2a611cc4b7cc4d8b9914cc73c2f790dc"
+  }
+ },
+ "forest": {
+  "said": [
+   "tiles 2 wood cells 1985 scrub cells 617 km2 0.2 bytes 1711"
+  ],
+  "wrote": {
+   "cities/roma/public/world/forest.json": "cb2931ef867cfb2302a3a5fbb475ccfeb7233c9fbc478551b71885ce029d966f"
+  }
+ },
+ "industry": {
+  "said": [
+   "tiles 1 km2 0.1 bytes 461"
+  ],
+  "wrote": {
+   "cities/roma/public/world/industry.json": "291c1dd96938e69f998638499ad39eb539577630590249ec7f0db0d3941fd3e3"
   }
  },
  "mapped_signs": {
@@ -119,6 +150,20 @@
   ],
   "wrote": {
    "cities/roma/public/world/-1_0.json": "b30e1aadaa69425f3c250b8a339538a4c438cdbb07260dcf11925d5ccea89eed"
+  }
+ },
+ "street_posts": {
+  "said": [
+   "     19 bollard: Barcelona 92",
+   "     11 bollards left out",
+   "      1 dog areas outside",
+   "      4 in a house",
+   "      7 in a lane",
+   "most posts in a square (19, '-2_0')",
+   "added 0.000115 MB"
+  ],
+  "wrote": {
+   "cities/roma/public/world/-1_0.json": "c0bdd4f1fed9a41dda539ee1357aa568a893c9f2f01f50b16f525d001fd21e44"
   }
  },
  "terraces": {

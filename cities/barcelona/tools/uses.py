@@ -23,11 +23,13 @@ The year is the Catastro's, of the part with most floor space; else the median o
 ages.json has a string for each tile, a character for each house in the order in which the tile's units first name them, and under "seen"
 one for the houses of facades.json: see yearOf in src/buildings/ages.js. Three years are one step, the first character is unknown.
 """
-import collections,glob,json,re
+import collections,json,re
 from pathlib import Path
 import numpy as np,osmium,shapely,shapely.wkb
 from shapely.geometry import Polygon
 from shapely.strtree import STRtree
+from finished import each
+from tiles import origin,run
 import frame,pyproj,pyarrow.parquet as parquet
 SCHOOL,HOSPITAL,CLINIC,UNIVERSITY,LIBRARY,MUSEUM,POLICE,FIRE,HALL,STATION,OFFICE,HOTEL,INDUSTRY,STORES=0,1,2,4,6,8,9,10,11,12,14,15,16,17
 HOMES=-1; PUBLIC={SCHOOL,HOSPITAL,CLINIC,UNIVERSITY,LIBRARY,MUSEUM,POLICE,FIRE,HALL,STATION,HOTEL}
@@ -40,14 +42,13 @@ LISTED=[(r"^(Escola|Col·legi|CEIP|Institut |Escola Bressol)",SCHOOL),(r"^(CAP |
 def records(data):   # {tile: [[house, kind]]}; ages.json is written on the way, as only Barcelona knows the years
     if not data: raise SystemExit(__doc__)
     T=frame.TILE; vol=collections.defaultdict(list); space=collections.Counter(); floors=collections.Counter(); area=collections.Counter(); tile={}; municipal={}; order={}
-    for f in sorted(glob.glob('public/world/[-0-9]*_*.json')):
-        for key,t in json.loads(Path(f).read_text()).items():
-            o=np.array([int(v)*T for v in key.split('_')])
-            order[key]=list(dict.fromkeys(u[2] for u in t.get('units',[])))
-            for u in t.get('units',[]):
-                a=np.cumsum(np.array(u[6][0],float).reshape(-1,2),0)/10+o
-                if len(a)<3 or u[0]<22: continue
-                g=shapely.make_valid(Polygon(a)); b=u[2]; vol[b].append(g); space[b]+=g.area*u[1]; area[b]+=g.area; floors[b]=max(floors[b],u[1]); tile.setdefault(b,collections.Counter())[key]+=g.area; municipal[b]=max(municipal.get(b,0),u[3])
+    for key,t in each('public/world'):
+        o=origin(key)
+        order[key]=list(dict.fromkeys(u[2] for u in t.get('units',[])))
+        for u in t.get('units',[]):
+            a=run(u[6][0],o)
+            if len(a)<3 or u[0]<22: continue
+            g=shapely.make_valid(Polygon(a)); b=u[2]; vol[b].append(g); space[b]+=g.area*u[1]; area[b]+=g.area; floors[b]=max(floors[b],u[1]); tile.setdefault(b,collections.Counter())[key]+=g.area; municipal[b]=max(municipal.get(b,0),u[3])
     ids=list(vol); shape=dict(zip(ids,(shapely.union_all(vol[b]) for b in ids))); tree=STRtree([shape[b] for b in ids])
     def house(x,z,far=1.5):
         n=tree.query_nearest(shapely.points(x,z),max_distance=far,all_matches=False); return ids[n[0]] if len(n) else None

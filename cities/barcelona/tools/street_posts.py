@@ -1,19 +1,12 @@
 """Barcelona's bollards, lane separators and dog areas are in its inventories (Open Data BCN, CC BY 4.0): it overrides
 what tools/passes/street_posts.py takes from the map, which runs this."""
-import json,os,re,urllib.request
+import re
+from ckan import table
 import numpy as np,shapely
 import frame as G
-API='https://opendata-ajuntament.barcelona.cat/data/api/3/action/'
 # the city's model codes, one for each shape the game has, in its order
 BOLLARD=['BCN92|HA$|B\\?', 'INOX|P592|P609M|RBC|H55', 'PG|OR|VO|BVI', 'VJ|BS|FT|HO', 'BH|BF', '', 'BCN$|VA$']
 SEPARATOR=['BCN2|BCN4|BCN6|BCN3|BCN5|SC', 'Bcn7|Zipper', 'BCN1', 'BCN-8']
-def table(work,name):
-    p=os.path.join(work,name+'.json')
-    if not os.path.exists(p):
-        get=lambda u:json.load(urllib.request.urlopen(API+u,timeout=90))['result']; i=[r for r in get('package_show?id='+name)['resources'] if r.get('datastore_active')][-1]['id']; r=[]; n=1
-        while len(r)<n: d=get(f'datastore_search?resource_id={i}&limit=32000&offset={len(r)}&sort=_id'); n=d['total']; r+=d['records']
-        json.dump(r,open(p,'w'),ensure_ascii=False)
-    return json.load(open(p))
 def shape(codes,code,plain):
     for i,r in reversed(list(enumerate(codes))):
         if r and re.match(r,code): return i

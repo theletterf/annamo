@@ -15,43 +15,40 @@ usage: python tools/world/extend.py plan division_area.json plan.json [I_J ...]
   A tile the base lacks is taken whole. A tile it has keeps all it holds and only gets what lies past the ground that stood there.
   new_dir may be a later public/world itself, after tools that rewrite every square: running the merge again with the same base
   undoes whatever they changed in the old city."""
+from finished import each,square_files
 from tiles import points
+import overture,relief
 from repo import ROOT
-import sys,os,json,glob,re,subprocess,tempfile
+import sys,os,json,subprocess,tempfile
 import numpy as np,shapely,shapely.prepared
 from shapely.geometry import Polygon,box
 from shapely.ops import unary_union
 import fetch_mtm as M, frame as G
-T=G.TILE; BLEND=200; SEA=-4.99; SHELF=130; WORLD=os.path.join(ROOT,'public','world'); SQUARE=re.compile(r'-?\d+_-?\d+\.json$')
+T=G.TILE; BLEND=200; SEA=-4.99; SHELF=130; WORLD=os.path.join(ROOT,'public','world')
 def built(world=WORLD):
     """The ground that already stands, and its tiles."""
     ground=[]; tiles=set()
-    for f in glob.glob(world+'/*_*.json'):
-        if not SQUARE.match(os.path.basename(f)): continue
-        for key,t in json.load(open(f)).items():
-            i,j=map(int,key.split('_')); tiles.add((i,j))
-            if t.get('floor') is None: ground.append(box(i*T,j*T,i*T+T,j*T+T))
-            else: ground+=[Polygon(points(p[0],i*T,j*T)).buffer(0) for p in t['floor'] if len(p[0])>5]
+    for key,t in each(world):
+        i,j=map(int,key.split('_')); tiles.add((i,j))
+        if t.get('floor') is None: ground.append(box(i*T,j*T,i*T+T,j*T+T))
+        else: ground+=[Polygon(points(p[0],i*T,j*T)).buffer(0) for p in t['floor'] if len(p[0])>5]
     return unary_union(ground).buffer(2).buffer(-2),tiles
 def plan(areas,out,also=()):
-    rows=json.load(open(areas))['rows']; name=lambda r:(r.get('names') or {}).get('primary') or ''
-    city=next(G.geom(r) for r in rows if name(r)=='Barcelona' and r.get('subtype')=='locality' and r.get('class')=='land')
+    rows=overture.rows(areas)
+    city=next(G.geom(r) for r in rows if overture.name(r)=='Barcelona' and r.get('subtype')=='locality' and r.get('class')=='land')
     old,had=built(); missing=city.difference(old); whole=unary_union([old,city])
     land=max(getattr(whole,'geoms',[whole]),key=lambda p:p.area).simplify(.3)
     x0,y0,x1,y1=land.bounds; shapely.prepare(missing)
     tiles={(i,j) for i in range(int(x0//T),int(x1//T)+1) for j in range(int(y0//T),int(y1//T)+1) if missing.intersection(box(i*T,j*T,i*T+T,j*T+T)).area>(400 if (i,j) not in had else 4000)}
     for s in also:
         i,j=map(int,s.split('_')); tiles|={(2*i+a,2*j+b) for a in(0,1) for b in(0,1)}
-    mt=set()
-    for i,j in tiles:
-        b=box(i*T-170,j*T-170,i*T+T+170,j*T+T+170); u=[G.utm(x,z) for x,z in b.exterior.coords]; e=[p[0] for p in u]; n=[p[1] for p in u]
-        mt|={(a,k) for a in range(int(min(e)//M.S),int(max(e)//M.S)+1) for k in range(int(min(n)//M.S),int(max(n)//M.S)+1)}
+    mt=M.sheets(tiles)
     hoods=[]
     for r in rows:
-        if r.get('subtype') not in('microhood','macrohood','neighborhood') or name(r).startswith(('Pla','Jard')): continue
+        if r.get('subtype') not in('microhood','macrohood','neighborhood') or overture.name(r).startswith(('Pla','Jard')): continue
         g=G.geom(r).simplify(4)
         if g.geom_type not in('Polygon','MultiPolygon') or not g.intersects(land): continue
-        p=max(getattr(g,'geoms',[g]),key=lambda q:q.area); hoods.append([name(r),r['subtype'],[[round(v,1) for v in c] for c in p.exterior.coords]])
+        p=max(getattr(g,'geoms',[g]),key=lambda q:q.area); hoods.append([overture.name(r),r['subtype'],[[round(v,1) for v in c] for c in p.exterior.coords]])
     json.dump(dict(land=[[round(v,1) for v in p] for p in land.exterior.coords],tiles=sorted(tiles),all=sorted(tiles|had),mtm=sorted(mt),hoods=hoods),open(out,'w'),ensure_ascii=False)
     print('missing km2',round(missing.area/1e6,1),'tiles',len(tiles),'of them new',len(tiles-had),'squares',len({(i//2,j//2) for i,j in tiles}),'map tiles',len(mt))
 def code(ring,ox,oz):
@@ -142,7 +139,7 @@ def join(a,b,i,j,old):
             if p not in (t.get('plates') or []): add('plates',[p])
     return t
 def squares(d):
-    return {os.path.basename(f):json.load(open(f)) for f in glob.glob(d+'/*_*.json') if SQUARE.match(os.path.basename(f))}
+    return {os.path.basename(f):json.load(open(f)) for f in square_files(d)}
 def merge(base,new,out):
     old,had=built(base); ground=unary_union([Polygon(p.exterior) for p in polygons(old)]).buffer(3); shapely.prepare(ground)
     A,B=squares(base),squares(new); n=m=0
@@ -168,17 +165,13 @@ def merge(base,new,out):
                 else: y.pop(k,None)
         open(q,'w').write(json.dumps(y,separators=(',',':'))+end)
     print('tiles added',n,'grown',m)
-def grid(world=WORLD):
-    """The height grid of the game, as src/shared/land.js reads it."""
-    L=json.load(open(world+'/heights.json')); nx,nz=L['nx'],L['nz']; D=np.array(L['d'][:nx*nz]).reshape(nz,nx)
-    D[:,0]=np.cumsum(D[:,0]); return np.cumsum(D,1)/10,L['x0'],L['z0']
 def heights(mtm,relief,planned,out,base=WORLD,*coast):
     p=json.load(open(planned))
     with tempfile.TemporaryDirectory() as tmp:
         json.dump(dict(p,tiles=p['all']),open(tmp+'/plan.json','w'))
         subprocess.run([sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),'heights.py'),mtm,relief,tmp+'/plan.json',tmp+'/h.npz',*coast],check=True)
         z=np.load(tmp+'/h.npz'); h,x0,z0=z['h'].copy(),int(z['x0']),int(z['z0'])
-    old,ox,oz=grid(base); ground,_=built(base); step=16
+    old,file=relief.ground(base); ox,oz=file['x0'],file['z0']; ground,_=built(base); step=16
     X,Z=np.meshgrid((np.arange(old.shape[1])+ox)*step,(np.arange(old.shape[0])+oz)*step)
     far=shapely.distance(shapely.points(X.ravel(),Z.ravel()),ground).reshape(X.shape); w=np.clip(1-(far-SHELF)/BLEND,0,1)   # beaches and quays lie just past the built ground: they keep their heights too
     a,b=ox-x0,oz-z0; assert a>=0 and b>=0 and a+old.shape[1]<=h.shape[1] and b+old.shape[0]<=h.shape[0],'the new grid must cover the old one'
@@ -195,12 +188,12 @@ def heights(mtm,relief,planned,out,base=WORLD,*coast):
 def shore(coast,base=WORLD):
     """The far country in city.json lifted out of the water where Overture's land says it is land: by height alone the low coast was taken for sea."""
     from scipy.ndimage import distance_transform_edt
-    c=json.load(open(base+'/city.json')); b=c['beyond']; n,m,s=b['n'],b['m'],b['s']; D=np.array(b['d'],float).reshape(m,n); D[:,0]=np.cumsum(D[:,0]); h=np.cumsum(D,1)
+    c=json.load(open(base+'/city.json')); b=c['beyond']; n,m,s=b['n'],b['m'],b['s']; h=relief.grid(b['d'],n,m)
     X,Z=np.meshgrid(b['x0']+np.arange(n)*s,b['z0']+np.arange(m)*s); dry=np.zeros(X.shape,bool)
-    for r in json.load(open(coast))['rows']:
+    for r in overture.rows(coast):
         if r.get('subtype')=='land' and r['geometry']['type']!='Point': dry|=shapely.contains_xy(G.geom(r).buffer(-30),X,Z)
-    least=np.clip(distance_transform_edt(dry)*s/50,1,5).round(); low=dry&(h<least); h[low]=least[low]; h=h.astype(int)
-    q=np.diff(h,axis=1,prepend=0); q[1:,0]=np.diff(h[:,0]); b['d']=q.ravel().tolist(); json.dump(c,open(base+'/city.json','w'),ensure_ascii=False,separators=(',',':')); print('far country lifted out of the sea',int(low.sum()),'of',low.size)
+    least=np.clip(distance_transform_edt(dry)*s/50,1,5).round(); low=dry&(h<least); h[low]=least[low]
+    b['d']=relief.steps(h); json.dump(c,open(base+'/city.json','w'),ensure_ascii=False,separators=(',',':')); print('far country lifted out of the sea',int(low.sum()),'of',low.size)
 if __name__=='__main__':
     if sys.argv[1]=='plan': plan(sys.argv[2],sys.argv[3],sys.argv[4:])
     elif sys.argv[1]=='heights': heights(*sys.argv[2:8])

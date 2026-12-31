@@ -9,13 +9,15 @@ Writes three lists into the squares of public/world and may be run again. src/st
 What would stand in a lane that cars drive in, or inside a house, is left out.
 Another city (CITY=<city>) has no such inventories: WORK then holds infrastructure.json and land_use.json from tools/fetch/fetch_overture.py, and bollards
 and dog areas are those that OpenStreetMap has. Separators are not mapped there."""
-from tiles import run
+from finished import Squares
+from overture import rows as layer,tags
+from tiles import ground_edges,lane_lines,origin,run,tile_of
 from repo import own as override,world
-import collections as C,glob,json,math,os,re,sys,urllib.request
+import collections as C,json,math,os,sys
 import numpy as np,shapely
 from scipy.spatial import cKDTree
 from shapely import STRtree
-from shapely.geometry import LineString,Point,Polygon
+from shapely.geometry import LineString,Polygon
 import frame as G
 WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(world(),'')
 # the city's model codes, by the shape that stands for them
@@ -25,32 +27,28 @@ SEPARATOR=[('baguette',r'BCN2|BCN4|BCN6|BCN3|BCN5|SC'),('skate',r'Bcn7|Zipper'),
 MAPPED=[('rock',4),('ball',4),('rising',1),('removable',1),('foldable',1),('travertine',5),('stone',5),('marble',5),('granite',5),('concrete',5),('silver',1)]
 def mapped():
     """Bollards of the map, those drawn as a row set out every metre and a half, and the dog areas."""
-    read=lambda n:json.load(open(os.path.join(WORK,n+'.json')))['rows']; P=[]
-    for r in read('infrastructure'):
+    P=[]
+    for r in layer(WORK,'infrastructure'):
         if r.get('class')!='bollard': continue
-        g=G.geom(r); t=dict(r.get('source_tags') or []); said={t.get(k,'').lower() for k in('bollard','material','colour')}; k=next((n for w,n in MAPPED if w in said),0)
+        g=G.geom(r); t=tags(r); said={t.get(k,'').lower() for k in('bollard','material','colour')}; k=next((n for w,n in MAPPED if w in said),0)
         if g.geom_type=='Point': P.append((g.x,g.y,k))
         elif g.geom_type=='LineString': n=max(1,round(g.length/1.5)); P+=[(*g.interpolate(i/n,normalized=True).coords[0],k) for i in range(n+1)]
     P.sort(); near=cKDTree([p[:2] for p in P]).query_pairs(.6); drop={b for a,b in near}
-    return [p for i,p in enumerate(P) if i not in drop],[G.geom(r) for r in read('land_use') if r.get('class')=='dog_park']
+    return [p for i,p in enumerate(P) if i not in drop],[G.geom(r) for r in layer(WORK,'land_use') if r.get('class')=='dog_park']
 stat=C.Counter()
-FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}
+squares=Squares(WORLD); W=squares.tiles
 lanes=[]; house=[]; walls=set()
 for k,t in W.items():
-    o=np.array([int(v)*400 for v in k.split('_')])
-    for e in t.get('edges',[]):
-        if len(e)>8 and e[8]: continue                                     # the Rondas and tunnels run on another level
-        p=run(e[5],o)
-        if len(p)<2 or LineString(p).length<.5: continue
-        own=[v/10 for v in e[6]]; two=not e[2]
-        for v in own+([-v for v in own] if two else []): lanes.append(LineString(p).offset_curve(v) if v else LineString(p))
+    o=origin(k)
+    for e in ground_edges(t):
+        if len(e[5])>3 and LineString(run(e[5],o)).length>.5: lanes+=lane_lines(e,o)
     house+=[Polygon(run(u[6][0],o)).buffer(0) for u in t.get('units',[]) if len(u[6][0])>=6]
 lanes=[l for l in lanes if not l.is_empty]; LT=STRtree(lanes); HT=STRtree(house)
 def clear(xy,room):
     """Which of these points stand neither in a lane, `room` metres to its middle, nor in a house."""
     p=shapely.points(xy); bad=np.zeros(len(p),bool); lane=LT.query(p,predicate='dwithin',distance=room)[0]; bad[lane]=True; stat['in a lane']+=len(set(lane))
     inside=HT.query(p,predicate='within')[0]; stat['in a house']+=len(set(inside)-set(lane)); bad[inside]=True; return ~bad
-out=C.defaultdict(list); TILE=lambda x,z:f'{math.floor(x/400)}_{math.floor(z/400)}'
+out=C.defaultdict(list)
 def lay(name,rows):
     """Rows of (tile, kind, whole numbers); the first two numbers are places and counted from the row before."""
     by=C.defaultdict(list)
@@ -59,7 +57,7 @@ def lay(name,rows):
         l.sort(key=lambda v:(v[0]//400,v[1]//400,v[0],v[1])); r=[n]; a=b=0
         for x,z,*more in l: r+=[x-a,z-b,*more]; a,b=x,z
         out[k,name].append(r)
-def place(x,z): k=TILE(x,z); i,j=map(int,k.split('_')); return k,round((x-i*400)*10),round((z-j*400)*10)
+def place(x,z): k=tile_of(x,z); i,j=map(int,k.split('_')); return k,round((x-i*400)*10),round((z-j*400)*10)
 city=override(G.CITY,'street_posts')
 if city: (xy,like),(sxy,shapes),DOGS=city.records(WORK,stat)
 else: B,DOGS=mapped(); xy=np.array([p[:2] for p in B]); like=[p[2] for p in B]; sxy,shapes=np.zeros((0,2)),[]
@@ -83,7 +81,7 @@ lay('seps',rows)
 big=lambda g:max(getattr(g,'geoms',[g]),key=lambda p:p.area)
 for p in DOGS:
     p=big(p).buffer(0)
-    p=big(p).simplify(.4); c=p.representative_point(); k=TILE(c.x,c.y)
+    p=big(p).simplify(.4); c=p.representative_point(); k=tile_of(c.x,c.y)
     if k not in W or p.area<25: stat['dog areas outside']+=1; continue
     i,j=map(int,k.split('_')); v=np.round((shapely.get_coordinates(p.exterior)[:-1]-(i*400,j*400))*10).astype(int); v=np.vstack([v[:1],np.diff(v,axis=0)])
     out[k,'dogs'].append(v.ravel().tolist()); stat['dog areas']+=1
@@ -94,4 +92,4 @@ if WRITE:
         for n in('posts','seps','dogs'):
             t.pop(n,None)
             if (k,n) in out: t[n]=out[k,n]
-    for f,d in FILES.items(): json.dump(d,open(f,'w'),ensure_ascii=False,separators=(',',':'))
+    squares.save()

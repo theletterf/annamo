@@ -18,23 +18,21 @@ shows as a building of its own becomes a shed: 5. Both get a height of their own
 Named places, landmarks and houses with a drawing of their own stay. Lamps on a wall that goes get a post, and lawns close over the gap.
 Run it after fill_gaps.py and restand.py. Running it twice changes nothing.
 """
-from tiles import origin
+from finished import Squares,rewrite
+from volumes import joined,take_out
+from overture import rows as fetched
+from tiles import area,origin
 import base64,collections,glob,json,math,re,sys
 from pathlib import Path
 import numpy as np,shapely
-from shapely.geometry import Polygon
 from shapely.ops import unary_union
 from shapely.strtree import STRtree
 import frame
 
 W=Path('public/world'); T=400; TINY,SMALL,LOW,SHED=20,45,200,60
 HOUSES={'building','house','residential','apartments','detached','semidetached_house','terrace','public','school','chapel','church'}
-files={f:json.loads(Path(f).read_text()) for f in sorted(glob.glob(str(W/'[-0-9]*_*.json')))}
-at={k:t for d in files.values() for k,t in d.items()}
-pts=lambda r:np.cumsum(np.array(r,float).reshape(-1,2),0)/10
-def poly(R,o):
-    R=[pts(r)+o for r in R if len(r)>5]; return shapely.make_valid(Polygon(R[0],R[1:])) if R else Polygon()
-U=[(k,n,u) for k,t in at.items() for n,u in enumerate(t.get('units',[]))]; P=[poly(u[6],origin(k)) for k,_,u in U]
+squares=Squares(W); at=squares.tiles
+U=[(k,n,u) for k,t in at.items() for n,u in enumerate(t.get('units',[]))]; P=[area(u[6],origin(k)) for k,_,u in U]
 places=json.loads((W/'places.json').read_text()); uses=json.loads((W/'uses.json').read_text()); ages=json.loads((W/'ages.json').read_text()); lights=json.loads((W/'lights.json').read_text())
 # houses that are drawn by hand or go by a name
 CITY=Path('cities')/frame.CITY   # houses that its drawings and halls name stay
@@ -43,15 +41,8 @@ KEEP|={h[0] for v in places.values() for h in v[0]+v[2]}
 KEEP.discard(47446)   # Vall d'Hebron: its drawing only dresses walls, so loose boxes on its grounds may go
 NAMED={n for v in places.values() for *_,n,_ in v[1] if isinstance(n,int)}   # a campus keeps its houses, not the loose boxes round them
 
-rows=json.loads(Path(sys.argv[1]).read_text())['rows']; G=[shapely.make_valid(frame.geom(r)) for r in rows]; other=STRtree(G)
-root=list(range(len(U)))
-def find(i):
-    while root[i]!=i: root[i]=root[root[i]]; i=root[i]
-    return i
-for a,b in zip(*(v.tolist() for v in STRtree(P).query(P,predicate='dwithin',distance=.3))):
-    if a<b: root[find(a)]=find(b)
-groups=collections.defaultdict(list)
-for i in range(len(U)): groups[find(i)].append(i)
+rows=fetched(sys.argv[1]); G=[shapely.make_valid(frame.geom(r)) for r in rows]; other=STRtree(G)
+groups=joined(len(U),((a,b) for a,b in zip(*(v.tolist() for v in STRtree(P).query(P,predicate='dwithin',distance=.3))) if a<b))
 
 # tanks
 ind=json.loads((W/'industry.json').read_text()); bits={k:base64.b64decode(v) for k,v in ind['tiles'].items()}
@@ -70,7 +61,7 @@ for i,(k,n,u) in enumerate(U):
     if u[3]==4 or kind=='storage_tank' or round_ and industrial(q.centroid) and kind not in HOUSES-{'building'}: tank.add(i)
 
 gone=set(); roofs=set(); sheds=set(); why=collections.Counter()
-for g in groups.values():
+for g in groups:
     if sum(P[i].area for i in g)>1500 or any(U[i][2][2] in KEEP or i in tank for i in g): continue
     if sum(P[i].area for i in g)>=TINY and any(U[i][2][2] in NAMED for i in g): continue
     p=unary_union([P[i] for i in g]); A=p.area; low=max(U[i][2][1] for i in g)<=1
@@ -100,7 +91,7 @@ def close(green,m,q,o):
     """The hole cut for this volume alone is filled. Where the hole is shared, the lawn gets a patch a little larger than the volume."""
     rings=green[m][1]
     for n in range(1,len(rings)):
-        h=poly([rings[n]],o)
+        h=area([rings[n]],o)
         if h.contains(q.representative_point()) and h.area<1.6*q.area+5: del rings[n]; return
     e=shapely.simplify(q.buffer(.45,join_style=2),.1); e=max(getattr(e,'geoms',[e]),key=lambda g:g.area)
     r=np.round((np.array(e.exterior.coords[:-1])-o)*10).astype(int); green.append([green[m][0],[[int(v) for v in np.diff(r,axis=0,prepend=0).ravel()]]])
@@ -114,27 +105,17 @@ for k,t in at.items():
     o=origin(k); posts(t.get('lamps',[]),o,.1); posts(lights.get(k,[]),o,1)
     out=drop.get(k)
     if not out: continue
-    units=t['units']; order=list(dict.fromkeys(u[2] for u in units)); left=[n for n in range(len(units)) if n not in out]; new={n:m for m,n in enumerate(left)}
+    units=t['units']
     # lawns close over the gap where the grass went all round
-    lawns=[poly(q,o) for _,q in t.get('green',[])]
+    lawns=[area(q,o) for _,q in t.get('green',[])]
     for n in sorted(out):
-        q=poly(units[n][6],o); ring=q.buffer(.5).difference(q.buffer(.2))
+        q=area(units[n][6],o); ring=q.buffer(.5).difference(q.buffer(.2))
         for m,l in enumerate(lawns):
             if ring.area and l.intersection(ring).area>.7*ring.area: close(t['green'],m,q,o); stat['lawns closed']+=1; break
-    t['units']=[units[n] for n in left]; have={u[2] for u in t['units']}
-    if 'setbacks' in t: t['setbacks']={str(new[int(n)]):v for n,v in t['setbacks'].items() if int(n) in new}
-    if k in measured:
-        measured[k]={str(new[int(n)]):v for n,v in measured[k].items() if int(n) in new}
-    if len(ages.get(k,''))==len(order): ages[k]=''.join(c for c,b in zip(ages[k],order) if b in have)
-    if k in uses:
-        uses[k]=[r for r in uses[k] if r[0] in have]
-        if not uses[k]: del uses[k]
-    if k in places and len(places[k])>3: places[k][3]=[[new[n],v] for n,v in places[k][3] if n in new]
-    stat['houses gone']+=len(order)-len(have)
+    new,n=take_out(k,t,out,places,uses,ages); stat['houses gone']+=n
+    if k in measured: measured[k]={str(new[int(n)]):v for n,v in measured[k].items() if int(n) in new}
 print(dict(stat))
 if '--write' in sys.argv:
-    def put(p,d):
-        p=Path(p); p.write_text(json.dumps(d,separators=(',',':'),ensure_ascii=False)+('\n' if p.read_text().endswith('\n') else ''))
-    for f,d in files.items(): put(f,d)
+    squares.save()
     roofed.write_text(json.dumps(measured,sort_keys=True,separators=(',',':'))+'\n')
-    for n,d in (('places',places),('uses',uses),('ages',ages),('lights',lights)): put(W/f'{n}.json',d)
+    for n,d in (('places',places),('uses',uses),('ages',ages),('lights',lights)): rewrite(W/f'{n}.json',d)

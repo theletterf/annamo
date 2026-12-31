@@ -12,11 +12,14 @@ Run it again after every rebuild of the squares.
 traffic.json holds, by street name, rows of [x, z, vehicles a day], as few as the game needs to find the right one for every stretch. The estimate
 also says under * what a street without a row has, by its lanes.
 """
-import collections as C,glob,json,math,os,re,sys,unicodedata
+import collections as C,json,math,os,re,sys,unicodedata
 import numpy as np
 from shapely import STRtree
 from shapely.geometry import LineString,Point
+from finished import each
+from overture import name as label,rows as fetched
 from repo import ROOT,own,world
+from tiles import origin,run
 import frame as G
 T=G.TILE; REACH=1500   # as in src/traffic/flow.js
 LANE=dict(motorway=12000,trunk=12000,primary=11000,secondary=8000,tertiary=4000,unclassified=1500,residential=1000,living_street=300,pedestrian=200,service=300,unknown=600)
@@ -28,10 +31,10 @@ def estimate(data,WORLD):
         with open(path) as f: known=json.load(f)
     GATES=known.get('gates',[]); SAMPLED=known.get('sampled',{}); usual=float(np.median(list(SAMPLED.values()))) if SAMPLED else 1
     segs=[]
-    for r in json.load(open(data+'/segment.json'))['rows']:
+    for r in fetched(data,'segment'):
         if r.get('subtype')!='road' or r.get('class') not in LANE: continue
         if any('is_tunnel' in f['values'] and not f.get('between') for f in r.get('road_flags') or []): continue
-        segs.append((G.geom(r),r['class'],(r.get('names') or {}).get('primary') or ''))
+        segs.append((G.geom(r),r['class'],label(r)))
     tree=STRtree([s[0] for s in segs])
     def way(l,d):
         a,b=l.interpolate(max(0,d-4)),l.interpolate(min(l.length,d+4)); return math.atan2(b.y-a.y,b.x-a.x)
@@ -49,19 +52,16 @@ def estimate(data,WORLD):
         return votes.most_common(1)[0][0] if votes else None
 
     edges=[]; kinds=C.Counter()
-    for f in sorted(glob.glob(os.path.join(WORLD,'[-0-9]*_*.json'))):
-        for key,t in json.load(open(f)).items():
-            if not isinstance(t,dict): continue
-            ox,oz=(int(v)*T for v in key.split('_'))
-            for a,b,one,w,name,run,lanes,*_ in t.get('edges',[]):
-                p=np.cumsum(np.array(run).reshape(-1,2),0)/10+(ox,oz)
-                if len(p)<2 or not lanes: continue
-                l=LineString(p); kind=road(l,name); n=len(lanes) if one else max(1,len(lanes)//2); kinds[kind]+=l.length
-                c=(p.min(0)+p.max(0))/2; per=LANE.get(kind,LANE['residential'])
-                if kind in MAIN and name in SAMPLED: per*=min(1.5,max(.7,math.sqrt(SAMPLED[name]/usual)))
-                for street,at,counted in GATES:
-                    if name==street and kind in(*MAIN,'tertiary') and (at is None or math.dist(c,G.ll(*at))<500): per=counted
-                edges.append((name,c[0],c[1],per,n,l.length,(name or key,kind,one)))
+    for key,t in each(WORLD):
+        for a,b,one,w,name,steps,lanes,*_ in t.get('edges',[]):
+            p=run(steps,origin(key))
+            if len(p)<2 or not lanes: continue
+            l=LineString(p); kind=road(l,name); n=len(lanes) if one else max(1,len(lanes)//2); kinds[kind]+=l.length
+            c=(p.min(0)+p.max(0))/2; per=LANE.get(kind,LANE['residential'])
+            if kind in MAIN and name in SAMPLED: per*=min(1.5,max(.7,math.sqrt(SAMPLED[name]/usual)))
+            for street,at,counted in GATES:
+                if name==street and kind in(*MAIN,'tertiary') and (at is None or math.dist(c,G.ll(*at))<500): per=counted
+            edges.append((name,c[0],c[1],per,n,l.length,(name or key,kind,one)))
     print('km by class',{k:round(v/1000) for k,v in kinds.most_common()})
 
     # a street widens at its lights but carries the same cars: its lanes are the mean along it
@@ -91,16 +91,13 @@ def counted(points,skip,small,WORLD):
         return own or set(all_)-small
 
     lines,names=[],[]
-    for f in sorted(glob.glob(os.path.join(WORLD,'[-0-9]*_*.json'))):
-        d=json.load(open(f))
-        for key,t in (d.items() if isinstance(d,dict) else []):
-            if not isinstance(t,dict) or 'edges' not in t: continue
-            ox,oz=(int(v)*T for v in key.split('_'))
-            for e in t.get('edges',[]):
-                if not e[4]: continue
-                x=z=0; p=[]
-                for i in range(0,len(e[5]),2): x+=e[5][i]; z+=e[5][i+1]; p.append((x/10+ox,z/10+oz))
-                if len(p)>1: lines.append(LineString(p)); names.append(e[4])
+    for key,t in each(WORLD):
+        ox,oz=origin(key)
+        for e in t.get('edges',[]):
+            if not e[4]: continue
+            x=z=0; p=[]
+            for i in range(0,len(e[5]),2): x+=e[5][i]; z+=e[5][i+1]; p.append((x/10+ox,z/10+oz))
+            if len(p)>1: lines.append(LineString(p)); names.append(e[4])
     tree=STRtree(lines)
 
     out=C.defaultdict(list); seen=C.Counter()

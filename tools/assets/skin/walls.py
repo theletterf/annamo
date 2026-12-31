@@ -2,17 +2,14 @@
 import sys,json,math,glob,collections as C,numpy as np; sys.dont_write_bytecode=True
 import os; from repo import ROOT as R
 import frame as G
+from tiles import walls
 def fronts(sq):
     out=[]
     for f in sq:
         for key,t in json.load(open(f'{R}/public/world/{f}.json')).items():
             ox,oz=[int(v)*400 for v in key.split('_')]
             for ui,(h,n,b,pub,base,hd,rings,ch) in enumerate(t.get('units',[])):
-                if not ch: continue
-                x,z=ch[0],ch[1]; k=2
-                while k<len(ch):
-                    if ch[k]==9999: x,z=ch[k+1],ch[k+2]; k+=3; continue
-                    X,Z=x+ch[k],z+ch[k+1]; out.append((x/10+ox,z/10+oz,X/10+ox,Z/10+oz,ch[k+2],ch[k+3],h/10,n,b,base/10,key,ui)); x,z=X,Z; k+=4
+                for x,z,dx,dz,lo,kd in walls(ch): out.append((x/10+ox,z/10+oz,(x+dx)/10+ox,(z+dz)/10+oz,lo,kd,h/10,n,b,base/10,key,ui))
     return out
 if __name__=='__main__':
     P=json.load(open('panos.json')); L=np.array([p['computed_geometry']['coordinates'] for p in P]); xy=G.many(L[:,0],L[:,1])

@@ -3,7 +3,6 @@ Run python tools/world/audit_heights.py A.ES.SDGC.BU.08900.zip > candidates.json
 Only inspect single-volume buildings with street-facing wall chains. Do not edit the source tiles.
 """
 import json
-import re
 import sys
 import zipfile
 from collections import Counter
@@ -12,14 +11,14 @@ from pathlib import Path
 import numpy as np
 from shapely import Polygon, STRtree
 import frame
+from finished import square_files
+from tiles import walls as chain
 
 
 def inventory(world):
     photos = json.loads((world/'skins.json').read_text())['tiles']
-    for path in sorted(world.glob('*_*.json')):
-        if not re.fullmatch(r'-?\d+_-?\d+', path.stem):
-            continue
-        for key, tile in json.loads(path.read_text()).items():
+    for path in square_files(world):
+        for key, tile in json.loads(Path(path).read_text()).items():
             offset = 400 * np.array(list(map(int, key.split('_'))))
             units = tile.get('units', [])
             count = Counter(u[2] for u in units)
@@ -33,16 +32,7 @@ def inventory(world):
                 poly = Polygon(ring(rings[0]),list(map(ring,rings[1:])))
                 if not poly.is_valid or not 9 < poly.area < 1600:
                     continue
-                i=2
-                while i<len(walls):
-                    if walls[i]==9999:
-                        i+=3
-                    elif walls[i+2] or walls[i+3]:
-                        break
-                    else:
-                        i+=4
-                else:
-                    yield poly,(key,b,n)
+                if not any(foot or kind for *_,foot,kind in chain(walls)): yield poly,(key,b,n)
 
 
 def parts(archive):

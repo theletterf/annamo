@@ -2,23 +2,16 @@
 its streets; this reads the counts. DATA is a folder: counts.json in it is fetched if missing, the measuring points (aforaments-descriptiu) and their daily means
 (aforaments-detall) of 2025, both Open Data BCN, CC BY 4.0. build_traffic.py gives each point to a street; traffic.json then holds, by
 the street name the squares use, rows of [x, z, vehicles on a working day]."""
-import collections as C,json,os,urllib.request
-API='https://opendata-ajuntament.barcelona.cat/data/api/3/action/datastore_search?limit=30000&resource_id='
+import collections as C,json,os
+import ckan
 POINTS,VALUES='36d41387-a4e5-48fa-801d-698257e3a106','45fc3faa-cdc6-4ac3-83e9-d019c8a629b9'
-
-def fetched(resource):
-    out=[]
-    while True:
-        page=json.load(urllib.request.urlopen(f'{API}{resource}&offset={len(out)}&sort=_id',timeout=120))['result']['records']
-        out+=page
-        if len(page)<30000: return out
 
 def read(work):
     """(rows of (description, longitude, latitude, vehicles on a working day), words to skip, words to skip even then)"""
     if not work: raise SystemExit(__doc__)
     path=os.path.join(work,'counts.json')
     if not os.path.exists(path):
-        os.makedirs(work,exist_ok=True); json.dump(dict(points=fetched(POINTS),values=fetched(VALUES)),open(path,'w'))
+        os.makedirs(work,exist_ok=True); json.dump(dict(points=ckan.records(POINTS),values=ckan.records(VALUES)),open(path,'w'))
     data=json.load(open(path))
     months=C.defaultdict(list)
     for r in data['values']:

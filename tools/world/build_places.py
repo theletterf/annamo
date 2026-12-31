@@ -13,6 +13,7 @@ import collections as C,json,math,os,re,sys
 import shapely
 from shapely.geometry import LineString,Point
 import build_trades as trades,build_uses as uses
+import overture
 from repo import ROOT,own,world
 import frame as G
 from fronts import survey,fronts
@@ -28,7 +29,7 @@ def from_overture(OV,units,walls,where,streets,use,busy,post):
     """(what places.json holds, {house: kind}). `streets` is what fronts() gives, `use` the houses of build_uses.from_buildings,
     `busy` and `post` the shops at each house and the post offices, of build_trades.from_places."""
     front,FT,box=streets; points,no,named=words()
-    rows=lambda n:json.load(open(f'{OV}/{n}.json'))['rows']; name=lambda r:' '.join(((r.get('names') or {}).get('primary') or '').split())
+    name=lambda r:' '.join(overture.name(r).split())
     size=C.Counter()
     for b,_,g in units: size[b]+=g.area
     tree=shapely.STRtree([g for *_,g in units])
@@ -36,7 +37,7 @@ def from_overture(OV,units,walls,where,streets,use,busy,post):
     KIND={'school':0,'kindergarten':0,'hospital':1,'clinic':2,'market':3,'university':4,'college':4,'church':5,'cathedral':5,'chapel':5,'basilica':5,'library':6,'theatre':7,'museum':8,'police':9,'fire_station':10,'government':11,'civic':11,'public':11,'courthouse':11,'train_station':12,'barracks':11,'palace':11,'castle':8,'post_office':18}
     kind={}; signs={}
     def sign(n,b,w,at,k,own,key=None): L=math.dist(w[:2],w[2:]); signs[key or n.lower()]=[round(at[0],1),round(at[1],1),round(math.atan2((w[3]-w[1])/L,-(w[2]-w[0])/L),3),round(L,1),k,n,b,own]
-    for r in rows('building'):
+    for r in overture.rows(OV,'building'):
         c=r.get('class') or ''; 
         if c not in KIND: continue
         s=G.geom(r).buffer(0); hit=C.Counter()
@@ -49,7 +50,7 @@ def from_overture(OV,units,walls,where,streets,use,busy,post):
             w=max(walls[main],key=lambda w:math.dist(w[:2],w[2:])-.25*LineString([w[:2],w[2:]]).distance(s.centroid)); L=math.dist(w[:2],w[2:])
             if L>6: signs[n.lower()]=[round((w[0]+w[2])/2,1),round((w[1]+w[3])/2,1),round(math.atan2((w[3]-w[1])/L,-(w[2]-w[0])/L),3),round(L,1),KIND[c],n,main,int(main in kind)]
     # a house with a telling name is what the name says, unless its class says so already or something more special
-    for r in rows('building'):
+    for r in overture.rows(OV,'building'):
         n=name(r); k=next((k for k,e in named if re.search(e,n,re.I)),None)
         if k is None or no.search(n): continue
         s=G.geom(r).buffer(0)
@@ -64,7 +65,7 @@ def from_overture(OV,units,walls,where,streets,use,busy,post):
         if n.lower() in signs: signs[n.lower()][4]=k; continue
         w=max(walls[main],key=lambda w:math.dist(w[:2],w[2:])); sign(n,main,w,((w[0]+w[2])/2,(w[1]+w[3])/2),k,int(main in kind))
     # schools and hospitals often have their grounds on the map, and the houses in them no kind
-    for r in rows('land_use'):
+    for r in overture.rows(OV,'land_use'):
         k=GROUNDS.get(r.get('class')); s=G.geom(r).buffer(0) if k is not None and 'olygon' in r['geometry']['type'] else None
         if s is None or not box(s.centroid): continue
         hit=C.Counter()
@@ -75,7 +76,7 @@ def from_overture(OV,units,walls,where,streets,use,busy,post):
         if n and len(n)<=52 and main is not None and n.lower() not in signs: w=max(walls[main],key=lambda w:math.dist(w[:2],w[2:])); sign(n,main,w,((w[0]+w[2])/2,(w[1]+w[3])/2),k,1)
     # the rest is known by a point. The house goes with it if it is big enough and not full of shops; otherwise the place is a guest there.
     told=[(s[0],s[1],s[4]) for s in signs.values()]
-    for r in sorted(rows('place'),key=lambda r:-(r.get('confidence') or 0)):
+    for r in sorted(overture.rows(OV,'place'),key=lambda r:-(r.get('confidence') or 0)):
         n=name(r); c=(r.get('taxonomy') or {}).get('primary') or r.get('basic_category') or ''; p=G.geom(r)
         k=next((k for k,q,e,least in points if re.search(q,c) and re.search(e,n,re.I) and (r.get('confidence') or 0)>=least),None)
         if k is None or no.search(n) or (k in(7,8) and ' ' not in n) or len(n)>52 or not box(p) or r.get('operating_status') in('permanently_closed','temporarily_closed') or n.lower() in signs: continue

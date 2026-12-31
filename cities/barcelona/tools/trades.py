@@ -2,28 +2,13 @@
 it overrides tools/world/build_trades.py, which runs it. Its DATA is optional, a cached JSON list of API rows.
 """
 import json
-import urllib.request
 from pathlib import Path
 
+import ckan
 import frame
 
 RESOURCE = '38babeec-5c47-43d3-84e7-b13a4b89004f'
-API = 'https://opendata-ajuntament.barcelona.cat/data/api/3/action/datastore_search'
 FIELDS = 'Longitud,Latitud,Nom_Activitat,Nom_Local,SN_Carrer,Nom_Via'
-
-def fetch():
-    offset = 0
-    while True:
-        url = f'{API}?resource_id={RESOURCE}&limit=5000&offset={offset}&sort=_id&fields={FIELDS}'
-        with urllib.request.urlopen(url,timeout=60) as response:
-            result = json.load(response)['result']
-        batch = result['records']
-        if not batch:
-            raise ValueError('incomplete census')
-        yield from batch
-        offset += len(batch)
-        if offset >= result['total']:
-            break
 
 # Row numbers are those of KINDS in src/buildings/trades.js. The first entry that starts
 # the activity's name decides.
@@ -80,4 +65,4 @@ def shops(rows):
         yield record
 
 def records(data=None):
-    return sorted(shops(json.loads(Path(data).read_text()) if data else fetch()))
+    return sorted(shops(json.loads(Path(data).read_text()) if data else ckan.records(RESOURCE,FIELDS)))

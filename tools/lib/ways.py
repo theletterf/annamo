@@ -3,6 +3,7 @@ import collections,heapq,json,math
 from pathlib import Path
 import numpy as np
 import frame
+from overture import rows
 
 SIDE=dict(primary=2.2,secondary=2.2,tertiary=2,residential=1.1,unclassified=1.1)   # keep right where traffic comes the other way
 COST=dict(primary=1,secondary=1,tertiary=1,residential=1,unclassified=1,living_street=1.1,pedestrian=1.25,service=2.5)   # no expressways, steps or footpaths
@@ -52,7 +53,7 @@ class Streets:
     def __init__(self,overture,world,shut=(),closed=False,cost=COST):
         SHUT=[frame.ll(*p) for p in shut]; OPEN={tuple(t) for t in json.loads(Path(world,'city.json').read_text())['tiles']}
         self.closed=closed; out=self.out=collections.defaultdict(list); lines=self.lines=[]
-        for r in json.loads(Path(overture,'segment.json').read_text())['rows']:
+        for r in rows(overture,'segment'):
             k=r.get('class'); one=way_of(r)
             if r.get('subtype')!='road' or k not in cost or one is None or r.get('subclass') in('parking_aisle','driveway','sidewalk'): continue
             if any({'is_tunnel','is_under_construction','is_indoor'}&set(f['values']) and not f.get('between') for f in r.get('road_flags') or []): continue

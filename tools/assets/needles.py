@@ -3,7 +3,8 @@ Draws needles.webp, 1024 x 1024, laid out as foliage.webp so that src/nature/cro
 (long needles in round tufts) and one of a darker, finer conifer; below, a mass of each for trees far off; at the foot, bark."""
 import sys, math, random
 from PIL import Image, ImageDraw
-O = sys.argv[1]; random.seed(31); T = 512; STRIP = 32; M = 2
+from twigs import T, STRIP, bark, mass, save
+O = sys.argv[1]; random.seed(31); M = 2
 CLEAR = (60, 80, 40, 0)
 
 def tuft(d, x, y, a, long, count, spread, width, t):
@@ -32,25 +33,8 @@ def twig(long, count, spread, width, shoots):
         tuft(d, x, y, a + 180, long * .55, count // 4, 70, width, .2)
     return card.resize((T, T), 1)
 
-def mass(t, h):
-    card = Image.new('RGBA', (T, T), CLEAR)
-    for i in range(16):
-        s = random.randint(220, 290); q = t.resize((s, s), 3); a = i * 137.5; r = 120 * math.sqrt((16 - i) / 16); q = q.rotate(-a, 3, expand=True)
-        x, y = T / 2 + math.sin(math.radians(a)) * r, T / 2 - math.cos(math.radians(a)) * r
-        card.alpha_composite(q, (int(min(max(x - q.width / 2, 0), T - q.width)), int(min(max(y - q.height / 2, 0), T - q.height))))
-    return card.resize((T, h), 3)
-
-def bark(base, dark):
-    im = Image.new('RGBA', (T, STRIP), base + (255,)); d = ImageDraw.Draw(im)
-    for _ in range(420):
-        x, y = random.randrange(T), random.randrange(STRIP)
-        d.line((x, y, x + random.randint(3, 16), y + random.randint(-1, 1)), fill=dark + (255,), width=random.randint(1, 3))
-    return im
-
 sheet = Image.new('RGBA', (2 * T, 2 * T), CLEAR)
 for i, (t, b) in enumerate(((twig(108, 85, 80, 2.1, 8), bark((140, 98, 70), (78, 52, 40))),
                             (twig(58, 70, 100, 2.3, 12), bark((104, 88, 74), (60, 50, 44))))):
-    sheet.paste(t, (i * T, 0)); sheet.paste(mass(t, T - STRIP), (i * T, T)); sheet.paste(b, (i * T, 2 * T - STRIP))
-# no dark rims: colour runs on under the clear parts
-a = sheet.getchannel('A'); flat = Image.new('RGB', sheet.size, CLEAR[:3]); flat.paste(sheet.convert('RGB'), mask=a); flat.putalpha(a)
-flat.save(f'{O}/needles.webp', quality=86, method=6, exact=True)
+    sheet.paste(t, (i * T, 0)); sheet.paste(mass(t, CLEAR), (i * T, T)); sheet.paste(b, (i * T, 2 * T - STRIP))
+save(sheet, CLEAR, f'{O}/needles.webp', 86)

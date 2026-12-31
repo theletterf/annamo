@@ -5,15 +5,17 @@ overture_dir holds building.json, infrastructure.json, segment.json and water.js
 cities/barcelona/tools/port_photo.py first: their files are read.
 Car and trailer parks are TRACED BY HAND from the city's photograph; which place in them is taken, and by what color, is read off the
 photograph. Cruise ships, ferries and the ships at anchor stand where ships usually do, which no data says."""
-import sys, os, json, math, glob, ast
+import sys, os, json, math, ast
 import numpy as np, shapely
 from shapely.geometry import Polygon, LineString
 from shapely.strtree import STRtree
 from PIL import Image
 import frame as G
+from overture import rows
+from finished import each
+from tiles import area, origin
 
 SRC = sys.argv[1]; OUT = 'public/world/portdetail.json'
-rows = lambda n: json.load(open(f'{SRC}/{n}.json'))['rows']
 geom = lambda r: shapely.make_valid(shapely.transform(shapely.force_2d(shapely.geometry.shape(r['geometry'])), lambda c: G.many(c[:, 0], c[:, 1])))
 text = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'port_photo.py')).read()
 PORT = Polygon(ast.literal_eval(text[text.index('PORT = [') + 7:text.index(']\nP, TILE') + 1]))
@@ -34,24 +36,13 @@ flat = lambda pts: [round(float(v), 1) for p in pts for v in p]
 # the game's own land, from its tiles: floor and pavement
 TILE = 400; parts, decks = [], []
 near = PORT.buffer(500)
-for f in glob.glob('public/world/*_*.json'):
-    d = json.load(open(f))
-    if not isinstance(d, dict) or not all(isinstance(v, dict) for v in d.values()): continue
-    for k, t in d.items():
-        i, j = map(int, k.split('_'))
-        if not near.intersects(shapely.box(i * TILE, j * TILE, i * TILE + TILE, j * TILE + TILE)): continue
-        for u in t.get('units') or []:
-            x = z = 0; pts = []
-            for a in range(0, len(u[6][0]), 2):
-                x += u[6][0][a]; z += u[6][0][a + 1]; pts.append((i * TILE + x * .1, j * TILE + z * .1))
-            if len(pts) > 2: decks.append((shapely.make_valid(Polygon(pts)), u[0] * .1))
-        for p in (t.get('floor') or []) + (t.get('raised') or []):
-            x = z = 0; pts = []
-            for a in range(0, len(p[0]), 2):
-                x += p[0][a]; z += p[0][a + 1]; pts.append((i * TILE + x * .1, j * TILE + z * .1))
-            if len(pts) > 2: parts.append(shapely.make_valid(Polygon(pts)))
+for k, t in each('public/world'):
+    o = origin(k)
+    if not near.intersects(shapely.box(*o, *(o + TILE))): continue
+    decks += [(area(u[6][:1], o), u[0] * .1) for u in t.get('units') or [] if len(u[6][0]) > 5]
+    parts += [area(p[:1], o) for p in (t.get('floor') or []) + (t.get('raised') or []) if len(p[0]) > 5]
 land = shapely.union_all(parts).buffer(.4).buffer(-.4)
-sea = shapely.union_all([geom(r) for r in rows('water') if r.get('class') in ('ocean', 'sea', 'dock') and r['geometry']['type'] != 'Point'])
+sea = shapely.union_all([geom(r) for r in rows(SRC, 'water') if r.get('class') in ('ocean', 'sea', 'dock') and r['geometry']['type'] != 'Point'])
 shapely.prepare(sea); shapely.prepare(land)
 
 # quays: the edges of the game's land that have the sea just outside, the land on the left
@@ -72,9 +63,9 @@ for poly in polys(land):
         if run: quays.append(run)
 quays = [q for q in quays if LineString(q).length > 25]
 
-buildings = [geom(r) for r in rows('building') if r['geometry']['type'] != 'Point' and r.get('class') != 'parking']
+buildings = [geom(r) for r in rows(SRC, 'building') if r['geometry']['type'] != 'Point' and r.get('class') != 'parking']
 # the car parks of several floors keep cars on their roofs: what of the game's houses stands on them, and how high
-parking = shapely.union_all([geom(r) for r in rows('building') if r['geometry']['type'] != 'Point' and r.get('class') == 'parking'])
+parking = shapely.union_all([geom(r) for r in rows(SRC, 'building') if r['geometry']['type'] != 'Point' and r.get('class') == 'parking'])
 shapely.prepare(parking)
 roofs = [(g, h) for g, h in decks if g.intersects(parking)]
 roof_tree = STRtree([g for g, _ in roofs])
@@ -85,7 +76,7 @@ def roof(x, z):
     return max((roofs[k][1] for k in roof_tree.query(p, predicate='intersects')), default=0)
 roads, rails = [], []
 half = dict(motorway=10, trunk=9, primary=8, secondary=7, tertiary=6, residential=5, unclassified=5, service=3)
-for r in rows('segment'):
+for r in rows(SRC, 'segment'):
     flags = r.get('road_flags') or r.get('rail_flags') or []
     under = any(v in f.get('values', []) for f in flags for v in ('is_tunnel', 'is_bridge', 'is_abandoned', 'is_disused'))
     if r.get('subtype') == 'road' and r.get('class') in half and not under: roads.append(geom(r).buffer(half[r['class']]))
@@ -181,7 +172,7 @@ shore = land.buffer(-1.5) & PORT.buffer(150)
 rail = [flat(l.simplify(.4).coords) for r in rails for l in lines(r & shore)]
 open_ground = shore - shapely.union_all(buildings).buffer(.5)
 pipes = []
-for r in rows('infrastructure'):
+for r in rows(SRC, 'infrastructure'):
     if r.get('class') == 'pipeline' and r['geometry']['type'] in ('LineString', 'MultiLineString'):
         pipes += [flat(l.simplify(.5).coords) for l in lines(geom(r) & open_ground) if l.length > 8]
 farm = shapely.union_all([t.buffer(8, 4) for t in tanks]).buffer(5).buffer(-5) & PORT

@@ -3,6 +3,7 @@ middle of the 800 m square, and handed over from the tiles' corners only in writ
 import frame as G0,heights,json,math,numpy as np,os,pickle,shapely,sys,time,zlib
 from shapely.geometry import MultiLineString,Polygon,box
 from shapely.ops import linemerge as _lm
+from overture import name,rows,tags
 
 def linemerge(g): return g if getattr(g,'is_empty',False) or getattr(g,'geom_type','')=='LineString' else _lm(g if not hasattr(g,'geom_type') else MultiLineString([l for l in parts(g,'LineString') if l.length>0]))   # one line needs no joining
 CI,CJ=int(sys.argv[1]),int(sys.argv[2]); OV=CITY=f'{sys.argv[3]}/{CI}_{CJ}'; MTM,HTS,PLAN,OUT=sys.argv[4:8]
@@ -20,18 +21,17 @@ def parts(g,t):
     if g is None or g.is_empty: return []
     if g.geom_type==t: return [g]
     return [p for x in getattr(g,'geoms',[]) for p in parts(x,t)]
-def firm(name):   # the odd outline touches itself: mend it and go on
-    was=getattr(shapely.geometry.base.BaseGeometry,name)
+def firm(op):   # the odd outline touches itself: mend it and go on
+    was=getattr(shapely.geometry.base.BaseGeometry,op)
     def f(a,b,*k,**kw):
         try: return was(a,b,*k,**kw)
         except shapely.errors.GEOSException: return was(shapely.set_precision(shapely.make_valid(a),.002),shapely.set_precision(shapely.make_valid(b),.002),*k,**kw)
-    setattr(shapely.geometry.base.BaseGeometry,name,f)
+    setattr(shapely.geometry.base.BaseGeometry,op,f)
 for _n in('intersection','difference','union'): firm(_n)
 polys=lambda g:parts(g,'Polygon'); lines=lambda g:parts(g,'LineString')
-name=lambda r:(r.get('names') or {}).get('primary') or ''; tags=lambda r:dict(tuple(t) for t in (r.get('source_tags') or []))
 _c={}
 def L(n):
-    if n not in _c: _c[n]=json.load(open(f'{OV}/{n}.json'))['rows'] if os.path.exists(f'{OV}/{n}.json') or not SV else []
+    if n not in _c: _c[n]=rows(OV,n) if os.path.exists(f'{OV}/{n}.json') or not SV else []
     return _c[n]
 Q=L
 H=lambda n:4.6+(n-1)*3.2

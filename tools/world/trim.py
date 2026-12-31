@@ -2,13 +2,14 @@
 Sports grounds also get the kind of floor their sport is played on.
 usage: python tools/world/trim.py squares_dir plan.json division_area.json land_use.json out_dir     writes the squares and a new plan.json"""
 from tiles import points
-import sys,os,json,glob,math
+import sys,os,json,glob
 import shapely
 from shapely.geometry import Polygon,LineString,Point,box
 from shapely.ops import unary_union
 import frame as G
+from overture import name,rows,tags
 S,PL,DV,LU,OUT=sys.argv[1:6]; T=G.TILE; os.makedirs(OUT,exist_ok=True); plan=json.load(open(PL)); land=Polygon(plan['land']).buffer(0)
-city=next(G.geom(r) for r in json.load(open(DV))['rows'] if (r.get('names') or {}).get('primary')=='Barcelona' and r.get('subtype')=='locality' and r.get('class')=='land')
+city=next(G.geom(r) for r in rows(DV) if name(r)=='Barcelona' and r.get('subtype')=='locality' and r.get('class')=='land')
 def code(r,ox,oz):
     o=[];x=z=0
     for a,b in list(r.coords)[:-1]:
@@ -29,9 +30,9 @@ for t in W.values():
                 if p.intersects(near): M.append(p.intersection(near.envelope))
 keep=land.difference(past.difference(unary_union(M).buffer(11).buffer(12).buffer(-12))).buffer(-5).buffer(5).simplify(.3); keep=max(polys(keep),key=lambda p:p.area); shapely.prepare(keep)
 PITCH=[]
-for r in json.load(open(LU))['rows']:
+for r in rows(LU):
     if r.get('class')!='pitch': continue
-    k=dict(r.get('source_tags') or {}); sp=k.get('sport') or ''; su=r.get('surface') or ''; g=G.geom(r).buffer(0)
+    k=tags(r); sp=k.get('sport') or ''; su=r.get('surface') or ''; g=G.geom(r).buffer(0)
     PITCH.append((g,'turf' if any(v in sp for v in('soccer','rugby','hockey','american','baseball')) or su=='recreation_grass' else 'padel' if 'padel' in sp else 'sand' if 'boules' in sp or su=='recreation_sand' and sp!='tennis' else 'court' if 'tennis' in sp and 'table' not in sp else 'hard'))
 PT=shapely.STRtree([g for g,_ in PITCH])
 gone=n=0; tiles=[]

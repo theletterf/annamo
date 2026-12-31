@@ -10,13 +10,13 @@ facilities    WORK/eq-*.json: the city's lists of administration, education, hea
 import csv,io,json,shutil,sys,urllib.parse,urllib.request
 from pathlib import Path
 import pyarrow.parquet as parquet
+import ckan
 
 OSM='https://download.bbbike.org/osm/bbbike/Barcelona/Barcelona.osm.pbf'
 LINKS='https://minedbuildings.z5.web.core.windows.net/global-buildings/dataset-links.csv'
 QUADKEYS=('120222232','120222233')
 EUBUCCO='https://s3.eubucco.com/eubucco/v0.2/buildings/parquet/nuts_id=ES51/ES51.parquet'
 CERTIFICATES='https://analisi.transparenciacatalunya.cat/resource/j6ii-t3w2.json'
-PORTAL='https://opendata-ajuntament.barcelona.cat/data/api/3/action/'
 FACILITIES=('administracio','educacio','sanitat','serveis-socials')
 
 def url_open(url): return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'annamo-tools'}),timeout=120)
@@ -63,17 +63,8 @@ def certificates(work):
     whole(work/'cert.json',write)
 
 def facilities(work):
-    def ask(query):
-        with url_open(PORTAL+query) as r: return json.load(r)['result']
     for name in FACILITIES:
-        def write(f):
-            files=[x for x in ask('package_show?id=equipament-'+name)['resources'] if x.get('datastore_active')]
-            newest=max(files,key=lambda x:x.get('last_modified') or x.get('created') or ''); records=[]; total=1
-            while len(records)<total:
-                page=ask(f"datastore_search?resource_id={newest['id']}&limit=10000&offset={len(records)}&sort=_id"); total=page['total']; records+=page['records']
-                if not page['records']: break
-            f.write(json.dumps({'result':{'records':records}},ensure_ascii=False).encode())
-        whole(work/f'eq-{name}.json',write)
+        whole(work/f'eq-{name}.json',lambda f:f.write(json.dumps({'result':{'records':ckan.records(ckan.newest('equipament-'+name)['id'])}},ensure_ascii=False).encode()))
 
 PARTS=dict(osm=osm,footprints=footprints,catastro=catastro,certificates=certificates,facilities=facilities)
 

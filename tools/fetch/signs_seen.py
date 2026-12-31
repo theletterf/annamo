@@ -1,16 +1,16 @@
 """The traffic signs Mapillary has recognised in its street photographs, with the way they face. Usage: python tools/fetch/signs_seen.py WORK
 Writes WORK/feat.json as [kind, lon, lat, compass, year] for tools/passes/signs.py. Needs access to graph.mapillary.com. Data: Mapillary, CC BY-SA 4.0."""
+from finished import each
 from repo import ROOT
-import glob,json,os,sys,time,urllib.request
+import json,os,sys,time,urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import frame as G
 D=.003; out={}; bad=[]; a=G.many(np.array([2.16,2.17]),np.array([41.38,41.39])); d=a[1]-a[0]; cells=set()
-for f in glob.glob(os.path.join(ROOT,'public','world','[-0-9]*_*.json')):
-    for k in json.load(open(f)):
-        i,j=map(int,k.split('_'))
-        for u in range(0,401,100):
-            for v in range(0,401,100): cells.add((int((2.16+(i*400+u-a[0][0])/d[0]*.01)//D),int((41.38+(j*400+v-a[0][1])/d[1]*.01)//D)))
+for k,_ in each(os.path.join(ROOT,'public','world')):
+    i,j=map(int,k.split('_'))
+    for u in range(0,401,100):
+        for v in range(0,401,100): cells.add((int((2.16+(i*400+u-a[0][0])/d[0]*.01)//D),int((41.38+(j*400+v-a[0][1])/d[1]*.01)//D)))
 def split(b,n): x,y=(b[0]+b[2])/2,(b[1]+b[3])/2; return [f for c in((b[0],b[1],x,y),(x,b[1],b[2],y),(b[0],y,x,b[3]),(x,y,b[2],b[3])) for f in get(c,n+1)]
 def get(b,n=0):
     for k in range(5):

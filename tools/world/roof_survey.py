@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from shapely import Polygon, contains_xy
 import frame
+from tiles import walls as along
 
 WORLD=Path('public/world')
 
@@ -42,19 +43,7 @@ def extend(unit,height):
     # The source mesh removes buried edges. Close only newly exposed sides
     # on volumes whose emitted walls are complete edges of the original ring.
     walls=unit[7]
-    x,z=walls[:2]
-    emitted=set()
-    k=2
-    while k<len(walls):
-        if walls[k]==9999:
-            x,z=walls[k+1:k+3]
-            k+=3
-        else:
-            dx,dz=walls[k:k+2]
-            emitted.add(((x,z),(x+dx,z+dz)))
-            x+=dx
-            z+=dz
-            k+=4
+    emitted={((x,z),(x+dx,z+dz)) for x,z,dx,dz,*_ in along(walls)}
     extra=[]
     for r in unit[6]:
         pts=list(map(tuple,np.array(r).reshape(-1,2).cumsum(axis=0).tolist()))
