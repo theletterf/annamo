@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { THREE } from '../shared/util.js';
 import { H } from '../shared/land.js';
 
@@ -46,7 +47,7 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     caught() { caught = hour(); },
     /** `at` is what the sky, the shadows and the reflections are centred on: the rider, or photo mode's camera. */
     draw(dt, height, at = me) {
-      above += ((flight.elevated || me.travel === 'drone' ? me.h : 0) - above) * (1 - Math.exp(-dt * 1.5));
+      above += ((flight.elevated || powered(me.travel) ? me.h : 0) - above) * (1 - Math.exp(-dt * 1.5));
       follow(at);
       sky.waves.step(cam, height);
       if (native) reflectNative(at);

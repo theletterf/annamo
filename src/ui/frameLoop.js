@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { snow } from '../shared/snowCover.js';
 import { moving } from '#city/scenery';
 import { inhabited, moment } from '../buildings/business.js';
@@ -62,7 +63,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     if (rides()) ride(dt);
     if (!watch?.still) {
       traffic.update(dt, me, cam);
-      if (rides() && !game.bench && !flight.elevated && me.travel !== 'drone') onboard.step(dt, steer(), trip.view !== 0);
+      if (rides() && !game.bench && !flight.elevated && !powered(me.travel)) onboard.step(dt, steer(), trip.view !== 0);
       people.update(dt, me, cam);
       if (rides() && !game.bench) game.hunt?.step(onboard.aboard);
     }
@@ -124,7 +125,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     const { birds } = people;
     if (birds.rose && alive) sound.flutter(birds.rose, me);
     if (birds.rose) birds.rose = null;
-    sound.street(rides() || trip.mode === 'fly' && trip.fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies);
+    sound.street(rides() || trip.mode === 'fly' && trip.fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies, trip.view === 0, Math.sin(me.yaw + cam.rotation.y));
   }
 
   function above(now, dt, raw, interval) {

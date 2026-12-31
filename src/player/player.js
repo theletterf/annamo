@@ -1,3 +1,4 @@
+import { makeVortex } from './vortex.js';
 import {LIZARD,SWINGER} from '#city/scenery';
 import {THREE} from '../shared/util.js';
 import {Fleet} from '../traffic/fleet.js';
@@ -30,7 +31,7 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
   const root=new THREE.Group(),pose=new THREE.Matrix4(),rotation=new THREE.Euler(0,0,0,'YXZ');
   scene.add(root);
   root.add(rider.root);
-  let quad,walker,wing,swinger,giant,bike,wheels,car,kind,cabin,cycle,fallback;
+  let jet,quad,walker,wing,swinger,giant,bike,wheels,car,kind,cabin,cycle,fallback;
   function makeBike(){
     const [frame,wheel]=ridingBike();
     fallback=new THREE.Group();
@@ -115,6 +116,13 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
       if(id==='aranya'){ swinger??=new Swinger(root,CROWD,SWINGER); swinger.update(me,dt,aranya.swing,eye,first); return; }
       if(giant) giant.g.visible=id==='lizard';
       if(id==='lizard'){ giant??=new LizardBody(root,LIZARD); giant.update(me,lizard.walk,first); return; }
+      if (jet) jet.visible = id === 'vortex' && !first;
+      if (id === 'vortex') {
+        if (!jet) root.add(jet = makeVortex());
+        jet.visible = !first;
+        jet.pose(me, dt);
+        return;
+      }
       if(id==='drone'){
         // The pilot waits where the drone left, seen also through its lens.
         walker??=new WalkingPlayer(root);

@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { WORDS } from '#city/facts';
 import { ordinary, switchTravel, travel } from '../player/travel.js';
 
@@ -17,7 +18,7 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, li
   function choose(id) {
     if (!Object.hasOwn(travel, id)) id = 'bike';
     if (me.travel === 'aranya' && me.h > .5) Object.assign(me, trip.safe); // from the roofs back to the street
-    if (me.travel === 'drone' && id !== 'drone') drone.leave();
+    if (powered(me.travel) && me.travel !== id) drone.leave();
     const staysUp = me.roof && (id === 'foot' || id === 'glider');
     comeDown(staysUp);
     const height = me.h, swings = id === 'aranya';
@@ -30,8 +31,8 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, li
       trip.view ||= 1; // none of them is seen by the rider's own eyes at first
     }
     if (id !== 'glider') takeoff.hidden = true;
-    $('#droneKeys').hidden = id !== 'drone';
-    if (id === 'drone') {
+    $('#droneKeys').hidden = !powered(id);
+    if (powered(id)) {
       game.onboard?.hide();
       instruments.hidden = false;
       drone.launch();
@@ -52,7 +53,7 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, li
     if (me.flight || flight.running) return ['Land or return to launch first'];
     const { courier } = game;
     if (!courier || courier.may(id)) return null;
-    return ['You have a parcel', ['aranya', 'lizard', 'drone'].includes(id) ? `${travel[id].label} takes no parcels` : `Go on ${GO[courier.job.by]} or on foot`];
+    return ['You have a parcel', ['aranya', 'lizard', 'drone', 'vortex'].includes(id) ? `${travel[id].label} takes no parcels` : `Go on ${GO[courier.job.by]} or on foot`];
   }
   function change(id) {
     const why = obstacle(id);

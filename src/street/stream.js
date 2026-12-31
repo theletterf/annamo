@@ -2,7 +2,10 @@
 export function planTiles(tiles,x,z,lead,settling,now=performance.now()) {
   // Fetch ahead even while the GPU is still receiving the previous tile.
   // Re-plan on a turn or after a short ride, with a small cache for U-turns.
-  const [dx,dz]=lead;
+  // The build search extends 190 m and projected distances pay a 60 m
+  // penalty. A farther aim can skip the next square entirely at jet speed.
+  const scale=Math.min(1,250/(Math.hypot(...lead)||1));
+  const dx=lead[0]*scale, dz=lead[1]*scale;
   const key=[x,z,dx,dz].map(v=>Math.round(v/18)).join();
   if (key!==tiles.plan || now-tiles.planned>1000 || settling) {
     tiles.plan=key; tiles.planned=now;
