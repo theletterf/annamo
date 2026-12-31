@@ -179,7 +179,7 @@ export class Tiles {
   step(x, z, ms, lead = [0, 0]) {
     const start = performance.now();
     this.world.hurry = ms>=40;
-    this.world.bin.empty(this.world.hurry ? 6 : 1.5 + Math.min(3, this.world.bin.left / 1500)); // more when much has piled up
+    this.world.bin.empty(this.world.hurry ? ms / 2 : 1.5 + Math.min(3, this.world.bin.left / 1500)); // more when much has piled up
     planTiles(this,x,z,lead,ms>=40);
     if (!this.job) {
       for (const [k,t] of this.at) if(this.far(t.i,t.j,x,z)>this.keep &&

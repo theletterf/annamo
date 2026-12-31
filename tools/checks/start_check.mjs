@@ -14,7 +14,7 @@ import {checkGamepad} from './gamepad_check.mjs';
 
 const args=process.argv.slice(2), flag=n=>args.includes('--'+n), value=n=>args.find(a=>a.startsWith(`--${n}=`))?.slice(n.length+3);
 const CLOUDFLARE=!!process.env.WORKERS_CI, BRANCH=process.env.WORKERS_CI_BRANCH;
-if(flag('ci') && (!CLOUDFLARE || BRANCH && BRANCH!=='main')) {
+if(flag('ci') && !CLOUDFLARE) { // TRIAL: previews are checked too
   console.log(CLOUDFLARE ? 'Launch check left to GitHub: this is a preview.' : 'Launch check skipped. Run it with: npm run check:start');
   process.exit(0);
 }
@@ -50,7 +50,7 @@ async function start(browser,url,label,strict,units=UNITS) {
   if(flag('fallback')) await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
   if(strict) await page.addInitScript(strictPage);
   if(units<UNITS) await page.addInitScript(fewUnits,units);
-  await page.goto(url,{waitUntil:'domcontentloaded',timeout:60e3});
+  const g0=Date.now(); await page.goto(url,{waitUntil:'domcontentloaded',timeout:PATIENCE}); console.log(`  [goto ${((Date.now()-g0)/1000).toFixed(1)} s] ${label}; ${(await import('node:os')).cpus().length} cores, ${((await import('node:os')).freemem()/1e9).toFixed(1)} GB free`);
   await page.waitForFunction(()=>window.__game && !document.querySelector('#go').disabled || /failed|can’t draw/.test(document.querySelector('#what').textContent),null,{timeout:PATIENCE,polling:500}).catch(()=>{});
   const state=await page.evaluate(()=>({go:!!window.__game && !document.querySelector('#go').disabled,what:document.querySelector('#what').textContent,bar:document.querySelector('#bar i').style.transform}));
   if(!state.go) throw Error(`${label}: the game does not start. It stopped with the bar at ${state.bar||'its start'}: "${state.what}"\n${wrong.join('\n')}`);
