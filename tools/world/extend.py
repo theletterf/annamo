@@ -165,11 +165,11 @@ def merge(base,new,out):
                 else: y.pop(k,None)
         open(q,'w').write(json.dumps(y,separators=(',',':'))+end)
     print('tiles added',n,'grown',m)
-def heights(mtm,relief,planned,out,base=WORLD,*coast):
+def heights(mtm,relief_npz,planned,out,base=WORLD,*coast):
     p=json.load(open(planned))
     with tempfile.TemporaryDirectory() as tmp:
         json.dump(dict(p,tiles=p['all']),open(tmp+'/plan.json','w'))
-        subprocess.run([sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),'heights.py'),mtm,relief,tmp+'/plan.json',tmp+'/h.npz',*coast],check=True)
+        subprocess.run([sys.executable,os.path.join(os.path.dirname(os.path.abspath(__file__)),'heights.py'),mtm,relief_npz,tmp+'/plan.json',tmp+'/h.npz',*coast],check=True)
         z=np.load(tmp+'/h.npz'); h,x0,z0=z['h'].copy(),int(z['x0']),int(z['z0'])
     old,file=relief.ground(base); ox,oz=file['x0'],file['z0']; ground,_=built(base); step=16
     X,Z=np.meshgrid((np.arange(old.shape[1])+ox)*step,(np.arange(old.shape[0])+oz)*step)

@@ -143,9 +143,9 @@ export function streetClips(ctx, bus) {
     }
     if (t >= nextTraffic && !active.has('traffic')) {
       const o = traffic.find(v => Math.hypot(v.x-me.x,v.z-me.z) < 17 &&
-        (v.k === 'bus' ? v.v < .6 : v.v > 1));
+        v.k !== 'bus' && v.v > 1);
       if (o) {
-        const sound = o.k === 'bus' ? 'brake' : o.k === 'tram' ? 'tram' : Math.random() < .5 ? 'horn' : 'beep';
+        const sound = o.k === 'tram' ? 'tram' : Math.random() < .5 ? 'horn' : 'beep';
         play('traffic', 'fx-' + sound, o, .62);
         nextTraffic = t + 14 + Math.random()*28;
       }

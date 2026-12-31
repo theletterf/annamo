@@ -197,10 +197,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     const rise = gy - (me.gy ?? gy) - Math.tan(me.tilt ?? 0) * way;
     if (!air && Math.abs(rise) > .05 && Math.abs(rise) < .4) {
       const strong = kick(me, rise);
-      if (strong > .35) {
-        sound.thud(strong * .25);
-        pad.rumble(strong * .4, 60);
-      }
+      if (strong > .35) pad.rumble(strong * .4, 60); // felt, not heard
     }
     return bounce(me, dt);
   }

@@ -38,6 +38,7 @@ import { turbineHall } from './drawings/xemeneies.js';
 import { mercat } from './drawings/mercat.js';
 import { parish, firstTownHall, townHall, brickCorner } from './drawings/santadria.js';
 import { firaHall, firaWalk, bellvitge, hermitage } from './drawings/hospitalet.js';
+import { terminal, bridgeHead, HEADS } from './drawings/airport.js';
 import * as front from './drawings/passeig.js';
 import * as gorg from './drawings/gorg.js';
 import * as south from './drawings/gorgSouth.js';
@@ -57,6 +58,8 @@ const near = (x, z, r) => u => Math.hypot(u.x - x, u.z - z) < r;
 /** Breakwaters by their numbers on the map, which calls them houses of one floor. */
 export const REEFS = [1665054, 2692322, 3229662, 4460540, 7860556, 8434324, 4837995, 3379875, 687040, 2231652, 8110800, 1127620, 2707471, 2121101, 2638449, 2015052, 6492782, 7290169];
 export const LANDMARKS = {
+  ...Object.fromEntries(HEADS.map(b => [b, { build: bridgeHead }])),
+  4569829: { build: terminal }, 2990632: { build: terminal }, 7008181: { build: terminal }, // the terminals of the airport
   2616818: { build: vicCathedral }, // Sant Pere of Vic, see drawings/vic.js
   ...MARKETS,
   ...BUILDINGS,

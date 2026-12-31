@@ -20,6 +20,7 @@ export const FOREST = './world/forest.json';
 /** The port's stacks, cranes, ships and tanks (cities/barcelona/tools/port.py), drawn by src/street/port.js, and the houses that are factories (tools/world/industry.py),
     drawn by src/buildings/factories.js. A city without these files has neither. */
 export const PORT = './world/port.json', PORT_DETAIL = './world/portdetail.json', INDUSTRY = './world/industry.json';
+export const AIRPORT = './world/airport.json';
 /** The boats under way off the port (src/street/portShips.js): the points of their fairway, and the boats. */
 export const FAIRWAY = {
   way: [[1050, 2450], [960, 3000], [800, 3700], [500, 4300], [300, 5500], [90, 6800], [-150, 7900]],
