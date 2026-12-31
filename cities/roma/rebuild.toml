@@ -2,11 +2,12 @@
 # The steps and their order are in tools/rebuild.toml. Run it from a clean branch: they write into cities/roma/
 # (with --build NEW_DIRECTORY, into a copy there). About an hour on four cores.
 # `needs` names what has to be fetched by hand, `outputs` what a step has to leave behind.
-data = ["tours", "marathon", "furniture", "ground", "twins", "stops", "roads", "traffic", "water", "strolls", "clear", "pigeons"]
+data = ["tours", "furniture", "ground", "twins", "stops", "roads", "traffic", "water", "strolls", "clear", "pigeons", "levels", "marathon"]
 
 [vars]
 work = "data/raw/roma"                  # downloads, and what is built on the way
 ov = "{work}/ov"
+levels = "{work}/DBT_Lazio_RM374"       # the map with the heights of bridges and tunnels
 counts = "{work}/ov"                    # the traffic is estimated from the streets themselves
 squares = "{work}/b/sq"
 plan = "{work}/b/plan.json"

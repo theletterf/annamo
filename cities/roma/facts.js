@@ -80,8 +80,8 @@ export const METRO = {
     tickets: 'Biglietti', buy: 'Acquisto biglietti', machines: 'Biglietteria', control: 'Sala operativa', snacks: 'Bevande e snack',
   },
 };
-/** Dark red over light gray, by eye: the shape is that of another city's tram. */
-export const TRAM = { name: 'Atac', band: [.24, .012, .022], body: [.62, .62, .60], mark: '#8c1c2b', ink: '#741421', seat: '#7d2430' };
+/** Dark red over light gray, by eye: the shape is that of another city's tram. `below`: every line passes under the viaducts, none runs over one. */
+export const TRAM = { name: 'Atac', band: [.24, .012, .022], body: [.62, .62, .60], mark: '#8c1c2b', ink: '#741421', seat: '#7d2430', below: true };
 /** Dark red for the city's buses, blue-gray for the lines of private operators. Which lines run long buses is a guess. */
 export const BUSES = {
   seat: '#7d2430',

@@ -2,6 +2,7 @@ import { WORLD } from '../shared/place.js';
 import { RETRO } from '../render/retro.js';
 import { retroTram } from '../traffic/retroVehicles.js';
 import { TRAM } from '#city/facts';
+import { H } from '../shared/land.js';
 import { applyCabin } from './cabin.js';
 import { THREE, box, canvas, merge, shapeFrom, tint } from '../shared/util.js';
 import { tramNetwork, pose } from './tramNetwork.js';
@@ -83,6 +84,8 @@ function bellows() {
   for(let k=0;k+1<rings;k++) for(let i=0;i<N;i++) { const a=k*N+i,b=k*N+(i+1)%N; ix.push(a,b,a+N,b,b+N,a+N); }
   return shapeFrom(p,{colors:c,index:ix});
 }
+/** How high the rails lie: on the uppermost road, or on the ground below the viaducts where no line of the city runs over one (`below`). */
+const level=(ground,x,z)=>ground.height(x,z,TRAM.below ? H(x,z) : undefined);
 /** The lit line number and destination over the windshield. */
 function sign(number,to) {
   const c=canvas(512,72),g=c.getContext('2d'); g.fillStyle='#0b0f0f'; g.fillRect(0,0,512,72); g.fillStyle='#ffb43c'; g.textBaseline='middle'; g.font='bold 58px monospace'; g.fillText(number,10,38); g.font='bold 44px monospace'; g.fillText(to.replace('|',' · '),110,38,392);
@@ -97,7 +100,7 @@ function rails(segments,ground) {
     for(const offset of [-.7175,.7175]) {
       const start=p.length/3;
       for(const [a,b] of [[x,z],[u,v]]) {
-        const X=a+nx*offset,Z=b+nz*offset,h=ground.height(X,Z)+.029;
+        const X=a+nx*offset,Z=b+nz*offset,h=level(ground,X,Z)+.029;
         for(const s of [-.064,.064]) p.push(X+nx*s,h,Z+nz*s);
       }
       idx.push(start,start+1,start+2,start+1,start+3,start+2);
@@ -165,7 +168,7 @@ export function trams(scene,ground,registerStops,solid) {
   }
   /** Would the front run into a vehicle or someone on the track? A tram brakes early and waits. */
   function held(points,d,speed,road,folk) {
-    const reach=2+speed*speed/3, y=ground.height(...pose(points,d+HALF)), from=nose(points,d,0);
+    const reach=2+speed*speed/3, y=level(ground,...pose(points,d+HALF)), from=nose(points,d,0);
     const ahead=road.near(from.x,from.z,y,reach+12,null);
     const [fx,fz]=pose(points,d+HALF);
     const people=folk.filter(f=>Math.abs(f.x-fx)<reach+3 && Math.abs(f.z-fz)<reach+3).map(f=>({x:f.x,z:f.z,yaw:0,half:.3,w:.6}));
@@ -244,7 +247,7 @@ export function trams(scene,ground,registerStops,solid) {
           audio.push(source);
         }
         const lod=Math.hypot(X-me.x,Z-me.z)>85 ? 1 : 0; if(m.userData.lod!==lod) { m.userData.lod=lod; m.geometry=shapes[s.part][lod]; }
-        m.position.set(X,ground.height(X,Z)+.02,Z);
+        m.position.set(X,level(ground,X,Z)+.02,Z);
         m.rotation.y=yaw+(s.turned?Math.PI:0);
         m.updateMatrix();
         train.frames.push({from:-s.to,to:-s.from,mid:-s.mid,x:X,y:m.position.y,z:Z,yaw});
@@ -256,7 +259,7 @@ export function trams(scene,ground,registerStops,solid) {
         }
       });
       JOINTS.forEach(([a,b],i)=>{
-        const [x,z,dx,dz,l]=between(r.points,d-a,d-b); place.set(x+dx*l/2,0,z+dz*l/2); place.y=ground.height(place.x,place.z)+.02;
+        const [x,z,dx,dz,l]=between(r.points,d-a,d-b); place.set(x+dx*l/2,0,z+dz*l/2); place.y=level(ground,place.x,place.z)+.02;
         train.folds.setMatrixAt(i,local.compose(place,turn.setFromAxisAngle(up,Math.atan2(dx,dz)),size.set(1,1,l+.3)));
       });
       train.wheels.instanceMatrix.needsUpdate=train.folds.instanceMatrix.needsUpdate=true;
