@@ -16,7 +16,7 @@ const CHATTER = 0;
 /** Loops that run all the time: the recording, how loud it is, and whether it belongs to the street or to the rider. */
 const BEDS = {
   falling: ['rain', 2, 'out'], patter: ['patter', 2.6, 'out'], spray: ['spray', 2, 'out'],
-  wind: ['wind', 3, 'out'], scrub: ['scrub', 1.3, 'out'],
+  scrub: ['scrub', 1.3, 'out'],
   city: ['city', 3, 'street'], murmur: ['murmur', 2.3, 'street'], leaves: ['leaves', 1.7, 'street'], leafRain: ['leafrain', 2.1, 'street'],
   surf: ['sea', 3.5, 'street'], crickets: ['crickets', 1, 'street']
 };
@@ -63,10 +63,9 @@ class Surroundings {
     this.patter.set(k * .05, .2);
     this.spray.set(wet * clamp(v / 13) * .16, .12);
   }
-  /** Air past the ears, and tyres that slide. */
+  /** Tyres that slide. */
   ride(v, mode, slip) {
     const car = mode === 'car';
-    this.wind.set(clamp(v / 24) ** 2 * .5, .15);
     const slide = !SILENT.has(mode) && v > 2.5 ? clamp((slip - .1) * 2.4) * clamp(v / 8) : 0;
     this.scrub.set(slide * (car ? .085 : .055) * (1 - this.shower * .35), .06);
     this.scrub.rate(.85 + slide * .25 - this.shower * .15, .08);
@@ -144,7 +143,7 @@ export function makeSound() {
     footfall(loud) { if (!master.silent) crunch?.step(loud); },
     wheelsInSnow(loud, speed) { crunch?.roll(loud, speed); },
     rain(k, wet, v, gust = 0) { around?.rain(k, wet, v, gust); },
-    /** Wind and skids of the rider's own ride; its engine is mixed with the others, in street(). */
+    /** Skids of the rider's own ride; its engine is mixed with the others, in street(). */
     motor(v, go, brake, boost, mode = 'scooter', slip = 0) { around?.ride(v, mode, slip); },
     /** The street round the rider. at: {trees, tables, sea, park, bells} within earshot, 0..1 */
     street(live, me, cars, hour, at, rail = [], quiet = false, people = [], zombies = false, inside = false, side = 0) {
