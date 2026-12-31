@@ -4,9 +4,10 @@ import { store } from '../shared/store.js';
    benchmark. An iPhone calls every card "Apple GPU" and a computer has too many, so there a small drawing is timed. Neither knows
    how much memory there is nor what happens once the device is hot: the ride has the last word (Doubts). */
 const KEPT = 'card';
-/** Milliseconds for a million dots of the small drawing, above which a card is slow. First guesses, from what the makers say their
-    chips can do. The speed test (?bench) tells the number of a device, to set these right. */
-export const LIMIT = { phone: 1.2, computer: 1.5 };
+/** Milliseconds for a million dots of the small drawing, above which a card is slow. One device is known: an iPhone took 1.04 ms and
+    rode at 40 to 58 pictures a second with the usual picture. A phone may be half as slow again. The limit for computers is a guess
+    on the same scale. The speed test (?bench) tells the number of a device, to set these right. */
+export const LIMIT = { phone: 1.5, computer: 3 };
 /** Pictures a second in the tables, below which an Android phone is slow. */
 export const ENOUGH = 40;
 /** So many times over the limit, there is no use in trying again. */
