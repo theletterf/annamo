@@ -8,7 +8,7 @@ import { makeVanHunt } from './vanHunt.js';
 
 /** What one plays, one mode at a time: free, courier, the marathon, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
     and what is left of the time on screen. */
-export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, here, sound, say }, game) {
+export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, here, sound, say, stage }, game) {
   let mode = people.zombies ? 'zombies' : 'free';
   const courier = () => game.courier, head = $('#jobHead');
   const delivery = makeDelivery({ $, courier, me, here, store, sound, say });
@@ -32,7 +32,7 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   }
   const jobs = wireModes({ $, courier, by: () => me.travel, here, choose, drop: () => delivery.drop(), take });
   const hunt = makeVanHunt({ $, me, trip, store, traffic, sound, say, here });
-  const race = makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say }, game);
+  const race = makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say, stage }, game);
   const draw = () => { jobs(mode); hunt.draw(); race.draw(); };
 
   /** Who is out: the usual, only walkers after the rider (zombies), nobody at all (the last van), or everybody but the traffic, with

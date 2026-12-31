@@ -1,12 +1,14 @@
+import { dressRunners, Runners } from '../people/runners.js';
 import { Marathon, WIDE, long, perKm } from '../player/marathon.js';
 import { cityFile } from '../street/cityFiles.js';
 import { formatDistance } from './mapSearch.js';
 
-/** The marathon mode: the stages in the menu, the race on screen and what is said on the way. `game` holds the parts that are made later. */
-export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say }, game) {
+/** The marathon mode: the stages in the menu, the race on screen, the other runners and what is said on the way. `stage` is where runners
+    are drawn: { scene, hi, ground, tiles, cam }. `game` holds the parts that are made later. */
+export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say, stage }, game) {
   const chip = $('#race'), time = $('#raceTime'), head = $('#raceHead'), far = $('#raceFar'), bar = $('#raceBar');
   const box = $('#marathon'), title = $('#marathonHead'), sum = $('#marathonSum'), list = $('#stageList'), quit = $('#stageQuit');
-  let on = false, race = null, count = 0, shown = -1;
+  let on = false, race = null, count = 0, shown = -1, clothes = null, others = null, at = 0, seen = null;
   const km = metres => (metres / 1000).toFixed(1);
 
   const bit = (tag, text, parent) => {
@@ -59,7 +61,17 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     hide();
   }
 
-  async function begin(at) {
+  /** Running clothes for the player, and a field of other runners. Without them the race is run alone. */
+  async function dress() {
+    try {
+      clothes ??= await dressRunners();
+      others ??= new Runners(stage, clothes.cast, race.line);
+      if (on) me.kit = clothes.mine;
+    } catch (err) {
+      console.warn('No other runners today', err);
+    }
+  }
+  async function begin(which) {
     if (me.flight || flight.running) {
       title.textContent = 'Land before the start';
       return;
@@ -70,11 +82,16 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     }
     way.stopPilot();
     act.menu();
-    const { x, z, yaw } = race.place(race.stages[at].from);
-    await game.journeys.jump([x, z, `Stage ${at + 1}`], { yaw });
+    seen ??= trip.view;
+    trip.view = 2; // from above, to see the field
+    const { x, z, yaw } = race.place(race.stages[which].from);
+    await game.journeys.jump([x, z, `Stage ${which + 1}`], { yaw });
+    await dress();
     if (!on) return;
     travel.choose('foot');
-    race.start(at);
+    race.start(which);
+    at = race.run.s;
+    others?.gather(at);
     count = 0;
     me.legs = race.legs;
     show();
@@ -82,7 +99,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
   async function start() {
     on = true;
     draw();
-    if (race) return;
+    if (race) return dress();
     title.textContent = 'Marking out the course…';
     try {
       race = new Marathon(await cityFile('marathon.json'), store.get('marathon', null));
@@ -91,9 +108,14 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
       return;
     }
     draw();
+    dress();
   }
   function stop() {
     on = false;
+    me.kit = null;
+    if (seen !== null && trip.view === 2) trip.view = seen; // as before the race
+    seen = null;
+    others?.clear();
     rest();
     draw();
   }
@@ -128,6 +150,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     },
     /** Call as time passes and the rider moves above ground. */
     step(dt) {
+      if (on) others?.step(dt, at = race.run?.s ?? at, !(race.run?.wait > 0), me);
       if (!race?.on) return;
       const news = race.step(dt, me.x, me.z, me.v), { run } = race;
       me.legs = race.legs;
