@@ -8,12 +8,12 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 import frame as G, heights
 from scipy.spatial import cKDTree
 D,OV,W=sys.argv[1:4]; T=G.TILE; land=unary_union([box(i*T,j*T,i*T+T,j*T+T) for i,j in json.load(open(W+'/plan.json'))['tiles']]); gr=heights.Ground(W+'/heights.npz')
-EAST=land.intersection(box(4300,-800,10800,8800)); PLACE=unary_union([EAST,land.intersection(box(-1600,6400,3200,10400)).difference(box(2200,6380,2360,6520))])   # without the ramps of a car park at the Grotta Perfetta
+EAST=land.intersection(unary_union([box(4300,-6400,16000,13200),box(0,-6400,4300,-4000)])); PLACE=unary_union([EAST,land.intersection(unary_union([box(-7600,-6000,-4800,0),box(-4400,8400,-1600,12000)])),land.intersection(box(-1600,6400,3200,10400)).difference(box(2200,6380,2360,6520))])   # without the ramps of a car park at the Grotta Perfetta
 x0,z0,x1,z1=PLACE.bounds; c=np.array([G.utm(x,z) for x in(x0-100,x1+100) for z in(z0-100,z1+100)]); BB=(*c.min(0),*c.max(0))
 polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 def layer(n):
     m,_,g,f=pyogrio.raw.read(f'{D}/{n}.shp',bbox=BB); g=shapely.from_wkb(g); return shapely.transform(shapely.force_2d(g),G.loc),g,dict(zip(m['fields'],f))
-V,VR,F=layer('AC_VEI'); lv=F['LIVELLO'].astype(str); low=shapely.STRtree([shapely.make_valid(q) for q,l in zip(V,lv) if l=='0']); river=unary_union([shapely.make_valid(q) for q in layer('ASTA_F_ASTA_F_ASU')[0] if q.area>1e6]); decks=[]; pillars=[]
+V,VR,F=layer('AC_VEI'); lv=F['LIVELLO'].astype(str); low=shapely.STRtree([shapely.make_valid(q) for q,l in zip(V,lv) if l=='0']); river=unary_union([shapely.make_valid(q) for q in layer('ASTA_F_ASTA_F_ASU')[0] if q.area>4e5]); decks=[]; pillars=[]
 for q,r,l in zip(V,VR,lv):
     if l not in('1','2') or not q.intersects(PLACE) or q.area<150 or q.intersection(river).area>120: continue   # bridges over the river are drawn as such
     q=shapely.make_valid(q); under=[low.geometries[k].intersection(q) for k in low.query(q,predicate='intersects')]; share=sum(u.area for u in under)/q.area; k=shapely.get_coordinates(r,include_z=True); xy,h=G.loc(k[:,:2]),k[:,2]; level=np.ptp(h)<=3

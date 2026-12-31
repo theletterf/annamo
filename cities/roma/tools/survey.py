@@ -7,6 +7,8 @@ from shapely.ops import unary_union,substring
 import frame as G
 D,OV,REL,OUT=sys.argv[1:5]; os.makedirs(OUT,exist_ok=True)
 T=G.TILE; PARTS=[(-10,-10,12,-2),(-3,-2,12,10),(-2,10,8,16),(8,10,14,18),(14,14,18,22),(-12,-2,-3,10),(-7,10,-2,14),(12,-2,18,10),(14,10,18,14),(18,4,22,10),(18,2,20,4),(-4,16,8,24),(-4,14,-2,16),(-4,24,4,26),(8,18,14,22),(18,10,27,20),(22,6,27,10),(18,20,22,22)]   # in tiles, from and to: the north from Monte Mario to Villa Ada, the old city with its surroundings, Ostiense, the Appia, Via Appia Pignatelli to its end, the east from Tiburtina to the Tuscolano, Centocelle, the EUR with Magliana, Montagnola, Tre Fontane and the towers south of it, Grotta Perfetta, Cinecittà with the Parco degli Acquedotti, Torre Spaccata, the Appia by the Villa dei Quintili, the west from Battistini over Aurelio and Villa Pamphilj to Monteverde Nuovo, Portuense
+NEW=[(27,12,32,27),(-16,-11,-10,-2),(5,-14,15,-10),(12,-10,16,-2),(18,-5,21,2),(22,4,31,6),(32,25,35,29),(27,6,29,12),(-10,22,-4,24),(-1,-12,5,-10),(25,20,27,24),(16,-6,18,-2),(7,-15,14,-14),(-17,-9,-16,-2),(32,13,33,20),(-10,24,-7,26),(21,-2,22,4),(-13,-14,-11,-11),(35,27,36,31),(-14,-2,-12,0),(28,27,32,28),(32,23,34,25),(29,6,30,9),(22,1,23,4),(-18,-7,-17,-4),(-15,-12,-13,-11),(3,-13,5,-12),(-9,21,-7,22),(-16,-2,-14,-1),(-10,26,-8,27),(20,2,21,4),(15,-11,16,-10),(32,22,33,23),(-7,24,-6,25),(31,28,32,29),(34,29,35,30),(16,-7,17,-6),(26,24,27,25),(30,6,31,7),(36,30,37,31),(-14,-13,-13,-12)]   # up to the line of each neighbourhood: Tor di Quinto, Val Melaina, Monte Sacro, Nomentano, Pietralata, Collatino, Prenestino-Centocelle, Alessandrino, Torre Spaccata, Torre Maura, Torrenova, Casal Morena, Tor di Valle, Primavalle, Trionfale
+PARTS+=NEW
 TILES=[(i,j) for a,b,c,d in PARTS for i in range(a,c) for j in range(b,d)]; land=unary_union([box(*(v*T for v in p)) for p in PARTS]); X0,Z0,X1,Z1=map(int,land.bounds); wide=land.buffer(420,join_style=2)
 c=np.array([G.utm(x,z) for x in(X0-450,X1+450) for z in(Z0-450,Z1+450)]); BB=(*c.min(0),*c.max(0))
 def layer(n):
@@ -14,19 +16,21 @@ def layer(n):
 polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 rows=lambda n:json.load(open(f'{OV}/{n}.json'))['rows']; name=lambda r:(r.get('names') or {}).get('primary') or ''
 V,VZ,VF,VR=layer('AC_VEI'); P,PZ,PF,PR=layer('AC_PED'); GR,GZ,_,GRR=layer('AR_VRD_AR_VRD_SUP'); U,UZ,UF,_=layer('UN_VOL'); E,*_=layer('EDIFC_CR_EDF_IS'); TR,_,_,_=layer('ALBERO'); Q,QZ,QF,QR=layer('PT_QUO'); R,_,_,_=layer('ASTA_F_ASTA_F_ASU')
-vl,pl=VF['LIVELLO'].astype(str),PF['LIVELLO'].astype(str); river=unary_union([shapely.make_valid(r) for r in R if r.area>1e6]).intersection(wide); over=river.buffer(-6)   # the Almone, a brook, is left out
+vl,pl=VF['LIVELLO'].astype(str),PF['LIVELLO'].astype(str); river=unary_union([shapely.make_valid(r) for r in R if r.area>4e5]).intersection(wide); over=river.buffer(-6)   # the Tiber and the Aniene; the Almone, a brook, is left out
 # the bridges are the map's level 1 where it crosses the river
 bv=[i for i in range(len(V)) if vl[i]=='1' and (V[i].intersection(over).area>60 or V[i].intersection(river).area>120)]; bp=[i for i in range(len(P)) if pl[i]=='1' and P[i].intersection(over).area>30]
 bridge=unary_union([V[i].buffer(.05) for i in bv]+[P[i].buffer(.05) for i in bp]).buffer(1.2).buffer(-1.2)
 # in the east, the south and the west streets also cross railways: a level bridge with no street below it is roadway like any other, and the ground rises to it. The rest are viaducts, see decks.py
 streets0=shapely.STRtree([shapely.make_valid(V[i]) for i in range(len(V)) if vl[i]=='0']); flat_=lambda i:np.ptp(shapely.get_coordinates(VR[i],include_z=True)[:,2])<=3 and sum(streets0.geometries[k].intersection(shapely.make_valid(V[i])).area for k in streets0.query(V[i],predicate='intersects'))<.1*V[i].area
-rv=[i for i in range(len(V)) if vl[i]=='1' and i not in bv and (V[i].representative_point().x>4800 or V[i].representative_point().x<-1200 or V[i].representative_point().y>6400) and V[i].intersects(land) and flat_(i)]; print('bridges over railways',len(rv))
+rv=[i for i in range(len(V)) if vl[i]=='1' and i not in bv and (V[i].representative_point().x>4800 or V[i].representative_point().x<-1200 or V[i].representative_point().y>6400 or V[i].representative_point().y<-4000) and V[i].intersects(land) and flat_(i)]; print('bridges over railways',len(rv))
 # ---- between the walls: what lies by the river and lower than the streets
 LOW=lambda g:13.2 if g.centroid.y<4300 else 10.6 if g.centroid.y<6400 else 9.2   # further down there are no walls, and the streets by the river lie lower
-near=river.buffer(75)
+aniene=unary_union([shapely.make_valid(r) for r in R if 4e5<r.area<1e6]).intersection(wide); banks=aniene.buffer(24)   # a narrow river with houses close by: only its banks lie low
+near=unary_union([river.difference(aniene).buffer(75),banks])
 high=[g for A,z,ok in((V,VZ,vl=='0'),(P,PZ,pl=='0'),(GR,GZ,np.ones(len(GR),bool)),(U,VZ[:0],None)) for k,g in enumerate(A) if (ok is None or ok[k] and z[k]>=LOW(g)) and g.intersects(near)]
 isle=unary_union([Polygon(h) for p in polys(river) for h in p.interiors if Polygon(h).area>1e4])   # an island: its houses and streets stand high, its shores are quays
 high+=[unary_union([g for g in U if isle.contains(g.representative_point())]+[V[k] for k in range(len(V)) if vl[k]=='0' and isle.contains(V[k].representative_point())]).buffer(9,join_style=2).buffer(-6,join_style=2)]
+high+=[u.buffer(5,join_style=2) for u in (shapely.make_valid(g) for g in U) if u.intersects(banks)]
 zone=near.difference(unary_union(high+[bridge]).buffer(.15)); zone=zone.buffer(-2.5).buffer(2.5); zone=[p for p in polys(zone) if p.intersection(river).area>2000]
 zone=[Polygon(p.exterior).simplify(.6) for p in zone]   # the bridges on both sides of the island cut the river there, so no ring lies in another
 ZU=unary_union(zone); shapely.prepare(ZU)
@@ -91,11 +95,19 @@ lawns=unary_union([G.geom(r).buffer(0) for r in rows('land_use') if r.get('class
 bare=[p for p in polys(lawns.difference(known.buffer(.2)).buffer(-1.5).buffer(1.5)) if p.area>400]; green+=bare; print('lawns by their parks',len(bare),round(sum(p.area for p in bare)))
 inf=rows('infrastructure'); pt=lambda c:[(q.x,q.y) for r in inf if r.get('class')==c for q in[G.geom(r)] if q.geom_type=='Point' and wide.contains(q)]
 # Along the Appia, on Monte Mario, up the river, in the EUR and in the west the map draws no fields: what is wide open there, with no road or house near, is taken for grass.
-COUNTRY=unary_union([Polygon([(-4800,-800),(-1600,-800),(-1600,4000),(-800,4000),(-800,5600),(-2800,5600),(-2800,4000),(-4800,4000)]),Polygon([(2450,6050),(2950,5450),(3000,4500),(3700,4150),(5300,4700),(5700,5500),(6900,5500),(7900,6300),(7900,9300),(2450,9300)]),Polygon([(-4450,-4450),(-700,-4450),(-700,-3400),(-1150,-3000),(-1150,-900),(-1250,-800),(-4450,-350)]),Polygon([(200,-4450),(5250,-4450),(5250,-2700),(1500,-2700),(1500,-3300),(200,-3300)]),Polygon([(-1600,8300),(-900,8300),(-900,7750),(-150,7400),(700,7300),(1300,6800),(3200,6900),(3200,9600),(1600,9600),(1600,10400),(-1600,10400)]),Polygon([(-1600,6300),(-900,6300),(-700,6800),(-700,7350),(-900,7750),(-900,8300),(-1600,8300)])])
+COUNTRY=unary_union([*[box(*(v*T for v in p)) for p in NEW],Polygon([(-4800,-800),(-1600,-800),(-1600,4000),(-800,4000),(-800,5600),(-2800,5600),(-2800,4000),(-4800,4000)]),Polygon([(2450,6050),(2950,5450),(3000,4500),(3700,4150),(5300,4700),(5700,5500),(6900,5500),(7900,6300),(7900,9300),(2450,9300)]),Polygon([(-4450,-4450),(-700,-4450),(-700,-3400),(-1150,-3000),(-1150,-900),(-1250,-800),(-4450,-350)]),Polygon([(200,-4450),(5250,-4450),(5250,-2700),(1500,-2700),(1500,-3300),(200,-3300)]),Polygon([(-1600,8300),(-900,8300),(-900,7750),(-150,7400),(700,7300),(1300,6800),(3200,6900),(3200,9600),(1600,9600),(1600,10400),(-1600,10400)]),Polygon([(-1600,6300),(-900,6300),(-700,6800),(-700,7350),(-900,7750),(-900,8300),(-1600,8300)])])
 # What the map has as crops or meadow is grass wherever a good piece of it is left between streets and houses
 crops=unary_union([p for n in('CL_AGR_CL_AGR_SUP','PS_INC') for g in layer(n)[0] for p in polys(shapely.make_valid(g)) if p.area>4000]).buffer(1).buffer(-1).difference(COUNTRY); shapely.prepare(crops); COUNTRY=unary_union([COUNTRY,*[p for p in polys(crops) if p.area>4000]])
-shapely.prepare(COUNTRY); near_C=COUNTRY.buffer(10); shapely.prepare(near_C); open_=COUNTRY.intersection(land.buffer(300)).difference(unary_union([*[p.buffer(1.8) for p in pieces if near_C.intersects(p)],known.intersection(near_C).buffer(.2),*[shapely.make_valid(g) for g in P if COUNTRY.intersects(g)],unary_union([m[0].buffer(4) for m in mass if COUNTRY.intersects(m[0])]),*([g for g in green if COUNTRY.intersects(g)])]))
-fields=[p.simplify(.3) for p in polys(open_.buffer(-5).buffer(5)) if p.area>900 and (p.area>4000 or not crops.contains(p.representative_point()))]; fields=[q for p in fields for q in polys(shapely.make_valid(p))]; green+=fields; print('fields',len(fields),round(sum(p.area for p in fields)))
+shapely.prepare(COUNTRY); around=land.buffer(300)
+# One piece of 800 m at a time, with a margin for the rounding of corners: all streets, houses and lawns in one outline take far too long
+CELL=800; full=[(shapely.STRtree(l),d) for l,d in((pieces,1.8),(polys(known),.2),([shapely.make_valid(g) for g in P],0),([m[0] for m in mass],4),(green,0))]
+def wide_open(a,b):
+    e=(a-16,b-16,a+CELL+16,b+CELL+16); c=shapely.make_valid(shapely.clip_by_rect(COUNTRY,*e)).intersection(box(*e)); c=c.intersection(around)
+    if c.is_empty: return c
+    q=box(*e).buffer(5); solid=[shapely.buffer(g,d) if d else g for t,d in full for g in [shapely.make_valid(shapely.clip_by_rect(t.geometries[k],*q.bounds)) for k in t.query(q,predicate='intersects')]]
+    return c.difference(unary_union(solid)).buffer(-5).buffer(5).intersection(box(a,b,a+CELL,b+CELL))
+a0,b0,a1,b1=map(int,COUNTRY.intersection(around).bounds); open_=unary_union([p.buffer(.01) for a in range(a0//CELL*CELL,a1+1,CELL) for b in range(b0//CELL*CELL,b1+1,CELL) for p in polys(wide_open(a,b))])
+fields=[p.simplify(.3) for p in polys(open_) if p.area>900 and (p.area>4000 or not crops.contains(p.representative_point()))]; fields=[q for p in fields for q in polys(shapely.make_valid(p))]; green+=fields; print('fields',len(fields),round(sum(p.area for p in fields)))
 # woods: the map draws hardly a tree in those OpenStreetMap knows, so they are planted here, one about every 16 m
 woods=[q for r in rows('land') if r.get('class') in('forest','wood') and 'olygon' in r['geometry']['type'] for q in polys(G.geom(r).buffer(0).intersection(wide))]; seed=np.random.default_rng(7); have=shapely.STRtree(shapely.points(at)); solid=shapely.STRtree([m[0] for m in mass]); lanes=shapely.STRtree(pieces); planted=[]
 for w in[w for w in woods if w.area>100]:
@@ -106,9 +118,9 @@ for w in[w for w in woods if w.area>100]:
     planted+=[tuple(p) for p in q[~bad]]
 at+=[p for p in dict.fromkeys(planted) if not shapely.contains_xy(ZU,*p)]; print('planted in the woods',len(planted),'on',round(sum(w.area for w in woods)))
 # their floor is grass too, like the slope of Monte Mario towards the river
-slope=Polygon([(-1150,-2150),(-790,-2150),(-790,-1650),(-900,-1300),(-1000,-900),(-1150,-900)]); near_=lambda g,l:[l[k] for k in shapely.STRtree(l).query(g,predicate='intersects')]; walls_=[m[0] for m in mass]; more_=[]
+slope=Polygon([(-1150,-2150),(-790,-2150),(-790,-1650),(-900,-1300),(-1000,-900),(-1150,-900)]); near_=lambda g,t:[t.geometries[k] for k in t.query(g,predicate='intersects')]; roads_,walls_,green_,river_=(shapely.STRtree(l) for l in(pieces,[m[0] for m in mass],green,polys(ZU))); more_=[]
 for w in [w for w in woods if w.area>300]+[slope.intersection(wide)]:
-    q=w.difference(unary_union([p.buffer(1.8) for p in near_(w,pieces)]+[p.buffer(4) for p in near_(w,walls_)]+[p.buffer(.2) for p in near_(w,green+more_)]+[ZU])).buffer(-2).buffer(2)
+    q=w.difference(unary_union([p.buffer(1.8) for p in near_(w,roads_)]+[p.buffer(4) for p in near_(w,walls_)]+[p.buffer(.2) for p in near_(w,green_)+[p for p in more_ if p.intersects(w)]]+near_(w,river_))).buffer(-2).buffer(2)
     more_+=[a for p in polys(q) for a in polys(shapely.make_valid(p.simplify(.3))) if a.area>60]
 green+=more_; print('floors of the woods',len(more_),round(sum(p.area for p in more_)))
 # lakes and ponds: neither grass nor trees in them
@@ -120,7 +132,7 @@ for r,g in S:   # where people cross: OpenStreetMap draws each crossing as a lin
 pickle.dump(dict(houses=houses,plot=[p for p in plots if p.intersects(wide)],green=green,road=pieces,river=ZU,tree=at,kinds=kinds,lamp=pt('street_lamp'),bench=pt('bench'),signal=pt('traffic_signals'),walk=walk),open(OUT+'/survey.pkl','wb'))
 print('volumes',len(mass),'buildings',len(E),'houses',len(houses),'roadway',len(pieces),round(sum(p.area for p in pieces if p.intersects(land))),'trees',len(at),'of them from OpenStreetMap',more,'crossings',len(walk),'lamps',len(pt('street_lamp')),'benches',len(pt('bench')),'signals',len(pt('traffic_signals')))
 # ---- the plan
-HOODS=('Prati','Borgo','Della Vittoria','Campo Marzio','Ponte','Flaminio','Trionfale','Aurelio','Civitas Vaticana - Città del Vaticano','Trastevere','Regola','Parione','Colonna','Trevi','Pigna',"Sant'Eustachio","Sant'Angelo",'Campitelli','Ripa','Monti','Esquilino','Celio','Ludovisi','Sallustiano','Castro Pretorio','Pinciano','Salario','San Saba','Gianicolense','Testaccio','Ostiense','Portuense','Ardeatino','Appio-Latino','Appio-Pignatelli','Appio Claudio','Torricola','Tuscolano','Prenestino-Labicano','Tiburtino','Nomentano','Parioli','Tor di Quinto','Primavalle','Trieste','Val Melaina','Monte Sacro','Pietralata','Collatino','Prenestino-Centocelle','Don Bosco','Alessandrino','Torre Spaccata','Torre Maura','Capannelle','E.U.R.','Giuliano-Dalmata','Fonte Ostiense','Torrino')
+HOODS=('Prati','Borgo','Della Vittoria','Campo Marzio','Ponte','Flaminio','Trionfale','Aurelio','Civitas Vaticana - Città del Vaticano','Trastevere','Regola','Parione','Colonna','Trevi','Pigna',"Sant'Eustachio","Sant'Angelo",'Campitelli','Ripa','Monti','Esquilino','Celio','Ludovisi','Sallustiano','Castro Pretorio','Pinciano','Salario','San Saba','Gianicolense','Testaccio','Ostiense','Portuense','Ardeatino','Appio-Latino','Appio-Pignatelli','Appio Claudio','Torricola','Tuscolano','Prenestino-Labicano','Tiburtino','Nomentano','Parioli','Tor di Quinto','Primavalle','Trieste','Val Melaina','Monte Sacro','Pietralata','Collatino','Prenestino-Centocelle','Don Bosco','Alessandrino','Torre Spaccata','Torre Maura','Capannelle','E.U.R.','Giuliano-Dalmata','Fonte Ostiense','Torrino','Torrenova','Casal Morena','Tor di Valle')
 hoods=[[name(r),r['subtype'],[[round(v,1) for v in p] for p in max(polys(G.geom(r)),key=lambda q:q.area).simplify(3).exterior.coords]] for r in rows('division_area') if name(r) in HOODS and 'olygon' in r['geometry']['type']]
 for h in hoods:
     if h[0].startswith('Civitas'): h[0],h[1]='Città del Vaticano','neighborhood'

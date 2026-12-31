@@ -2,6 +2,12 @@ import { mix } from './line.js';
 /* Outlines on the ground as flat lists [x, z, x, z, ...]. */
 /** Whether a place lies inside one. */
 export const inside = (r, x, z) => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z) && x < (r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]) c = !c; return c; };
+/** Where it crosses the line at this z, from low x to high. A place there is inside() when an odd number of crossings lies past it. */
+export function crossings(r, z) {
+  const at = [];
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if ((r[i + 1] > z) !== (r[j + 1] > z)) at.push((r[j] - r[i]) * (z - r[i + 1]) / (r[j + 1] - r[i + 1]) + r[i]);
+  return at.sort((a, b) => a - b);
+}
 /** Whether it lies inside the first of several outlines and in none of the others, which are holes. */
 export function within(rings, x, z) { let c = false; for (const r of rings) if (inside(r, x, z)) c = !c; return c; }
 /** inside() for an outline kept as points: [[x, z], [x, z], ...]. */

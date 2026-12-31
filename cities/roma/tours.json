@@ -108,6 +108,14 @@
    ["Aqua Alexandrina", 12.5739, 41.8785, "The last of the ancient aqueducts"],
    ["Church of the Jubilee", 12.5852, 41.8822, "Three sails of white concrete by Richard Meier"]
   ]},
+  {"id": "monte-sacro", "name": "Monte Sacro and the Aniene", "about": "From the African quarter to a garden suburb, the hill where the plebs went on strike and an old bridge", "stops": [
+   ["African quarter", 12.5184, 41.9318, "Streets named after lost colonies"],
+   ["Piazza Conca d’Oro", 12.5279, 41.9393, "Beside the green valley of the Aniene"],
+   ["Piazza Sempione", 12.5356, 41.9356, "The heart of a garden suburb begun in 1920"],
+   ["Monte Sacro", 12.5347, 41.9340, "The plebs left Rome for this hill in 494 BC"],
+   ["Ponte Nomentano", 12.5325, 41.9336, "A Roman bridge with a castle on its back"],
+   ["Sant’Agnese fuori le Mura", 12.519, 41.9226, "Down Via Nomentana to a church over catacombs"]
+  ]},
   {"id": "eur", "name": "The EUR", "about": "White halls of a world’s fair that war called off, a lake, a cloud and an amusement park", "stops": [
    ["Salone delle Fontane", 12.4691, 41.8373, "Mosaics and fountains at the gate of a fair that never opened"],
    ["Square Colosseum", 12.4659, 41.8365, "Fifty-four arches on every side"],

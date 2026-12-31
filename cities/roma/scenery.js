@@ -37,30 +37,32 @@ const BASIN = 59.8; // from the obelisk to the middle of each fountain, as mappe
 // ---- the river
 const embankment = once(() => { const s = new Sheet(12, 14, 40); s.stone('#d2c7ae', 1.3, .6).r(0, 12.7, 12, .5, '#e0d6be').stains(40, .12); s.r(0, 0, 12, 2.2, 'rgba(60,62,42,.38)'); return s; });
 const away = (r, x, z) => Math.min(...r.map(([a, b], i) => { const [c, d] = r[(i + 1) % r.length], dx = c - a, dz = d - b, t = nearestAlong(x, z, a, b, dx, dz); return Math.hypot(x - a - dx * t, z - b - dz * t); }));
-/** South of the Marconi bridge no walls hold the river: the ground falls to it, overgrown. */
-const WILD = 6000, overgrown = once(() => { const s = new Sheet(12, 12, 24); s.r(0, 0, 12, 12, '#6d7440'); s.stains(60, .2); return s.r(0, 0, 12, 1.4, '#5a5236'); });
+/** South of the Marconi bridge, above Tor di Quinto and along the Aniene no walls hold the river: the ground falls to it, overgrown. */
+const wild = (x, z) => z > 6000 || z < -4000 || x > 2900 && z < -1000, overgrown = once(() => { const s = new Sheet(12, 12, 24); s.r(0, 0, 12, 12, '#6d7440'); s.stains(60, .2); return s.r(0, 0, 12, 1.4, '#5a5236'); });
+/** Whether an edge of the river runs along a bridge: there it has arches instead of a bank. */
+const spanned = (a, b, c, d) => RIVER.bridges.some(q => away(q, (a + c) / 2, (b + d) / 2) < 3.2);
 function slopes(w) {
   for (const ring of RIVER.walls) {
     const s = areaOf(ring) > 0 ? 1 : -1, P = sidesOf(ring).flatMap(q => pieces(q)).filter(([a, b, c, d]) => Math.hypot(c - a, d - b) > .05), out = P.map(([a, b, c, d]) => { const L = Math.hypot(c - a, d - b); return [-(d - b) / L * s, (c - a) / L * s]; });
     const foot = i => { const p = out[(i + P.length - 1) % P.length], q = out[i % P.length], x = p[0] + q[0], z = p[1] + q[1], L = Math.max(.6, Math.hypot(x, z)), [a, b] = P[i % P.length]; return [a + x / L * 6, -1, b + z / L * 6]; };
-    P.forEach(([a, b, c, d], i) => { if (b < WILD) return; const n = [out[i][0] * .5, .85, out[i][1] * .5], L = Math.hypot(c - a, d - b) / 12; w.tri(overgrown(), [foot(i), foot(i + 1), [c, street(c, d) + .05, d], [a, street(a, b) + .05, b]], [[0, 0], [L, 0], [L, 1], [0, 1]], n); });
+    P.forEach(([a, b, c, d], i) => { if (!wild(a, b) || spanned(a, b, c, d)) return; const n = [out[i][0] * .5, .85, out[i][1] * .5], L = Math.hypot(c - a, d - b) / 12; w.tri(overgrown(), [foot(i), foot(i + 1), [c, street(c, d) + .05, d], [a, street(a, b) + .05, b]], [[0, 0], [L, 0], [L, 1], [0, 1]], n); });
   }
 }
 function banks(w) {
   for (const r of RIVER.walls) {
     const A = areaOf(r);
     for (let [a, b, c, d] of sidesOf(r).flatMap(s => pieces(s))) {
-      const L = Math.hypot(c - a, d - b); if (L < .05) continue; const s = A > 0 ? 1 : -1, n = [-(d - b) / L * s, 0, (c - a) / L * s], ex = (c - a) / L * .3, ez = (d - b) / L * .3; if (b > WILD) continue;
+      const L = Math.hypot(c - a, d - b); if (L < .05) continue; const s = A > 0 ? 1 : -1, n = [-(d - b) / L * s, 0, (c - a) / L * s], ex = (c - a) / L * .3, ez = (d - b) / L * .3; if (wild(a, b)) continue;
       a += n[0] * .4 - ex; b += n[2] * .4 - ez; c += n[0] * .4 + ex; d += n[2] * .4 + ez; // it stands a little into the river, before the cut edge of the ground
       const y0 = street(a, b), y1 = street(c, d), top = .95, t = .7, X = -n[0] * t, Z = -n[2] * t;
-      const span = RIVER.bridges.some(q => away(q, (a + c) / 2, (b + d) / 2) < 3.2), foot = span ? -.9 : 0;
+      const span = spanned(a, b, c, d), foot = span ? -.9 : 0;
       if (!span) w.tri(embankment(), [[a, -1, b], [c, -1, d], [c, y1, d], [a, y0, b]], [[0, 0], [L / 12, 0], [L / 12, 1], [0, 1]], n); // down to the water; under a bridge there is an arch instead
       const P = [[a, y0 + foot, b], [c, y1 + foot, d], [c, y1 + top, d], [a, y0 + top, b]], Q = P.map(([x, y, z], i) => [x + X, i < 2 ? y - (span ? 0 : .5) : y, z + Z]);
       w.add(flat(P, n, TRAVERTINE), flat([Q[1], Q[0], Q[3], Q[2]], [-n[0], 0, -n[2]], TRAVERTINE), flat([P[3], P[2], Q[2], Q[3]], [0, 1, 0], PALE));
     }
   }
 }
-function quays(w) { for (const [y, [ring, ...holes]] of RIVER.quay) { const wild = ring[0][1] > WILD; w.cap(ring, y, wild ? '#747e3f' : '#a39b88', holes); w.block(ring, -1, y - .05, wild ? '#6d7440' : '#93897a'); } }
+function quays(w) { for (const [y, [ring, ...holes]] of RIVER.quay) { const green = wild(...ring[0]); w.cap(ring, y, green ? '#747e3f' : '#a39b88', holes); w.block(ring, -1, y - .05, green ? '#6d7440' : '#93897a'); } }
 /** A bridge is a slab as wide as the map has it, with round arches cut through from side to side. */
 function bridge(w, ring) {
   let best = null; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > .5) { const u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], A = ring.map(v => v[0] * u[0] + v[1] * u[1]), B = ring.map(v => -v[0] * u[1] + v[1] * u[0]), a = [Math.min(...A), Math.max(...A), Math.min(...B), Math.max(...B)], s = (a[1] - a[0]) * (a[3] - a[2]); if (!best || s < best.s) best = { s, u, a }; } });

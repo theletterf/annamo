@@ -13,7 +13,7 @@ from fronts import survey,fronts
 T=G.TILE; polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 def picture(D,W):   # there is no aerial photograph with a clear licence: roofs, streets and lawns in their usual colors, for what is seen from afar
     import pyogrio,cv2
-    tl=json.load(open(W+'/plan.json'))['tiles']; m=2.4; x0,x1=min(t[0] for t in tl)*T-1600,(max(t[0] for t in tl)+1)*T+1600; z0,z1=min(t[1] for t in tl)*T-1600,(max(t[1] for t in tl)+1)*T+1600
+    tl=json.load(open(W+'/plan.json'))['tiles']; m=3.0; x0,x1=min(t[0] for t in tl)*T-1600,(max(t[0] for t in tl)+1)*T+1600; z0,z1=min(t[1] for t in tl)*T-1600,(max(t[1] for t in tl)+1)*T+1600
     c=np.array([G.utm(x,z) for x in(x0,x1) for z in(z0,z1)]); bb=(*c.min(0),*c.max(0)); H,Wd=round((z1-z0)/m),round((x1-x0)/m); im=np.full((H,Wd,3),(142,160,172),np.uint8)
     def layer(n): _,_,g,_=pyogrio.raw.read(f'{D}/{n}.shp',bbox=bb); return shapely.transform(shapely.force_2d(shapely.from_wkb(g)),G.loc)
     px=lambda r:np.round((np.asarray(r)-(x0,z0))/m*16).astype(np.int32); rng=np.random.default_rng(5)

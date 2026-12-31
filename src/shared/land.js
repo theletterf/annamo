@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { inside, bounds } from './ring.js';
+import { inside, bounds, crossings } from './ring.js';
 import { listAt } from './lists.js';
 /* The lie of the land. Heights stand on a grid 16 m apart, and between them the ground is flat triangles, cut along x-z. Whatever lies on
    the ground is cut along the same lines, so that street, pavement and paint always share one surface.
@@ -14,7 +14,11 @@ export const land = { rings: [], h: null, nx: 0, nz: 0, x0: 0, z0: 0, load(d) { 
     const h = this.h, u = this.under ??= h.slice(), at = this.nx, zone = this.zone ??= new Uint8Array(h.length); for (const [k, v] of low) u[k] = v / 10; for (const [k, v] of up) h[k] = v / 10;
     this.rings.push(ring); this.wall ??= new Map(); const cell = (i, j) => (j - this.z0) * at + i - this.x0;
     const [a, c, b, d] = bounds(ring);
-    for (let i = Math.floor(a / G); i * G < b; i++) for (let j = Math.floor(c / G); j * G < d; j++) if (inside(ring, (i + .5) * G, (j + .5) * G)) zone[cell(i, j)] = 1;
+    // a row of squares at a time: a long river has thousands of corners, too many to go through for each square
+    for (let j = Math.floor(c / G); j * G < d; j++) {
+      const past = crossings(ring, (j + .5) * G);
+      for (let i = Math.floor(a / G), k = 0; i * G < b; i++) { while (k < past.length && past[k] <= (i + .5) * G) k++; if ((past.length - k) % 2) zone[cell(i, j)] = 1; }
+    }
     // where the outline passes, a point has to be looked at by itself; only the wall itself is a fold of the ground
     for (let i = 0, n = ring.length; i < n; i += 2) { const x0 = ring[i], z0 = ring[i + 1], x1 = ring[(i + 2) % n], z1 = ring[(i + 3) % n], m = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 4); for (let k = 0; k <= m; k++) zone[cell(Math.floor((x0 + (x1 - x0) * k / m) / G), Math.floor((z0 + (z1 - z0) * k / m) / G))] = 2; }
     for (let i = 0; i + 1 < line.length; i++) { if (!line[i] || !line[i + 1]) continue; /* null: the wall ends, and another begins */ const [x0, z0] = line[i], [x1, z1] = line[i + 1], l = Math.hypot(x1 - x0, z1 - z0), s = [(z1 - z0) / l, -(x1 - x0) / l]; s.push(x0 * s[0] + z0 * s[1], x0, z0, x1, z1); const m = Math.ceil(l * 4); for (let k = 0; k <= m; k++) { const q = cell(Math.floor((x0 + (x1 - x0) * k / m) / G), Math.floor((z0 + (z1 - z0) * k / m) / G)), r = listAt(this.wall, q); if (!r.includes(s)) r.push(s); } }
