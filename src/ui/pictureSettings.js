@@ -1,12 +1,13 @@
 import { RETRO } from '../render/retro.js';
 import { graphicsURL } from '../render/graphics.js';
-import { DETAIL } from '../shared/detail.js';
+import { DETAIL, MOBILE } from '../shared/detail.js';
 import { keepRide } from '../shared/store.js';
 import { leaving } from './wait.js';
 
 const WHY = {
   fault: 'The last ride stopped by itself, so this one draws fewer people and cars and less of what is far away.',
-  power: 'Your phone seems to be saving power, so the game draws fewer people and cars and less of what is far away.'
+  power: 'Your phone seems to be saving power, so the game draws fewer people and cars and less of what is far away.',
+  card: 'The graphics card of this phone seems to be a slow one, so the game draws fewer people and cars and less of what is far away.'
 };
 
 /** The settings of the picture that need the city built again: detail, WebGPU and the look of the 1990s.
@@ -15,11 +16,12 @@ export function wirePictureSettings({ $, store, native, lighter, ride }) {
   const engine = $('#webgpu'), quality = $('#quality'), looks = $('#looks'), again = $('#re');
   const look = RETRO ? 'retro' : 'today', asked = new URLSearchParams(location.search).has('webgpu');
   engine.checked = native;
-  if (lighter) {
+  if (lighter && !MOBILE) $('#qualityHelp').textContent = 'The graphics card of this computer seems to be a slow one, so the game starts with Lighter. Pick Full to see everything anyway.';
+  else if (lighter) {
     quality.prepend(new Option('Mobile, lighter', ''));
     $('#qualityHelp').textContent = `${WHY[lighter]} Pick Mobile to see more anyway.`;
   }
-  const now = quality.value = lighter ? '' : DETAIL;
+  const now = quality.value = !lighter ? DETAIL : MOBILE ? '' : 'low';
   looks.value = look;
   if (RETRO || !navigator.gpu || (asked && !native)) {
     engine.disabled = true;

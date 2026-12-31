@@ -55,6 +55,10 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | Rome's monuments in `cities/roma/public/monuments/` | [Offlined Landmarks 3D](https://github.com/Aruvaro-Chulvi/OfflinedLandmarks3D) by Álvaro C. Chulvi, changed | CC BY 4.0 |
 | Rome's statues and fountains in the same folders | Scans from Objaverse 1.0 and Sketchfab by way of Zenodo, each named in `cities/roma/credits.html`, changed | CC BY 4.0 |
 
+## Speed of graphics cards
+
+The tables that tell a slow Android phone from a quick one come with [detect-gpu](https://github.com/pmndrs/detect-gpu) (MIT), made from results of [GFXBench](https://gfxbench.com).
+
 ## Fonts, icons and sound
 
 | Files | Source | Terms |

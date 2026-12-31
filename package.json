@@ -21,6 +21,7 @@
     "check:speed": "node tools/checks/speed_check.mjs"
   },
   "dependencies": {
+    "@pmndrs/detect-gpu": "^6.0.37",
     "hls.js": "^1.7.5",
     "meshoptimizer": "^1.3.0",
     "three": "^0.188.0",
