@@ -1,5 +1,6 @@
 import { VOICES } from '#city/facts';
 import { today, wet } from '../sky/weather.js';
+import { tap } from './mixer.js';
 import { remarks, fits, placeTopic, weatherTopic, weatherShare } from './remarks.js';
 const series = (prefix, count, start = 1) =>
   Array.from({ length: count }, (_, i) => prefix + '-' + String(start + i).padStart(2, '0'));
@@ -93,9 +94,12 @@ export function streetClips(ctx, bus) {
       src.buffer = data;
       clip.volume *= trim;
       gain.gain.value = 0;
-      src.connect(gain).connect(pan).connect(bus);
+      src.connect(gain);
+      pan.connect(bus);
+      const release = tap(ctx, slot === 'voice' ? 'voices' : slot === 'monster' ? 'zombies' : name, gain, pan,
+        { level: () => gain.gain.value * bus.gain.value, detail: slot === 'voice' || slot === 'monster' ? name : '' });
       Object.assign(clip, { src, gain, pan });
-      src.onended = () => { if (active.get(slot) === clip) active.delete(slot); };
+      src.onended = () => { release(); if (active.get(slot) === clip) active.delete(slot); };
       src.start();
     } catch {
       if (active.get(slot) === clip) active.delete(slot);

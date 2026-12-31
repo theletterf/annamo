@@ -39,6 +39,8 @@ import { RETRO, retroPicture } from './render/retro.js';
 import { makeSound } from './sound/sound.js';
 import { makeRadio } from './ui/radio.js';
 import { wireRadio } from './ui/radioPanel.js';
+import { wireDebugPanel } from './ui/debugPanel.js';
+import { wireHudPanels } from './ui/hudPanels.js';
 import { Pace } from './render/pace.js';
 import { fillStreet } from './render/fullness.js';
 import { CHOSEN, DETAIL, FAULT, MOBILE, SLOW } from './shared/detail.js';
@@ -281,6 +283,8 @@ async function boot(saved = {}) {
   const below = makeSubway({ renderer, cam, lines: rails, metro, hi, native });
   const trips = makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way, travel: travelBy, journeys }, game);
   const viewSize = makeViewSize({ renderer, view, cam, post, pace, opt, dots: () => game.bench?.watch.dots });
+  const debug = wireDebugPanel({ $, post, sky, viewSize, radio, muted: () => store.get('mute', false), me, people, traffic, onboard, say });
+  wireHudPanels({ $, panels: [['#tune', '#tuner', yes => { $('#tuner').hidden = !yes; $('#tune').setAttribute('aria-expanded', yes); }], ['#bug', '#debug', debug.open]] });
   const climate = makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple: temple?.lights, hour: () => opt.hour, native });
   const askedDay = Q.get('day');
   const day = BENCH ? 'weekday' : ['weekday', 'saturday', 'sunday'].includes(askedDay) ? askedDay : localDay(CLOCK, new Date());

@@ -17,9 +17,9 @@ export const radioLevel = ({ volume, blurred = false }) => clamp(volume) * (blur
  */
 export function makeRadio({ stations = FACTS.RADIO ?? [], audio = () => new Audio(), loadHls = () => import('hls.js/light').then(m => m.default), changed = () => {}, patience = PATIENCE, station = stations[0]?.id, volume = .6 } = {}) {
   let el, hls, timer, call = 0, wanted = false, state = 'off', muted = false, hidden = false, blurred = false;
-  let at = Math.max(0, stations.findIndex(s => s.id === station));
+  let at = Math.max(0, stations.findIndex(s => s.id === station)), trim = 1;
   const tell = s => { state = s; changed(s, stations[at]); };
-  const level = () => { if (el) el.volume = radioLevel({ volume, blurred }); };
+  const level = () => { if (el) el.volume = clamp(radioLevel({ volume, blurred }) * trim); };
   const hangUp = () => {
     call++; clearTimeout(timer); hls?.destroy(); hls = null;
     if (el) { el.onplaying = el.onwaiting = el.onerror = el.onended = null; el.pause(); el.removeAttribute('src'); el.load(); }
@@ -58,6 +58,8 @@ export function makeRadio({ stations = FACTS.RADIO ?? [], audio = () => new Audi
     /** The next station up or down the dial; switches the radio on. */
     turn(step) { if (stations.length) this.play(stations[(at + step + stations.length) % stations.length].id); },
     setVolume(v) { volume = clamp(v); level(); },
+    /** The debug panel's own turn of the knob, on top of the volume chosen. */
+    trim(k) { trim = k; level(); },
     mute(v) { if (muted === !!v) return; muted = !!v; if (wanted) sync(); },
     setFocus(isBlurred, isHidden) { blurred = !!isBlurred; level(); if (hidden === !!isHidden) return; hidden = !!isHidden; if (wanted) sync(); },
   };

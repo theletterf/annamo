@@ -12,7 +12,7 @@ On the map, use the **left stick** to pan and the **triggers** to zoom. **X / Sq
 
 In front of a metro entrance, press **G** or tap **Go down**. Step into a train when its doors open, and get off at any station of the 14 lines. Passages in the halls lead to other lines, and the stairs and lifts at any station on the map bring you back to the street.
 
-Press **O** for the radio, and **,** or **.** for another station, or choose one in the pause menu. It plays live streams straight from the broadcasters: in Barcelona eight public stations of 3Cat and RNE, elsewhere the city's own. It is off until you switch it on, and until then no broadcaster is contacted. The stations are listed in `radio.js` in the city's folder.
+Press **O** for the radio, and **,** or **.** for another station, or choose one with the radio button at the top of the screen. It plays live streams straight from the broadcasters: in Barcelona eight public stations of 3Cat and RNE, elsewhere the city's own. It is off until you switch it on, and until then no broadcaster is contacted. The stations are listed in `radio.js` in the city's folder.
 
 The red line on the map is the path you have ridden; **Clear my path** wipes it, and brings it back if you tap again before closing the map.
 
@@ -113,7 +113,7 @@ Browsers usually allow 16 textures in a shader, but Brave on an Android phone al
 
 ## Speed test
 
-Open the game with [`?bench`](https://bike-through-barcelona.algernon.workers.dev/?bench), or start the **Speed test** under Pause, **Picture**. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, how long the start took, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride. The minute begins once every picture is there (see [How it draws](#how-it-draws)); the result gives both that moment and the earlier one from which one could ride.
+Open the game with [`?bench`](https://bike-through-barcelona.algernon.workers.dev/?bench), or start the **Speed test** with the debug button at the top of the screen. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, how long the start took, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride. The minute begins once every picture is there (see [How it draws](#how-it-draws)); the result gives both that moment and the earlier one from which one could ride.
 
 Use `?bench=start&q=high` to measure a minute standing still at the starting point in Full detail, with traffic and pedestrians moving. In Barcelona this faces El Corte Inglés in Plaça de Catalunya. Compare the same browser, window size and power setting, using the reported pixel dimensions to check that the resolution matches. Add `&why` for the diagnostic laps.
 

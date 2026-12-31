@@ -1,6 +1,7 @@
 import { vortexSound } from './vortex.js';
 import { bearing } from './samples.js';
 import { carGearRpm } from '../player/travel.js';
+import { tap } from './mixer.js';
 /* What drives: the rider's own motor, and the nearest engines that pass. */
 export const motors = ['car', 'electric', 'bus', 'rail', 'pedal', 'coast', 'drone'];
 const MOST = 6;
@@ -40,7 +41,9 @@ export function motorClips(ctx, bus) {
         gain.gain.value = 0;
         src.buffer = sample.buffer;
         src.loop = true;
-        src.connect(gain).connect(stereo).connect(bus);
+        src.connect(gain);
+        stereo.connect(bus);
+        src.onended = tap(ctx, kind === 'siren' ? 'ambulance' : 'motor-' + kind, gain, stereo, { level: () => gain.gain.value * bus.gain.value });
         src.start(0, Math.random()*src.buffer.duration);
         voices.set(key, v = { src, gain, stereo, kind });
       }

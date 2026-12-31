@@ -37,7 +37,7 @@ function onRound({ r, s }) {
 const stand = (q, y) => M.compose(V.set(q.x, y, q.z), Q.setFromAxisAngle(Y, q.yaw), S.setScalar(q.h));
 
 class People {
-  P = []; T = 0; zombies = false; deserted = false;
+  P = []; T = 0; zombies = false; deserted = false; off = false;
   #district; #lastRhythm;
   #first = true; #turn = 0; #mixed = false; #tracks = laid;
   #sky = { kind: 'clear', rain: 0, flash: 0 }; #was = this.#sky; #heat = false;
@@ -62,6 +62,12 @@ class People {
     this.deserted = on; this.again(); this.clearExtras();
   }
 
+  /** The debug panel's switch: the same, whatever the mode says. */
+  hide(off) {
+    if (this.off === off) return;
+    this.off = off; this.again(); this.clearExtras();
+  }
+
   /** Only the pigeons are left. */
   #alone(dt, me, at) {
     this.feet.begin(); this.pack.begin(me); this.pack.end();
@@ -71,7 +77,7 @@ class People {
   }
 
   update(dt, me, cam) {
-    if (this.deserted) return this.#alone(dt, me, cam?.position ?? me);
+    if (this.deserted || this.off) return this.#alone(dt, me, cam?.position ?? me);
     if (this.#first) {
       if (!this.tiles.blocks(me.x, me.z).length) return;
       const target = this.#population(me);

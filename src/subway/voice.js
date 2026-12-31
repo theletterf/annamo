@@ -1,4 +1,5 @@
 import { SHORT, SPOKEN, WORDS } from '#city/facts';
+import { tap } from '../sound/mixer.js';
 /* The voice in the train that names the next stop. One recording per station in the city's metro/, made by tools/assets/metro_voice.mjs.
    Original recordings: those of the real metro belong to TMB. */
 /** What the voice says for a station: numbers and short forms in full. */
@@ -23,7 +24,9 @@ export function speaker(ctx, out) {
 const DRIVE = 3.2, LOUD = .62;
 /** The voice, through that loudspeaker. say(name) to announce, load(name) to fetch it beforehand, hush() to stop. */
 export function announcer(ctx, out, get = fetch, folder = 'metro', lead = null) {
-  const kept = new Map(), into = speaker(ctx, out); let call = 0, now = [];
+  const kept = new Map(), own = ctx.createGain(); let call = 0, now = [], playing = false;
+  const into = speaker(ctx, own);
+  tap(ctx, folder === 'metro' ? 'metro-voice' : 'stop-voice', own, out, { level: () => playing ? 1 : 0 });
   const load = name => {
     if (!kept.has(name)) {
       const p = get(`./${folder}/${clip(name)}.mp3`).then(r => { if (!r.ok) throw Error(r.status); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).catch(() => { kept.delete(name); return null; });
@@ -31,10 +34,11 @@ export function announcer(ctx, out, get = fetch, folder = 'metro', lead = null) 
     }
     return kept.get(name);
   };
-  const hush = () => { call++; for (const s of now) try { s.stop(); } catch { /* it had ended */ } now = []; };
+  const hush = () => { call++; playing = false; for (const s of now) try { s.stop(); } catch { /* it had ended */ } now = []; };
   return { load, hush, async say(name) {
     hush(); const mine = call, t = ctx.currentTime, parts = await Promise.all((lead ? [lead, name] : [name]).map(load)); if (parts.includes(null) || mine !== call || ctx.currentTime - t > LATE) return false;
     let at = ctx.currentTime;
-    now = parts.map(data => { const s = ctx.createBufferSource(); s.buffer = data; s.connect(into); s.start(at); at += data.duration + .12; return s; }); return true;
+    now = parts.map(data => { const s = ctx.createBufferSource(); s.buffer = data; s.connect(into); s.start(at); at += data.duration + .12; return s; });
+    playing = true; now.at(-1).onended = () => { if (mine === call) playing = false; }; return true;
   } };
 }
