@@ -1,3 +1,5 @@
+import { roomFadeGLSL } from './roomGeometry.js';
+
 // Analytic geometry seen through the same window and entrance as the depth photos.
 // Intersections are in metres along a ray whose inward component is 1.
 const number = value => value.toFixed(3);
@@ -13,7 +15,7 @@ export function shopGeometryGLSL(layout) {
 uniform float uShopGeometry;
 float shopGeometryWeight(int tile, float dist) {
   if (tile != ${tile} || uShopGeometry < .5) return 0.;
-  return 1. - smoothstep(9., 13., dist);
+  return ${roomFadeGLSL};
 }
 const vec3 sgSize = ${vector(size)};
 const vec4 sgPatches[${patches.length}] = vec4[${patches.length}](${patches.map(vector)});

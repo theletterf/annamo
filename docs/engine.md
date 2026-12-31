@@ -54,7 +54,7 @@ Light: two photographed skies turned to where the sun stands (`src/sky/sky.js`),
 
 Windows use [interior mapping](https://www.gamedeveloper.com/programming/interior-mapping-rendering-real-rooms-without-geometry). Homes and offices draw from 20 panoramic views and 16 generated apartment layouts, each with a depth map (`src/buildings/homeRooms.js`), and one house keeps to one tone of curtains. If those pictures do not load, the rooms stay plain. Procedural windows have explicit glass masks. On photographed façades, only likely panes detected offline in the image sheets get the effect. All room layouts are illustrative.
 
-The 48 shop interiors include 16 alternate layouts. Each occupied storefront picks a layout for its trade from its stable seed. The shader traces the view across 0.75 to 1.10 m of clear floor first. Rays that meet the sides, floor or ceiling stop there. Beyond the entrance, two depth layers let the viewer see behind nearby objects. The entrance is a visual effect and shops cannot be entered.
+The 48 shop interiors include 16 alternate layouts. Each occupied storefront picks a layout for its trade from its stable seed. The shader traces the view across 0.75 to 1.10 m of clear floor first. Rays that meet the sides, floor or ceiling stop there. In Barcelona, WebGL 2 draws furnished shops, homes and offices at full detail up to 50 metres from the glass. Between 50 and 58 metres it blends into the two-layer depth photographs. Add `?roomInteriors=photo` to compare the photographic version. The entrance is a visual effect and shops cannot be entered.
 
 ## Street detail and seasons
 

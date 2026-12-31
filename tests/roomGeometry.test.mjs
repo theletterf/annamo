@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOM_INTERIORS } from '../cities/barcelona/roomInteriors.js';
 import { BAR_INTERIOR } from '../cities/barcelona/barInterior.js';
-import { ROOMS } from '../src/buildings/shopRooms.js';
-import { HOMES, OFFICES } from '../src/buildings/homeRooms.js';
+import { ROOMS, shopGLSL } from '../src/buildings/shopRooms.js';
+import { HOMES, OFFICES, homeGLSL } from '../src/buildings/homeRooms.js';
 import { roomGeometryData } from '../src/buildings/roomGeometry.js';
 
 test('Barcelona has a distinct reconstruction for every tile in both atlases', () => {
@@ -51,4 +51,10 @@ test('the geometry texture contains each primitive and bounds its group', () => 
     const original = room.objects.map(([low, high, , oval]) => [...low, ...high, Number(oval)].map(Math.fround).join(','));
     assert.deepEqual(geometry.sort(), original.sort());
   }
+});
+
+test('shops, the measured bar and upper floors keep full geometry through 50 metres', () => {
+  const fade = '1. - smoothstep(50., 58., dist)';
+  assert.equal(shopGLSL.split(fade).length - 1, 2);
+  assert.ok(homeGLSL.includes(fade));
 });

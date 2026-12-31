@@ -43,13 +43,16 @@ export function roomGeometryData(layouts) {
   return { data, width, height: rooms.length };
 }
 
+// Distance from the camera to the glass in metres, shared by every furnished room.
+export const roomFadeGLSL = '1. - smoothstep(50., 58., dist)';
+
 export const roomGeometryGLSL = `
 #ifndef ANNAMO_ROOM_GEOMETRY
 #define ANNAMO_ROOM_GEOMETRY
 uniform highp sampler2D uRoomBounds;
 uniform float uRoomGeometry;
 float builtRoomWeight(float dist) {
-  return uRoomGeometry * (1. - smoothstep(9., 13., dist));
+  return uRoomGeometry * (${roomFadeGLSL});
 }
 vec4 roomPart(int column, int row) {
   return texelFetch(uRoomBounds, ivec2(column,row), 0);
