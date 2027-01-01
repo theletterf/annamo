@@ -43,6 +43,7 @@ import { wireDebugPanel } from './ui/debugPanel.js';
 import { wireHudPanels } from './ui/hudPanels.js';
 import { Pace } from './render/pace.js';
 import { fillStreet } from './render/fullness.js';
+import { Doubts, knownCard, lookAtCard, tell } from './render/card.js';
 import { finePicture, forgetFiner } from './render/finer.js';
 import { CHOSEN, DETAIL, FAULT, MOBILE, SLOW, smoothed } from './shared/detail.js';
 import { countGood, lighten, pictureLost, watchPace } from './shared/lighter.js';
@@ -135,17 +136,26 @@ function firstWeather() {
   return BENCH ? 'clear' : store.get('weather', store.get('rain', false));
 }
 
-/** Whether the browser holds the page to 30 pictures a second, and why this ride is drawn lighter, if it is. */
-async function spareThePhone() {
-  const held = !!MOBILE && !BENCH && await watchPace(), why = FAULT ? 'fault' : held && !CHOSEN ? 'power' : null;
-  if (why) Object.assign(MOBILE, lighten(MOBILE));
-  return { held, why };
+/** What is known of the graphics card, where that matters. The tests ask for `still` and get what they always got. `?weak` shows
+    how a slow card's picture looks. */
+async function judgeCard(held) {
+  if (Q.has('weak')) return { by: 'time', value: 0, slow: true, settled: true };
+  if (Q.has('still')) return null;
+  if (BENCH || Q.has('gpu')) return lookAtCard(!!MOBILE); // to be told, not to be kept
+  return held || CHOSEN || FAULT || RETRO || Q.has('webgpu') ? null : knownCard(!!MOBILE);
+}
+/** Whether the browser holds the page to 30 pictures a second, what is known of the card, and why this ride is drawn lighter, if it is. */
+async function spareTheDevice() {
+  const held = !!MOBILE && !BENCH && await watchPace(), card = await judgeCard(held);
+  const why = FAULT ? 'fault' : BENCH || CHOSEN ? null : held ? 'power' : card?.slow ? 'card' : null;
+  if (why && MOBILE) Object.assign(MOBILE, lighten(MOBILE));
+  return { held, card, why };
 }
 
 async function boot(saved = {}) {
-  const { held, why: lighter } = await spareThePhone(); // before anything reads what a phone draws
+  const { held, card, why: lighter } = await spareTheDevice(); // before anything reads what a phone draws
   const opt = {
-    q: DETAIL,
+    q: lighter && !MOBILE ? 'low' : DETAIL,
     adapt: store.get('adapt', true),
     edges: store.get('edges', false),
     hour: +(Q.get('t') ?? (BENCH ? 16.8 : saved.hour ?? store.get('hour', 16.8))),
@@ -170,7 +180,7 @@ async function boot(saved = {}) {
   scene.matrixAutoUpdate = false;
   if (!native) {
     watchShaders(renderer, scene, hi ? 2 : 1);
-    if (Q.has('gpu')) gpuReport(renderer, __VERSION__);
+    if (Q.has('gpu')) gpuReport(renderer, __VERSION__, tell(card));
   }
   const world = { scene, renderer, solid, metro, camera: cam }, tiles = new Tiles(world, city.tiles, hi);
   const ground = { height: (x, z, y) => tiles.height(x, z, y), under: (x, z, y) => tiles.under(x, z, y), known: (x, z) => tiles.known(x, z), raised: (x, z) => tiles.raised(x, z) };
@@ -192,7 +202,8 @@ async function boot(saved = {}) {
   await step(.34);
   const people = buildPeople(scene, ground, tiles, hi), sky = buildSky(scene, renderer, hi), rider = makeRider(scene, sky.probe);
   // Who picked a detail gets just that, and a phone that ran out of memory stays as light as it starts.
-  const full = opt.adapt && !CHOSEN && !FAULT && !BENCH && !still && !RETRO ? fillStreet({ traffic, people, see(k) { REACH.k = k; }, store, budget: MOBILE }) : null;
+  const full = opt.adapt && !CHOSEN && !FAULT && !BENCH && !still && !RETRO ? fillStreet({ traffic, people, see(k) { REACH.k = k; }, store, budget: MOBILE, hi }) : null;
+  const doubts = full && !Q.has('weak') ? new Doubts(card) : null;
   // A finer picture where there is time to spare. Not for who chose less, nor for a phone that is short of memory or saving power.
   const finer = !native && !RETRO && !BENCH && !still && !FAULT && !lighter && !held && (MOBILE || hi)
     ? finePicture({ store, phone: !!MOBILE, full, changed: () => smooth() }) : null;
@@ -346,7 +357,7 @@ async function boot(saved = {}) {
   const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, native, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
   Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
   sky.probe.hide = on => { player.hide(on || photo.riderHidden); climate.hide(on); };
-  const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), held, benched: BENCH, opt, pace, full, finer, viewSize, world, tiles, ground, far, forest, port,
+  const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), held, benched: BENCH, opt, pace, full, doubts, finer, viewSize, world, tiles, ground, far, forest, port,
     sky, traffic, people, rider, player, parcelAt, sound, steer }, game);
   const cover = makeCover({ $, trip, view, camera, sound, native, quality: opt.q, benched: BENCH, skipFlight: Q.has('nofly') });
   await openCity({ $, scene, cam, me, renderer, native, sky, post, traffic, people, camera, picture, loop, world, weather, atlas: release });
@@ -379,7 +390,7 @@ async function boot(saved = {}) {
   crash.ride(() => ({ quality: MOBILE ? lighter ? 'Mobile, lighter' : 'Mobile' : hi ? 'Full' : 'Lighter', mode: trip.mode, x: me.x, z: me.z }));
   calm(renderer);
   let arrived = 0; settled().then(() => { arrived = performance.now(); if (!native) sky.probe.seen = null; }); // the town far off looks different in the reflections now
-  if (BENCH) game.bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
+  if (BENCH) game.bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, card: tell(card), edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
   window.claude?.hot?.snapshot?.(() => ({ hour: opt.hour, me: { x: me.x, z: me.z, yaw: me.yaw } }));
 }
 const go = saved => boot(saved).catch(e => {

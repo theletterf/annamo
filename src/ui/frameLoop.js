@@ -8,6 +8,7 @@ import { ROUTE } from '../render/bench.js';
 import { guardFrame } from '../render/graphics.js';
 import { mobileBuildBudget } from '../street/stream.js';
 import { MobileClock } from '../render/pace.js';
+import { TOP } from '../render/fullness.js';
 import { MOBILE } from '../shared/detail.js';
 import { clamp } from '../shared/numbers.js';
 import { makeHearing } from '../sound/hearing.js';
@@ -20,7 +21,7 @@ const SLOWER = 8; // pictures between two looks at what need not follow at once
 
 /** What happens from one picture to the next. `still`: only when asked to; `fixed`: always at the same size; `held`: the browser gives 30 pictures a second at most; `recover()` is there
     with WebGPU, for when a picture fails. */
-export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, still, fixed, held, benched, opt, pace, full, finer, viewSize, world, tiles, ground, far, forest, port,
+export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, still, fixed, held, benched, opt, pace, full, doubts, finer, viewSize, world, tiles, ground, far, forest, port,
   sky, traffic, people, rider, player, parcelAt, sound, steer }, game) {
   const { below, climate, onboard, camera, controls, flight, hud, metro, pad, picture, riding } = game;
   const { heard, listen } = makeHearing(me, tiles, people), count = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
@@ -165,6 +166,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
           if (!eased && pace.step(raw)) viewSize.later();
           full?.step(raw, pace.scale === 1, pace.scale < 1 || pace.wait > 0 || eased);
         }
+        doubts?.step(raw, pace.scale === 1 && full.level === TOP, pace.scale <= pace.min || eased);
       }
     }
     if (trip.mode !== 'map' && trip.mode !== 'wait') {
