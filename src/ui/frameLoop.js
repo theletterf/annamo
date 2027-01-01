@@ -20,7 +20,7 @@ const SLOWER = 8; // pictures between two looks at what need not follow at once
 
 /** What happens from one picture to the next. `still`: only when asked to; `fixed`: always at the same size; `held`: the browser gives 30 pictures a second at most; `recover()` is there
     with WebGPU, for when a picture fails. */
-export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, still, fixed, held, benched, opt, pace, full, viewSize, world, tiles, ground, far, forest, port,
+export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, still, fixed, held, benched, opt, pace, full, finer, viewSize, world, tiles, ground, far, forest, port,
   sky, traffic, people, rider, player, parcelAt, sound, steer }, game) {
   const { below, climate, onboard, camera, controls, flight, hud, metro, pad, picture, riding } = game;
   const { heard, listen } = makeHearing(me, tiles, people), count = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
@@ -155,8 +155,16 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
       if (clock?.held && pace.scale < 1) {
         pace.sharpen();
         viewSize.later();
-      } else if (opt.adapt && !fixed && clock?.rate !== 30 && pace.step(raw)) viewSize.later();
-      if (full && opt.adapt && !fixed && !clock?.held) full.step(raw, pace.scale === 1, pace.scale < 1 || pace.wait > 0 || clock?.rate === 30);
+      }
+      if (opt.adapt && !fixed && !clock?.held) {
+        const eased = clock?.rate === 30;
+        if (finer && (eased ? finer.drop() : finer.step(raw, pace.scale === 1))) viewSize.later();
+        // while the finer picture is on, it is what gives way first
+        if (!finer?.level) {
+          if (!eased && pace.step(raw)) viewSize.later();
+          full?.step(raw, pace.scale === 1, pace.scale < 1 || pace.wait > 0 || eased);
+        }
+      }
     }
     if (trip.mode !== 'map' && trip.mode !== 'wait') {
       viewSize.settle(); // right before drawing, since it clears the picture
