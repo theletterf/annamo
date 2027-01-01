@@ -27,6 +27,8 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | the same: where their street numbers are | Overture Maps, addresses (OpenAddresses, Italy) | CC BY 4.0 |
 | `underground-vigna-randanini.json` in the same folder: the plan of the catacomb | Soprintendenza Speciale Archeologia Belle Arti e Paesaggio di Roma, [SITAR](https://www.archeositarproject.it/open-data/), finds 17087 and 17088 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). SITAR's map says so, its questions and answers say CC BY 4.0: the stricter one is kept. The file built from it is offered under the same license |
 | `underground-priscilla.json` in the same folder, and `cities/roma/priscilla-1864.json`: the plan of the catacomb | G. B. and M. S. de Rossi, [La Roma sotterranea cristiana, volume I](https://archive.org/details/laromasotterrane01ross), Rome 1864, second part, page 32, traced by hand | Public domain |
+| `underground-san-callisto.json` in the same folder, and `cities/roma/san-callisto-1873.json`: the plan of the catacomb's second level | F. X. Kraus, [Roma sotterranea](https://archive.org/details/romasotterranead00ross), Freiburg 1873, after G. B. and M. S. de Rossi | Public domain |
+| `underground-scipioni.json`, `-circo-massimo`, `-domitilla`, `-colosseo` and `-domus-tiberiana` in the same folder | SITAR, as above, finds 12562 and 12563, 15998, 18704, 17128, 11176 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and the same for the files built from them |
 | Rome's timetables in the same folder | Roma Servizi per la Mobilità | CC BY-SA 4.0 |
 
 ## Photographs

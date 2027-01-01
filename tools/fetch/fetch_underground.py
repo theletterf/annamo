@@ -4,22 +4,24 @@
 
 cities/<city>/underground.json says what there is, who may visit it and from which open survey a plan comes: a WFS layer and the numbers of its records.
 Or `drawing` names a file beside it, a printed plan traced by hand in metres (see docs/underground.md).
+Where the survey drew the walls and not the floor, `walls` names them and `hull` how closely an outline is laid round them (1: the widest).
 `survey` is what was measured, `hypothesis` what the archaeologists suppose; the plan keeps the two apart. Nothing else is added: a place without an outline gets
 no plan. Each place also gets a sign at the nearest street, so run this again after every rebuild of the squares.
 
 underground.json:       {checked, sources, places: [{id, name, sign, kind, period, about, access, note, source, x, z, post: [x, z, yaw], front: [x, z], plan?}]}
-underground-<id>.json:  metres from `origin`; floors: [[kind, [outline, hole, ...]], ...], walls: [[ring, [kind of each side]], ...], way: [x, z, yaw], height"""
+underground-<id>.json:  metres from `origin`; floors: [[kind, [outline, hole, ...]], ...], walls: [[ring, [kind of each side]], ...], way: [x, z, yaw], height, look: tuff or brick"""
 import json,math,os,sys,urllib.parse,urllib.request
 from itertools import batched,pairwise
 from pathlib import Path
 import frame as G, finished
 import shapely
 from repo import ROOT
-from shapely.affinity import affine_transform
+from shapely.affinity import affine_transform,rotate
 from shapely.geometry import LineString,Point,Polygon
 SURVEYED,SUPPOSED,WIDE=0,1,2     # the kinds of floors and walls; WIDE: surveyed, in a room too wide for a gallery
 SEAM=.05                          # m: drawings that touch in the survey may leave a hair between them
 END=.6                            # m before the line where a traced gallery breaks off that count as unsure
+INSIDE=2.6                        # m: so far in there has to be room behind the door, as cave.js puts one there
 ROOM=2.6                          # m: wider than this is no gallery
 STAND=1.1                         # m from the edge of the road to the sign
 
@@ -40,8 +42,45 @@ def traced(sheet,at):
     unsure=shapely.union_all(ends).intersection(floor)
     return place(floor.difference(unsure)),place(unsure),at
 
+def between(walls,hull):
+    """The floor between the walls a survey drew. What it drew no wall along is unsure at its edge."""
+    whole=shapely.concave_hull(walls,hull); floor=whole.difference(walls).buffer(-.15).buffer(.15,join_style='mitre'); floor=max(parts(floor),key=lambda p:p.area)
+    unsure=whole.exterior.difference(walls.buffer(.1)).buffer(END).intersection(floor)
+    return floor.difference(unsure),unsure
+
+def pillars(room,side):
+    """Four square pillars, as deep in a room as they would hold up its roof, where a source speaks of them and the drawing leaves them out."""
+    a,b,c,_=(Point(p) for p in room.minimum_rotated_rectangle.exterior.coords[:4]); turn=math.atan2(b.y-a.y,b.x-a.x)
+    at=lambda u,v: (a.x+(b.x-a.x)*u+(c.x-b.x)*v,a.y+(b.y-a.y)*u+(c.y-b.y)*v)
+    return [rotate(shapely.box(x-side/2,y-side/2,x+side/2,y+side/2),turn,use_radians=True) for u in (.32,.68) for v in (.32,.68) for x,y in [at(u,v)]]
+
+def drawn(home,p,source):
+    """What a place is built from: what is sure of it, what is not, and the way in."""
+    q=p['plan']
+    if 'drawing' in q: sheet=json.loads((home/q['drawing']).read_text()); return traced(sheet,G.ll(*sheet.get('lies',p['at'])))
+    way=G.ll(*q['way'])
+    if 'walls' in q: return *between(records(source,q['walls']),q['hull']),way
+    survey=records(source,q['survey']); hypothesis=records(source,q['hypothesis']) if 'hypothesis' in q else Polygon()
+    if 'pillars' in q:
+        posts=shapely.union_all(pillars(records(source,q['survey'][:1]),q['pillars'])); round_them=posts.buffer(.4,join_style='mitre').difference(posts)
+        survey=survey.difference(posts.buffer(.4,join_style='mitre')); hypothesis=hypothesis.union(round_them)
+    return survey,hypothesis,way
+
 def parts(shape): return [p for p in getattr(shape,'geoms',[shape]) if p.geom_type=='Polygon' and p.area>.02]
 def flat(ring,origin): return [round(v-o,2) for p in list(ring.coords)[:-1] for v,o in zip(p,origin,strict=True)]
+
+def door(whole,way):
+    """The spot in the outer wall nearest to `way` from which one can take a few steps straight in, and the direction."""
+    edge=whole.exterior; room=whole.buffer(-.3); near=edge.project(Point(way)); best=None
+    for step in range(200):
+        for side in (1,-1):
+            at=edge.interpolate((near+side*step*.1)%edge.length); d=at.distance(Point(way))
+            if best and d>=best[0]: continue
+            a,b=min(pairwise(edge.coords),key=lambda s:LineString(s).distance(at)); nx,nz=b[1]-a[1],a[0]-b[0]; n=math.hypot(nx,nz); nx,nz=nx/n,nz/n
+            if not whole.contains(Point(at.x+nx*.3,at.y+nz*.3)): nx,nz=-nx,-nz
+            if room.covers(LineString([(at.x+nx*.32,at.y+nz*.32),(at.x+nx*INSIDE,at.y+nz*INSIDE)])): best=d,at,nx,nz
+    if not best: sys.exit(f'no door near {way}')
+    return best[1:]
 
 def plan(survey,hypothesis,way,room=ROOM):
     """Floors and walls of a place, each marked as surveyed or supposed. Only what can be reached from `way` stays."""
@@ -55,9 +94,7 @@ def plan(survey,hypothesis,way,room=ROOM):
     for ring in (whole.exterior,*whole.interiors):
         ring=shapely.segmentize(ring,1.5); walls.append([flat(ring,origin),[kind(LineString(s).interpolate(.5,normalized=True)) for s in pairwise(ring.coords)]])
     # the door stands in the wall next to `way`; `yaw` looks into the room
-    edge=whole.exterior; at=edge.interpolate(edge.project(Point(way))); a,b=min(pairwise(edge.coords),key=lambda s:LineString(s).distance(at))
-    nx,nz=b[1]-a[1],a[0]-b[0]; n=math.hypot(nx,nz); nx,nz=nx/n,nz/n
-    if not whole.contains(Point(at.x+nx*.3,at.y+nz*.3)): nx,nz=-nx,-nz
+    at,nx,nz=door(whole,way)
     return {'origin':origin,'area':round(whole.area),'floors':floors,'walls':walls,'way':[round(at.x-origin[0],2),round(at.y-origin[1],2),round(math.atan2(nx,-nz),3)]}
 
 def roads(world):
@@ -86,10 +123,9 @@ def main():
         x,z=G.ll(*p['at']); stand,front=post(streets,x,z,p['street']); source=told['sources'][p['source']]
         row={k:p[k] for k in ('id','name','sign','kind','period','about','access','note','source')}|{'x':round(x,1),'z':round(z,1),'post':stand,'front':front}
         if 'plan' in p:
-            q=p['plan']; found=traced(json.loads((home/q['drawing']).read_text()),G.ll(*p['at'])) if 'drawing' in q else (records(source,q['survey']),records(source,q['hypothesis']),G.ll(*q['way']))
-            drawn=plan(*found,q.get('room',ROOM))
+            q=p['plan']; built=plan(*drawn(home,p,source),q.get('room',ROOM))
             row['plan']={k:q[k] for k in ('records','depth','sure','guess','unsure') if k in q}
-            (world/f"underground-{p['id']}.json").write_text(finished.dumps({'source':source['name'],'license':source['license'],'records':q['records'],'height':q['height'],**drawn})+'\n')
+            (world/f"underground-{p['id']}.json").write_text(finished.dumps({'source':source['name'],'license':source['license'],'records':q['records'],'height':q['height'],'look':q.get('look','tuff'),**built})+'\n')
         out.append(row); print(p['id'],'sign',round(math.dist((x,z),stand[:2])),'m away',row['post'])
     sources={k:{f:s[f] for f in ('name','link','license','terms') if f in s} for k,s in told['sources'].items()}
     (world/'underground.json').write_text(finished.dumps({'checked':told['checked'],'sources':sources,'places':out})+'\n')

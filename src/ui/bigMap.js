@@ -45,7 +45,7 @@ class BigMap {
   /** All of it at once; the search, the tours and the pins wait above. */
   openCave(plan) {
     const { view } = this, [x0, z0, x1, z1] = view.rect; view.k = 0; this.fit();
-    this.hint.hidden = false; this.hint.textContent = `${plan.name} · grey: not certain`; this.hitList.hidden = this.card.hidden = true; this.box.classList.remove('busy');
+    this.hint.hidden = false; this.hint.textContent = plan.name + (plan.floors.some(([kind]) => kind === 1) ? ' · grey: not certain' : ''); this.hitList.hidden = this.card.hidden = true; this.box.classList.remove('busy');
     view.to((x0 + x1) / 2, (z0 + z1) / 2); this.draw();
   }
   close() { this.box.hidden = true; this.hitList.hidden = true; }

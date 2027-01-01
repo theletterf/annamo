@@ -58,7 +58,7 @@ function door(cave) {
 }
 /** The whole place as a group, with its `sky` to color, and what it takes to let go of it. */
 export function build(cave) {
-  const group = new THREE.Group(), M = surfaces(), sides = M.walls.map(() => new Sheet()), grounds = M.floors.map(() => new Sheet()), roofs = M.floors.map(() => new Sheet());
+  const group = new THREE.Group(), M = surfaces(cave.look), sides = M.walls.map(() => new Sheet()), grounds = M.floors.map(() => new Sheet()), roofs = M.floors.map(() => new Sheet());
   walls(cave, sides);
   for (const f of cave.floors) floors(cave, f, grounds[f[0]], roofs[f[0]]);
   sides.forEach((s, i) => s.i.length && group.add(s.mesh(M.walls[i])));

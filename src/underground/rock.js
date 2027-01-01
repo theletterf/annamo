@@ -1,5 +1,5 @@
 import { THREE, canvas } from '../shared/util.js';
-/* What a catacomb is made of, painted here: tuff with the marks of picks, the shelves for the dead in the galleries, earth underfoot.
+/* What a place below ground is made of, painted here: tuff with the marks of picks, the shelves for the dead in the galleries, earth underfoot.
    Where a wall is only supposed it is smooth and pale, so that nobody takes it for the real one. */
 export const WALL = { long: 4.4, high: 2 }; // metres one picture of wall covers
 const DOTS = 512;
@@ -30,15 +30,30 @@ function shelves(g, w, h, roll) {
     g.strokeStyle = 'rgba(255,224,180,.3)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X + 6, Y + tall + 1); g.lineTo(X + l - 6, Y + tall + 1); g.stroke();
   }
 }
+/** Roman brick: long thin courses in thick mortar. */
+function bricks(g, w, h, roll) {
+  g.fillStyle = '#a8977f'; g.fillRect(0, 0, w, h);
+  const rows = 32, tall = h / rows, long = w / 8;
+  for (let r = 0; r < rows; r++) for (let c = -1; c < 8; c++) {
+    const x = (c + r % 2 * .5) * long, tone = roll();
+    g.fillStyle = `rgb(${128 + tone * 40 | 0},${88 + tone * 32 | 0},${66 + tone * 26 | 0})`;
+    for (const dx of c < 0 ? [0, w] : [0]) g.fillRect(x + dx + 1.5, r * tall + 2, long - 3, tall - 4.5);
+  }
+  for (let i = 0; i < 1800; i++) { const s = .6 + roll() * 2; g.fillStyle = `rgba(40,24,14,${.08 + roll() * .2})`; g.fillRect(roll() * w, roll() * h, s, s); }
+}
 function picture(w, h, draw) {
   const c = canvas(w, h); draw(c.getContext('2d'), w, h);
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 /** A material for each kind of wall (cave.js), for the roof and for the floors. */
-export function surfaces() {
+export function surfaces(look) {
   const roll = dice(41), stone = (map, more) => new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 2.5, roughness: .97, metalness: 0, side: THREE.DoubleSide, ...more });
   const high = Math.round(DOTS * 2 * WALL.high / WALL.long), gallery = picture(DOTS * 2, high, (g, w, h) => { rock(g, w, h, '#8a6b4c', roll, 260); shelves(g, w, h, roll); });
   const bare = picture(DOTS, DOTS, (g, w, h) => rock(g, w, h, '#8a6b4c', roll, 220)), smooth = picture(64, 64, (g, w, h) => { g.fillStyle = '#b9bab6'; g.fillRect(0, 0, w, h); }), earth = picture(DOTS, DOTS, (g, w, h) => rock(g, w, h, '#6b5540', roll, 0));
   const plain = stone(smooth, { bumpMap: null, roughness: .8 });
+  if (look === 'brick') {
+    const wall = picture(DOTS * 2, high, (g, w, h) => bricks(g, w, h, roll)), vault = picture(DOTS, DOTS, (g, w, h) => rock(g, w, h, '#94856f', roll, 0));
+    return { walls: [stone(wall), plain, stone(wall)], roof: stone(vault), floors: [stone(earth), plain] };
+  }
   return { walls: [stone(gallery), plain, stone(bare)], roof: stone(bare), floors: [stone(earth), plain] };
 }

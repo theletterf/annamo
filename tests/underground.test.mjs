@@ -58,7 +58,8 @@ for (const [p, plan] of plans) {
   test(`${p.name}: surveyed galleries and supposed ones are told apart`, () => {
     const kinds = spots.map(s => cave.kind(s.x, s.z));
     assert.ok(kinds.filter(k => k === SURVEYED).length > kinds.length * .3);
-    assert.ok(kinds.includes(SUPPOSED));
+    // a plan drawn in full has nothing that is only supposed; where there is some, the player is told
+    if (plan.floors.some(([kind]) => kind === SUPPOSED)) { assert.ok(kinds.includes(SUPPOSED)); assert.match(p.plan.guess, /smooth pale walls/i); }
   });
   test(`${p.name}: the door leads out, but not at once`, () => {
     const you = cave.arrive();

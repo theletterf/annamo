@@ -8,7 +8,7 @@ const VAULT = { slope: .75, rise: .9 }; // the roof climbs from the walls inward
 
 export class Cave {
   constructor(plan) {
-    Object.assign(this, { origin: plan.origin, floors: plan.floors, height: plan.height, way: plan.way });
+    Object.assign(this, { origin: plan.origin, floors: plan.floors, height: plan.height, look: plan.look, way: plan.way });
     this.rings = plan.walls.map(([ring]) => ring);
     this.sides = plan.walls.flatMap(([ring, kinds]) => kinds.map((kind, i) => {
       const a = i * 2, b = (a + 2) % ring.length;

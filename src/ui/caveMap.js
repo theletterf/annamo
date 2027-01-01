@@ -14,8 +14,8 @@ function galleries(g, { origin: [ox, oz], floors, rings }, at, w) {
 }
 const door = ({ origin, way }) => [way[0] + origin[0], way[1] + origin[1]];
 /** The box a plan fills, in the city's metres, with some rock around it. */
-export function frameOf({ origin: [ox, oz], rings }, rock = 4) {
-  const [x0, z0, x1, z1] = bounds(rings.flat());
+export function frameOf({ origin: [ox, oz], rings }) {
+  const [x0, z0, x1, z1] = bounds(rings.flat()), rock = 2 + .07 * Math.max(x1 - x0, z1 - z0); // the view crops a little of what it is given
   return [x0 + ox - rock, z0 + oz - rock, x1 + ox + rock, z1 + oz + rock];
 }
 /** The longest scale bar that fits in `room` pixels, in metres. */
