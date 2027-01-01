@@ -56,6 +56,46 @@ const CHROME = 0xc4c8cc; // of the spokes and the fork's tubes
 /** A stray link of the model's own chain, which hangs in the air. */
 const stray = at => at.x>.045 && at.x<.07 && at.y>.37 && at.y<.39 && at.z>.325 && at.z<.37;
 
+/** The little screen on the bar. Returns what writes the speed on it, or hides it. */
+function speedometer(fork) {
+  const lcd = canvas(144,184), ctx = lcd.getContext('2d');
+  const texture = new THREE.CanvasTexture(lcd);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(.052,.068),new THREE.MeshBasicMaterial({map:texture}));
+  screen.rotation.x = -Math.PI/2;
+  screen.position.set(0,1.061,.112);
+  fork.add(screen);
+  let speed = -1;
+  return (me,shown) => {
+    const kmh = Math.round(Math.abs(me.v)*3.6);
+    screen.visible = shown;
+    if(!shown || kmh === speed) return;
+    speed = kmh;
+    ctx.fillStyle = '#bac8b5';
+    ctx.fillRect(0,0,lcd.width,lcd.height);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#132221';
+    ctx.font = 'bold 98px monospace';
+    ctx.fillText(String(kmh),72,109);
+    ctx.font = 'bold 31px sans-serif';
+    ctx.fillText('km/h',72,155);
+    texture.needsUpdate = true;
+  };
+}
+
+/** Where the frame is: on its wheels, up on one of them, its nose where the fork lets it. */
+function place(bike,me,rotation,lean) {
+  const up = me.pitch, nose = me.fork, s = Math.sin(me.yaw+me.slip), c = Math.cos(me.yaw+me.slip);
+  bike.rotation.copy(rotation);
+  bike.rotation.x += nose/SPAN;
+  bike.rotation.z -= lean;
+  bike.position.set(me.x,me.y+nose/2,me.z);
+  if(!up) return;
+  const axle = up>0 ? AXLES.rear : AXLES.front, C = Math.cos(up), S = Math.sin(up);
+  const high = WHEEL-(WHEEL*C-axle*S), back = axle-(WHEEL*S+axle*C);
+  bike.position.add(V(-s*back,high,c*back));
+}
+
 /** A rider who does nothing in particular. */
 const STILL = {stride:0,effort:0,risen:0,down:0,steer:0,pitch:0,slip:0,fork:0,seat:0,yawRate:0,lean:0,roll:0,rear:0};
 export function mountBike(root, man, fallback) {
@@ -72,14 +112,8 @@ export function mountBike(root, man, fallback) {
     return mesh;
   };
   const bars = add(fork,extras()); bars.visible = false;
-  const lcd = canvas(144,184), ctx = lcd.getContext('2d');
-  const texture = new THREE.CanvasTexture(lcd);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(.052,.068),new THREE.MeshBasicMaterial({map:texture}));
-  screen.rotation.x = -Math.PI/2;
-  screen.position.set(0,1.061,.112);
-  fork.add(screen);
-  let speed = -1, chain = null, spokes = null, tail = null;
+  const readout = speedometer(fork);
+  let chain = null, spokes = null, tail = null;
   const pedals = [];
   let wheels = [];
   // In the 1990s look the plain shared bicycle stays; it only needs pedals under the feet.
@@ -118,33 +152,6 @@ export function mountBike(root, man, fallback) {
     fallback.visible = false; bars.visible = true;
   }).catch(err => console.warn('Using shared bicycle',err));
 
-  function readout(me,first) {
-    const kmh = Math.round(Math.abs(me.v)*3.6);
-    screen.visible = first && bars.visible;
-    if(!screen.visible || kmh === speed) return;
-    speed = kmh;
-    ctx.fillStyle = '#bac8b5';
-    ctx.fillRect(0,0,lcd.width,lcd.height);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#132221';
-    ctx.font = 'bold 98px monospace';
-    ctx.fillText(String(kmh),72,109);
-    ctx.font = 'bold 31px sans-serif';
-    ctx.fillText('km/h',72,155);
-    texture.needsUpdate = true;
-  }
-  /** Where the frame is: on its wheels, up on one of them, its nose where the fork lets it. */
-  function place(me,rotation,lean) {
-    const up = me.pitch, nose = me.fork, s = Math.sin(me.yaw+me.slip), c = Math.cos(me.yaw+me.slip);
-    bike.rotation.copy(rotation);
-    bike.rotation.x += nose/SPAN;
-    bike.rotation.z -= lean;
-    bike.position.set(me.x,me.y+nose/2,me.z);
-    if(!up) return;
-    const axle = up>0 ? AXLES.rear : AXLES.front, C = Math.cos(up), S = Math.sin(up);
-    const high = WHEEL-(WHEEL*C-axle*S), back = axle-(WHEEL*S+axle*C);
-    bike.position.add(V(-s*back,high,c*back));
-  }
   function turnParts(me,steer) {
     fork.quaternion.setFromAxisAngle(STEERER,-steer);
     fork.position.copy(HEAD).applyQuaternion(fork.quaternion).negate().add(HEAD).add(pivot);
@@ -170,8 +177,8 @@ export function mountBike(root, man, fallback) {
     const me = {...STILL,...who}, {effort,risen,down} = me, turn = me.stride*2*Math.PI, steer = who.bars ?? me.steer;
     // Out of the saddle the bicycle rocks under the rider; at a halt it leans on the foot that is down.
     const rock = .07*risen*effort*Math.sin(turn)-.075*down;
-    place(me,rotation,rock);
-    readout(me,first);
+    place(bike,me,rotation,rock);
+    readout(me,first && bars.visible);
     if (man.holder.parent !== bike) bike.add(man.holder);
     turnParts(me,steer);
     const ankles = sides.map(s => .12+.2*effort*Math.sin(turn+(s<0 ? Math.PI : 0))), feet = step(ankles);

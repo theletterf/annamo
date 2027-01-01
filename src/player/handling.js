@@ -29,32 +29,23 @@ export function upset(me, force) {
   me.v *= 1 - .25 * hard;
 }
 
-/** One step of the car. `skid` is the handbrake, `up` a raised pavement that drags. */
-export function driveCar(me, dt, go, brake, turn, boost, { skid = false, wet = 0, up = false } = {}) {
-  wet = clamp(wet);
-  const before = me.v, cap = travel.car.max, speed = Math.abs(me.v), envGrip = 1 - .24 * wet;
-  me.pedal = towards(me.pedal ?? 0, brake, 8, dt);
-  me.throttle = towards(me.throttle ?? 0, go, 4.5, dt);
-
-  brakeOrHold(me, dt, me.pedal > .02 && brake ? me.pedal : 0, { slow: .08, force: 11 * envGrip, hold: .24, back: 3.6, most: 4 });
-  if (!brake) {
-    if (go && me.v < cap) {
-      if (me.v < 0) me.v = Math.min(0, me.v + 9 * go * dt);
-      else {
-        const force = (boost ? 6.6 : 5.6) * (1 - .1 * wet);
-        const drag = .4 + .0015 * me.v * me.v + (up ? 1.3 : 0);
-        me.v = Math.min(cap, Math.max(0, me.v + (me.throttle * force * (1 - .55 * (me.v / cap) ** 1.3) - drag) * dt));
-      }
-    } else if (!go || me.v > cap) {
-      const drag = me.v < 0 ? 3.8 : .6 + .0021 * me.v * me.v + (up ? 1.3 : 0);
-      me.v -= Math.sign(me.v) * Math.min(Math.abs(me.v), drag * dt);
-    }
+/** The engine pulls the car, or it rolls on and slows by itself. `drag` is what a raised pavement adds. */
+function pullOrCoast(me, dt, go, boost, wet, drag) {
+  const cap = travel.car.max;
+  if (!go || me.v > cap) {
+    const slows = me.v < 0 ? 3.8 : .6 + .0021 * me.v * me.v + drag;
+    me.v -= Math.sign(me.v) * Math.min(Math.abs(me.v), slows * dt);
+  } else if (me.v < 0) {
+    me.v = Math.min(0, me.v + 9 * go * dt);
+  } else if (me.v < cap) {
+    const force = (boost ? 6.6 : 5.6) * (1 - .1 * wet);
+    const slows = .4 + .0015 * me.v * me.v + drag;
+    me.v = clamp(me.v + (me.throttle * force * (1 - .55 * (me.v / cap) ** 1.3) - slows) * dt, 0, cap);
   }
-  if (skid && speed > .2) me.v -= Math.sign(me.v) * Math.min(speed, 5.4 * envGrip * dt);
+}
 
-  // Weight that has moved: onto the front wheels under braking (+), which turns in sharper, or onto the rear (-).
-  me.load = towards(me.load ?? 0, clamp((before - me.v) / Math.max(dt, 1e-3) / 9 * Math.sign(before || 1), -1, 1), 6, dt);
-  const grip = 11.8 * envGrip * (skid ? 1.15 : 1);
+/** The front wheels turn the car. `speed` is from before this step; returns the shake of a wobble. */
+function steerCar(me, dt, turn, { skid, speed, grip }) {
   const limit = Math.min(.64, Math.atan(grip * 2.3 / Math.max(8, speed * speed)) + .014);
   me.steer = towards(me.steer, ease(me, turn, speed, dt) * limit, 12, dt);
   const bite = 1 + (me.load > 0 ? .16 : .08) * me.load;
@@ -63,15 +54,36 @@ export function driveCar(me, dt, go, brake, turn, boost, { skid = false, wet = 0
   me.yawRate = towards(me.yawRate, wanted, skid ? 6 : clamp(9 - speed * .14, 5, 9), dt);
   const shake = wobble(me, dt);
   me.yaw += (me.yawRate + shake * .45) * dt;
+  return shake;
+}
 
-  // The tail lets go quickly and finds its grip again over half a second or so.
-  const aLat = me.v * me.yawRate, loadRatio = Math.abs(aLat) / Math.max(1, grip);
+/** The tail lets go quickly and finds its grip again over half a second or so. `aLat` is the pull sideways. */
+function slideCar(me, dt, aLat, { skid, speed, grip, envGrip, wet }) {
+  const loadRatio = Math.abs(aLat) / Math.max(1, grip);
   const loose = skid && speed > 2.5 ? 1 : clamp((loadRatio - .8) * 1.6 + .2 * wet);
   me.loose = towards(me.loose ?? 0, loose, loose > (me.loose ?? 0) ? 9 : 2.4, dt);
   me.lat = (me.lat - aLat * dt * lerp(.2, .9, me.loose)) * Math.exp(-lerp(10, 2.4, me.loose) * envGrip * dt);
   if (Math.abs(me.lat) < .002) me.lat = 0;
   if (Math.abs(me.lat) > .35 && speed > 2) me.v -= Math.sign(me.v) * Math.min(Math.abs(me.v), Math.min(Math.abs(me.lat) * .45, 3) * dt);
   me.slip = towards(me.slip, speed > 1.5 ? clamp(Math.atan2(me.lat, speed), -.55, .55) : 0, 10, dt);
+}
+
+/** One step of the car. `skid` is the handbrake, `up` a raised pavement that drags. */
+export function driveCar(me, dt, go, brake, turn, boost, { skid = false, wet = 0, up = false } = {}) {
+  wet = clamp(wet);
+  const before = me.v, speed = Math.abs(me.v), envGrip = 1 - .24 * wet;
+  me.pedal = towards(me.pedal ?? 0, brake, 8, dt);
+  me.throttle = towards(me.throttle ?? 0, go, 4.5, dt);
+
+  brakeOrHold(me, dt, me.pedal > .02 && brake ? me.pedal : 0, { slow: .08, force: 11 * envGrip, hold: .24, back: 3.6, most: 4 });
+  if (!brake) pullOrCoast(me, dt, go, boost, wet, up ? 1.3 : 0);
+  if (skid && speed > .2) me.v -= Math.sign(me.v) * Math.min(speed, 5.4 * envGrip * dt);
+
+  // Weight that has moved: onto the front wheels under braking (+), which turns in sharper, or onto the rear (-).
+  me.load = towards(me.load ?? 0, clamp((before - me.v) / Math.max(dt, 1e-3) / 9 * Math.sign(before || 1), -1, 1), 6, dt);
+  const road = { skid, speed, wet, envGrip, grip: 11.8 * envGrip * (skid ? 1.15 : 1) };
+  const shake = steerCar(me, dt, turn, road), aLat = me.v * me.yawRate;
+  slideCar(me, dt, aLat, road);
 
   // The body on its springs: it rolls out of a turn, dips under braking, sits back pulling away, and settles.
   spring(me, 'lean', clamp(-aLat / G * .1, -.11, .11) + shake * .05, 70, 8.5, dt);
