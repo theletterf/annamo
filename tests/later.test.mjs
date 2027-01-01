@@ -57,7 +57,7 @@ test('every packed picture was made from the one that lies next to it',()=>{
     const k=read(file(f.replace('.webp','.ktx2')));
     assert.equal(k.pixelWidth%4+k.pixelHeight%4,0,f); assert.ok(k.levels.length>=Math.log2(Math.max(k.pixelWidth,k.pixelHeight))-1,f+' has its smaller copies');
   }
-  for(const world of ['public/world/','cities/roma/public/world/']) { const {nx,nz}=JSON.parse(file(world+'city.json')).ortho; for(let n=0;n<nx*nz;n++) assert.ok(list[`${world}ortho-${n%nx}_${Math.floor(n/nx)}.webp`]); }
+  for(const world of ['public/world/','cities/roma/public/world/']) { const {nx,nz,bare=[]}=JSON.parse(file(world+'city.json')).ortho; for(let n=0;n<nx*nz;n++) if(!bare.includes(n)) assert.ok(list[`${world}ortho-${n%nx}_${Math.floor(n/nx)}.webp`]); }
   for(const f of ['public/shopRooms','public/shopBehind','public/homeRooms']) assert.ok(list[f+'.webp']);
   for(const f of ['shopRooms','shopBehind','homeRooms']) if(existsSync(new URL(`../cities/roma/public/${f}.webp`,import.meta.url))) assert.ok(list[`cities/roma/public/${f}.webp`]);
 });

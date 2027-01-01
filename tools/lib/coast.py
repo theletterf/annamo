@@ -39,13 +39,17 @@ def cut_lawns(folder,tiles,ponds,kind):
         if n>was: f.write_text(dumps(d)); tiles.update(d)
     print(n,'lawns cut')
 
-def shore(folder,tiles,rows,ponds,kind):
-    """Writes shore.png and returns its rectangle. 8 m a dot: red the way to the shore, green where waves break on sand, blue how open the sea is."""
+def shore(folder,tiles,rows,ponds,kind,coast=None):
+    """Writes shore.png and returns its rectangle. 8 m a dot: red the way to the shore, green where waves break on sand, blue how open the sea is.
+    `coast`, in the known.json of a city whose coast looks elsewhere than Barcelona's: `open`, from and to which angle the sea lies, clockwise from east, in radians."""
     # from the north end of the coast to all the sea that reaches the built tiles, in steps of 16 m; the game reads the rectangle from water.json
     keys=np.array([origin(k) for k in tiles]); ground=box(*keys.min(0),*(keys.max(0)+T))
     wet=unary_union([g.buffer(0).intersection(ground) for g in sea_of(rows)])
     x0,z0,x1,z1=(0,-5600,7168,4640) if wet.is_empty else (min(0,wet.bounds[0]-200),-5600,max(7168,wet.bounds[2]+200),max(4640,wet.bounds[3]+200))
-    X0,Z0,X1,Z1,S=math.floor(x0/16)*16,z0,math.ceil(x1/16)*16,math.ceil((z1+5600)/16)*16-5600,4
+    if coast:
+        if wet.is_empty: raise SystemExit('no sea on the map')
+        b=wet.bounds; X0,Z0,X1,Z1,S=*(math.floor((v-200)/16)*16 for v in b[:2]),*(math.ceil((v+200)/16)*16 for v in b[2:]),4
+    else: X0,Z0,X1,Z1,S=math.floor(x0/16)*16,z0,math.ceil(x1/16)*16,math.ceil((z1+5600)/16)*16-5600,4
     w,h=(X1-X0)//S,(Z1-Z0)//S; land=np.ones((h,w),np.uint8); px=lambda g:[np.rint((np.array(r.coords)-(X0,Z0))/S-.5).astype(np.int32) for r in(g.exterior,*g.interiors)]
     def fill(im,g,v):
         for p in shapely.get_parts(g):
@@ -72,8 +76,8 @@ def shore(folder,tiles,rows,ponds,kind):
     sea=cv2.distanceTransform(1-land,cv2.DIST_L2,5)*S-S/2; inland=cv2.distanceTransform(land,cv2.DIST_L2,5)*S-S/2; way=np.where(land>0,-inland,sea)
     beach=cv2.distanceTransform(1-((sand>0)&(land>0)).astype(np.uint8),cv2.DIST_L2,5)*S-S/2
     surf=np.clip(1-(beach-np.maximum(sea,0)-4)/22,0,1)
-    # how open: the share of the directions from east to south-west that reach 900 m without land
-    q=cv2.resize(land,(w//4,h//4),interpolation=cv2.INTER_AREA).astype(bool); free=np.zeros(q.shape,np.float32); A=np.linspace(-.35,2.2,9)
+    # how open: the share of the directions towards the sea that reach 900 m without land
+    q=cv2.resize(land,(w//4,h//4),interpolation=cv2.INTER_AREA).astype(bool); free=np.zeros(q.shape,np.float32); A=np.linspace(*(coast['open'] if coast else (-.35,2.2)),9)
     for a in A:
         ok=~q
         for r in range(1,57): M=np.float32([[1,0,-math.cos(a)*r],[0,1,-math.sin(a)*r]]); ok&=cv2.warpAffine(q.astype(np.uint8),M,(q.shape[1],q.shape[0]),flags=cv2.INTER_NEAREST)==0

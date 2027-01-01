@@ -11,6 +11,7 @@ import { PIECE as north } from './north.js';
 import { PIECE as pigneto } from './pigneto.js';
 import { PIECE as eur } from './eur.js';
 import { PIECE as tuscolana } from './tuscolana.js';
+import { PIECE as ostia } from './ostia.js';
 import { PIECE as monuments } from './monuments.js';
 import { SIDES } from './monuments.js';
 import RIVER from './river.json';
@@ -41,12 +42,14 @@ const away = (r, x, z) => Math.min(...r.map(([a, b], i) => { const [c, d] = r[(i
 const wild = (x, z) => z > 6000 || z < -4000 || x > 2900 && z < -1000, overgrown = once(() => { const s = new Sheet(12, 12, 24); s.r(0, 0, 12, 12, '#6d7440'); s.stains(60, .2); return s.r(0, 0, 12, 1.4, '#5a5236'); });
 /** Whether an edge of the river runs along a bridge: there it has arches instead of a bank. */
 const spanned = (a, b, c, d) => RIVER.bridges.some(q => away(q, (a + c) / 2, (b + d) / 2) < 3.2);
+/** Whether an edge of the river is only a line across its water: an island is cut through by one, and the river ends in the sea along another. No bank stands there. */
+const seam = (a, b, c, d) => RIVER.seams.some(([e, f, g, h]) => { const x = (a + c) / 2, z = (b + d) / 2, t = nearestAlong(x, z, e, f, g - e, h - f); return Math.hypot(x - e - (g - e) * t, z - f - (h - f) * t) < 1; });
 const wilds = () => {
   const l = [];
   for (const ring of RIVER.walls) {
     const s = areaOf(ring) > 0 ? 1 : -1, P = sidesOf(ring).flatMap(q => pieces(q)).filter(([a, b, c, d]) => Math.hypot(c - a, d - b) > .05), out = P.map(([a, b, c, d]) => { const L = Math.hypot(c - a, d - b); return [-(d - b) / L * s, (c - a) / L * s]; });
     const foot = i => { const p = out[(i + P.length - 1) % P.length], q = out[i % P.length], x = p[0] + q[0], z = p[1] + q[1], L = Math.max(.6, Math.hypot(x, z)), [a, b] = P[i % P.length]; return [a + x / L * 6, -1, b + z / L * 6]; };
-    P.forEach(([a, b, c, d], i) => { if (!wild(a, b) || spanned(a, b, c, d)) return; const n = [out[i][0] * .5, .85, out[i][1] * .5], L = Math.hypot(c - a, d - b) / 12; l.push([[a, b], [foot(i), foot(i + 1), [c, street(c, d) + .05, d], [a, street(a, b) + .05, b]], [[0, 0], [L, 0], [L, 1], [0, 1]], n]); });
+    P.forEach(([a, b, c, d], i) => { if (!wild(a, b) || spanned(a, b, c, d) || seam(a, b, c, d)) return; const n = [out[i][0] * .5, .85, out[i][1] * .5], L = Math.hypot(c - a, d - b) / 12; l.push([[a, b], [foot(i), foot(i + 1), [c, street(c, d) + .05, d], [a, street(a, b) + .05, b]], [[0, 0], [L, 0], [L, 1], [0, 1]], n]); });
   }
   return l;
 };
@@ -110,7 +113,7 @@ function court(w, units) { const top = u => u.h; w.clad(units, justice(), top); 
 const near = a => u => u.area > a;
 /** Numbers of the houses that tools/world/build_world.py gives: they follow from where the middle of a building lies. */
 const river = {
-  walls: [...RIVER.walls.flatMap(sidesOf), ...sidesOf(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => sidesOf(round(SQUARE[0], SQUARE[1] + s * BASIN, 5)))],
+  walls: [...RIVER.walls.flatMap(sidesOf).filter(e => !seam(...e)), ...sidesOf(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => sidesOf(round(SQUARE[0], SQUARE[1] + s * BASIN, 5)))],
   houses: { 8000971: { takes: near(5000), build: colonnade, open: true }, 7304662: { takes: near(5000), build: colonnade, open: true }, 3521974: { build: palace, open: true }, 418089: { build: palace }, 4459907: { build: court } },
   stands: stand => {
     stand(banks); stand(angels); stand(square);
@@ -121,7 +124,7 @@ const river = {
   },
 };
 /** The river and St Peter's, here, and then each quarter, which says in its own file what it has. */
-const drawn = assemble([river, centro, south, east, appia, north, pigneto, eur, tuscolana, monuments]);
+const drawn = assemble([river, centro, south, east, appia, north, pigneto, eur, tuscolana, ostia, monuments]);
 export const WALLS = drawn.WALLS.flatMap(s => pieces(s)).concat(standing(SIDES));
 export const { LANDMARKS, steps, taken, gone, skyline } = drawn;
 /** Ten angels on the bridge before the castle. */

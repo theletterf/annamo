@@ -14,11 +14,10 @@ export function oneColor(r, g, b, a = 1) {
 }
 /** A texture that shows `stand` until `url` is here. Those with the lowest `order` come first. `packed`: there is a .ktx2 of it too.
     `size`: make it this many dots a side, for a square picture that a phone can do with smaller. */
-export function later(url, stand, order = 1, packed = false, size = 0) {
-  const t = new THREE.Texture(stand); t.needsUpdate = true;
-  queue.push({ t, url, order, packed, size }); next();
-  return t;
-}
+export function later(url, stand, order = 1, packed = false, size = 0) { const t = plain(stand); bringTo(t, url, order, packed, size); return t; }
+/** Only the stand-in, for a picture that may be wanted one day: `bringTo` then brings it. */
+export function plain(stand) { const t = new THREE.Texture(stand); t.needsUpdate = true; return t; }
+export function bringTo(t, url, order = 1, packed = false, size = 0) { queue.push({ t, url, order, packed, size }); next(); }
 /** What the start waits for has been loaded: the line is free for the rest. Without a `renderer` nothing comes as KTX2. On a slow line
     (`narrow`) the rest waits until one can ride, and then comes one by one, to leave room for the streets ahead. */
 export function begin(renderer = null, narrow = false) { begun = true; packs = renderer; slow = narrow; next(); }
