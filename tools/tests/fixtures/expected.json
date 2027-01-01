@@ -152,6 +152,17 @@
    "cities/roma/public/world/-1_0.json": "b30e1aadaa69425f3c250b8a339538a4c438cdbb07260dcf11925d5ccea89eed"
   }
  },
+ "street_bins": {
+  "said": [
+   "     4 banks",
+   "    21 containers",
+   "     1 parked cars that made room",
+   "     3 from the map"
+  ],
+  "wrote": {
+   "cities/roma/public/world/-1_0.json": "3128a8c40f855dc685be6cd1dd7594c1f4d60e9b73f1de493ec059bb18b8a263"
+  }
+ },
  "street_posts": {
   "said": [
    "     19 bollard: Barcelona 92",

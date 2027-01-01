@@ -25,6 +25,7 @@ PASSES={
     'squares':      ('roma','passes/squares.py',['WORK','--write']),
     'bus_stops':    ('roma','passes/bus_stops.py',['WORK/infrastructure.json','--write']),
     'street_posts': ('roma','passes/street_posts.py',['WORK','--write']),
+    'street_bins':  ('roma','passes/street_bins.py',['--write']),
     'forest':       ('roma','world/forest.py',['WORK']),
     'industry':     ('roma','world/industry.py',['WORK']),
 }
