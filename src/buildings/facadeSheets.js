@@ -89,6 +89,12 @@ function roller(paint,index) {
   return t;
 }
 const shutters = ['#93938a','#686e6c','#b9ac96'];
+/** A photograph of roof tiles in the city's own tex/, roofTiles.webp with its heights in roofTiles_h.webp, lies on the roofs in place of the drawn terrace. */
+const tiled = () => {
+  const t = new Tile(); t.c.drawImage(IMG.roofTiles, 0, 0, 100, 100); t.m.drawImage(IMG.roofTiles_h, 0, 0, 100, 100);
+  for (const [how, col] of [['multiply', '#f00'], ['lighter', '#00d700']]) { t.m.globalCompositeOperation = how; t.m.fillStyle = col; t.m.fillRect(0, 0, 100, 100); } // the heights in red, dull all over, none of the house's color
+  return t;
+};
 const plain = () => new Tile();
 const medianera = () => { const t = new Tile('#d9b79a', { t: 130 }); for (let k = 0; k < 40; k++) t.r(hash(k) * 100, hash(k, 1) * 100, 6 + hash(k, 2) * 22, 4 + hash(k, 3) * 18, `rgba(${hash(k, 4) < .5 ? '255,235,210' : '130,80,55'},.10)`, { h: 126 + hash(k, 5) * 5, g: 235, t: 130 }); for (let y = 0; y < 14; y++) t.r(0, y * 7.14, 100, .5, 'rgba(90,45,30,.25)', { h: 105, g: 235, t: 130 }); return t; };
 const rasilla = () => { const t = new Tile('#a85f45', { t: 40 }); for (let y = 0; y < 14; y++) for (let x = 0; x < 7; x++) t.r((x + (y % 2) / 2) * 14.28 + .4, y * 7.14 + .4, 13.5, 6.4, `hsl(${12 + hash(x, y) * 8},${36 + hash(y, x) * 14}%,${40 + hash(x, y, 7) * 12}%)`, { h: 135, g: 215, t: 40 }); return t; };
@@ -99,7 +105,7 @@ export function shutterPart(seed) {
 }
 export const LAY = { open: c => OPEN.indexOf(c) * 3, court: nO, bay: nO + 3, shop: nO + 6, store, plain: store + storeCount, party: store + storeCount + 1, roof: store + storeCount + 2 };
 export function facadeSheets() {
-  const kit = { Tile, slats }, tiles = [...styles.flatMap((f, i) => [0, 1, 2].map(v => WINDOWS[OPEN[i]]?.(kit, v) ?? f(v))), ...shops.map((f, i) => f(i)), ...shutters.map(roller), ...Array.from({length:storeCount}, (_,i) => storefront(new Tile(),i)), plain(), medianera(), rasilla()], n = tiles.length, col = new Uint8Array(S * S * 4 * n), mat = new Uint8Array(S * S * 4 * n);
+  const kit = { Tile, slats }, tiles = [...styles.flatMap((f, i) => [0, 1, 2].map(v => WINDOWS[OPEN[i]]?.(kit, v) ?? f(v))), ...shops.map((f, i) => f(i)), ...shutters.map(roller), ...Array.from({length:storeCount}, (_,i) => storefront(new Tile(),i)), plain(), medianera(), IMG.roofTiles ? tiled() : rasilla()], n = tiles.length, col = new Uint8Array(S * S * 4 * n), mat = new Uint8Array(S * S * 4 * n);
   tiles.forEach((t, k) => {
     const a = t.c.getImageData(0, 0, S, S).data, b = t.m.getImageData(0, 0, S, S).data, o = k * S * S * 4, H = (x, y) => b[(((y + S) % S) * S + ((x + S) % S)) * 4];
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
