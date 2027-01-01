@@ -19,10 +19,10 @@ Places are listed in `cities/<city>/underground.json`:
 
 Instead of `survey`, a plan may say:
 
-- `walls`, where the survey drew the walls and not the floor. An outline is laid round them, closer the smaller `hull` is (1 is the widest), and the floor is what lies between. Edges without a wall count as unsure.
+- `walls`, where the survey drew the walls and not the floor. An outline is laid round them, closer the smaller `hull` is (1 is the widest), and the floor is what lies between. Edges without a wall count as unsure. Where no hull would do, `outline` runs along those walls by hand instead (longitude, latitude).
 - `pillars`, next to `survey`: the side in metres of four pillars that a source speaks of and its drawing leaves out. They count as unsure.
 
-`look` is `tuff` (if not said) or `brick`. The door goes to the spot in the outer wall nearest to `way` that has room behind it. `depth` may be left out where no source gives it. `room` is the width in metres from which a gallery has bare walls instead of shelves for the dead (2.6 if not said), and `unsure` is what the player reads on stepping into a stretch that is not certain.
+`look` is `tuff` (if not said) or `brick`. From a `height` of 4 metres on, the lamp grows stronger. The door goes to the spot in the outer wall nearest to `way` that has room behind it. `depth` may be left out where no source gives it. `room` is the width in metres from which a gallery has bare walls instead of shelves for the dead (2.6 if not said), and `unsure` is what the player reads on stepping into a stretch that is not certain.
 
 While one is down there, the little map and the big one show the plan instead of the city, with the stretches that are not certain in grey (`src/ui/caveMap.js`).
 
@@ -124,6 +124,14 @@ A printed plan of the basilica, its mausoleums and the galleries below, on a lan
 - **Supposed:** a gap of a metre to the eastern galleries is closed with pale walls.
 - **Left out:** everything the sheet does not join to these galleries, such as those under the western mausoleums, and the three tombs in the old quarry (the Piazzuola), which the sheet does not show clearly.
 
+### Domus Aurea
+
+The west wing, about 2,900 square metres, from plate II of Antonio de Romanis, [Le antiche camere esquiline](https://archive.org/details/leantichecameree00roma), Rome 1822 (image 69 of the scan), in the public domain. He drew it after the digs of 1811 to 1814, with a scale in metres. The open floor was found by its brightness; numerals and dotted lines were taken out.
+
+- **Place:** the front runs as SITAR's portico by the pentagonal court does (find 2650). Plate I of the book shows the wing and that court together, and the court's eastern wall is SITAR's find 2643. That puts the wing in its place to about ten metres along the front.
+- **Left out:** rooms still full of earth then (shaded on the sheet), rooms and galleries one could only reach over the open ground, and the octagonal hall and the east wing, which were dug out later. The basin in the court is level floor.
+- **Not on the sheet:** heights. The halls are some ten metres high; the game makes them 8.
+
 ### Built from measurements
 
 No open plan of these two was found, so everything in them counts as supposed.
@@ -139,6 +147,7 @@ No open plan of these two was found, so everything in them counts as supposed.
 | --- | --- | --- |
 | Tomb of the Scipios | 12562, 12563 | The text speaks of four great pillars, the drawing leaves them out: theirs are an estimate |
 | Mithraeum of the Circus Maximus | 15998 | Walls. A reconstruction by archaeologists of its last phase |
+| Mithraeum of Santa Prisca | 8541 | Walls, its place only roughly known. An outline by hand joins the sanctuary and three rooms; the hall comes out at 11.3 by 4.6 m, and guides give 11 by 4.5. Walls further south and west are left out, as nothing joins them to these rooms |
 | Domitilla | 18704 | Only the hypogeum of the Flavii, 36 square metres |
 | Underground of the Colosseum | 17128 | Walls. Roofed over, though much of it is open to the sky |
 | Cryptoporticus of the Domus Tiberiana | 11176 | SITAR lists it as not on view |
@@ -154,12 +163,13 @@ All places were looked up on 1 January 2027. Opening hours change, and some sour
 | Pontificia Commissione di Archeologia Sacra, photo archive | General plans of 12 Rome catacombs, but small, with a watermark, and only to be reproduced with leave and for a fee |
 | Geoportale Nazionale per l'Archeologia | CC BY 4.0. What it has on Rome's catacombs comes from SITAR for the most part, and no large plan is new |
 | 3D scans | None of a Rome catacomb under an open license was found |
-| F. Weege, Das goldene Haus des Nero, 1913 | In the public domain, with a folded plan of the Domus Aurea. The scan at archive.org shows it folded; Heidelberg has it (doi 10.11588/diglit.44288) but refuses programs, so somebody has to download it by hand |
+| F. Weege, Das goldene Haus des Nero, 1913 | In the public domain, with a folded plan that also has the east wing. The scan at archive.org shows it folded; Heidelberg has it (doi 10.11588/diglit.44288) but refuses programs, so somebody has to download it by hand |
 | Wikimedia Commons | Free photos of several places, each with its own license. The tombs in the walls were painted after looking at photos of Domitilla and San Callisto; no photo is in the game |
 | International Catacomb Society | An album of photos of Vigna Randanini. The page gives no license |
 | Library of Congress | Nearly all photos are of the Capuchin crypt |
 | SITAR, galleries under the Baths of Caracalla (find 21225) | One outline round whole halls, not the galleries |
-| SITAR, mithraeum of Santa Prisca (8541) | Too many walls missing to tell rooms from ground |
+| Catacomb of Calepodio | SITAR has only a square for it (15772). It was dug in the 1960s, so no old book has a plan. The diaries and plans are with the Pontificia Commissione di Archeologia Sacra, to be asked for |
+| 3D models of the Domus Aurea | The park has had surveys made, but none was found to download. Two models of the room of Achilles on Sketchfab are CC BY-NC |
 | SITAR, quarries of the Caelian Hill (3752), the friars' tunnels below the Pincian side (2017), the Codini columbaria (9044, 11471) | Closed or private |
 | Jewish catacombs of Villa Torlonia | The article on them is CC BY 4.0, but its plans are other people's, without a scale, and the place is closed for bad air |
 

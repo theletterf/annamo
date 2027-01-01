@@ -4,7 +4,7 @@
 
 cities/<city>/underground.json says what there is, who may visit it and from which open survey a plan comes: a WFS layer and the numbers of its records.
 Or `drawing` names a file beside it, a printed plan traced by hand in metres (see docs/underground.md).
-Where the survey drew the walls and not the floor, `walls` names them and `hull` how closely an outline is laid round them (1: the widest).
+Where the survey drew the walls and not the floor, `walls` names them and `hull` how closely an outline is laid round them (1: the widest), or `outline` runs along them by hand.
 `survey` is what was measured, `hypothesis` what the archaeologists suppose; the plan keeps the two apart. Nothing else is added: a place without an outline gets
 no plan. Each place also gets a sign at the nearest street, so run this again after every rebuild of the squares.
 
@@ -51,9 +51,9 @@ def traced(sheet,at):
     unsure=shapely.union_all(ends).intersection(floor)
     return place(floor.difference(unsure)),place(unsure),at
 
-def between(walls,hull):
-    """The floor between the walls a survey drew. What it drew no wall along is unsure at its edge."""
-    whole=shapely.concave_hull(walls,hull); floor=whole.difference(walls).buffer(-.15).buffer(.15,join_style='mitre'); floor=max(parts(floor),key=lambda p:p.area)
+def between(walls,hull,outline):
+    """The floor between the walls a survey drew. What it drew no wall along is unsure at its edge. `outline` runs along the walls by hand where no hull would do."""
+    whole=Polygon([G.ll(*p) for p in outline]) if outline else shapely.concave_hull(walls,hull); floor=whole.difference(walls).buffer(-.15).buffer(.15,join_style='mitre'); floor=max(parts(floor),key=lambda p:p.area)
     unsure=whole.exterior.difference(walls.buffer(.1)).buffer(END).intersection(floor)
     return floor.difference(unsure),unsure
 
@@ -87,7 +87,7 @@ def drawn(home,p,source):
     q=p['plan']
     if 'drawing' in q: sheet=json.loads((home/q['drawing']).read_text()); return traced(sheet,G.ll(*sheet.get('lies',p['at'])))
     way=G.ll(*q['way'])
-    if 'walls' in q: return *between(records(source,q['walls']),q['hull']),way
+    if 'walls' in q: return *between(records(source,q['walls']),q.get('hull'),q.get('outline')),way
     survey=records(source,q['survey']); hypothesis=records(source,q['hypothesis']) if 'hypothesis' in q else Polygon()
     if 'pillars' in q:
         posts=shapely.union_all(pillars(records(source,q['survey'][:1]),q['pillars'])); round_them=posts.buffer(.4,join_style='mitre').difference(posts)
