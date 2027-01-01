@@ -41,7 +41,7 @@ export function scatter(shelf, geo, mat, rows, { cell = 200, far = 300, shadow =
         if (r[5] !== undefined) m.setColorAt(i, C.set(r[5]));
       });
       m.computeBoundingSphere();
-      if (REACH.fullWebGL && l.length > 1) cullInstances(m, mat.sway ? 3 : 1, true);
+      if (REACH.fullWebGL) cullInstances(m, mat.sway ? 3 : 1, true);
       m.castShadow = shadow; if (mat.shade) m.customDepthMaterial = mat.shade; m.receiveShadow = true; m.matrixAutoUpdate = false; m.visible = false; if (slight) aside(m); shelf.add(m); return m;
     };
     const near = make(geo), c = near.boundingSphere;

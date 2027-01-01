@@ -162,7 +162,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
         viewSize.later();
       }
       if (opt.adapt && !fixed && !clock?.held) {
-        const eased = clock?.rate === 30;
+        const eased = clock ? clock.rate === 30 : held; // a computer that saves power gives 30 at most
         if (finer && (eased ? finer.drop() : finer.step(raw, pace.scale === 1))) viewSize.later();
         // while the finer picture is on, it is what gives way first
         if (!finer?.level) {

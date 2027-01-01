@@ -78,6 +78,7 @@ export function daylight(scene, high) {
     : cascade(high ? 130 : 75, high ? 3072 : 2048, 6, -.00016, .046);
   if (high) installInset();
   const inset = high && cascade(27, 2048, 0, -.000045, .016);
+  if (inset) sun.userData.wide = true; // the close map lies inside this one, see picture.js
   const x = new THREE.Vector3(), y = new THREE.Vector3(), center = new THREE.Vector3();
   function follow(p, dir, ahead) {
     // Snap in the light's image plane so a stationary building keeps its texels.
