@@ -1,29 +1,11 @@
 import { THREE, box, merge } from '../shared/util.js';
-import { CLOTH, SLAB, label, materials, title } from './decor.js';
+import { CLOTH, SLAB, label, materials, park, title } from './decor.js';
+import { Sheet } from './sheet.js';
+import { plinth, steps, vault } from './furnish.js';
 /* Makes the rooms of a museum out of its floor (plan.js): walls with the openings cut out, floor, ceiling, mouldings, and the frames. The pictures in them
-   come later, see pictures.js. */
+   come later, see pictures.js, and so do the photographs of the real walls and ceilings, see photos.js. */
 const DOOR = 2.7; // metres: how high the passages are
 const MOULD = [[0, .012], [.012, .05], [.035, .062], [.06, .038], [.085, .05], [.11, .085], [.135, .07], [.15, .02], [.15, 0]]; // a frame cut across: how far out from the picture, how far from the wall
-
-/** Flat pieces gathered for one material. */
-class Sheet {
-  p = []; n = []; uv = []; i = [];
-  /** Four corners, left to right and then up, as seen from the side the normal points to. */
-  quad(a, b, c, d, n, [u0, v0, u1, v1]) {
-    const k = this.p.length / 3; this.p.push(...a, ...b, ...c, ...d); this.uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-    for (let t = 0; t < 4; t++) this.n.push(...n);
-    this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
-  }
-  /** A piece of wall from (x0, z0) to (x1, z1), left to right for who stands before it. */
-  wall(x0, z0, x1, z1, y0, y1, size) { const l = Math.hypot(x1 - x0, z1 - z0), u = (x0 + z0) / size; this.quad([x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0], [(z0 - z1) / l, 0, (x1 - x0) / l], [u, y0 / size, u + l / size, y1 / size]); }
-  /** A level piece, seen from above or from below. */
-  level([x0, z0, x1, z1], y, up, size) { const uv = [x0 / size, -z1 / size, x1 / size, -z0 / size]; if (up) this.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], [0, 1, 0], uv); else this.quad([x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], [0, -1, 0], uv); }
-  mesh(material) {
-    const g = new THREE.BufferGeometry(), set = (name, list, size) => g.setAttribute(name, new THREE.Float32BufferAttribute(list, size));
-    set('position', this.p, 3); set('normal', this.n, 3); set('uv', this.uv, 2); g.setIndex(this.i);
-    return new THREE.Mesh(g, material);
-  }
-}
 
 /** The four walls of a room, left to right from inside, each with the openings in it as stretches from its left end. */
 function wallsOf({ box: [x0, z0, x1, z1] }, passages) {
@@ -36,14 +18,15 @@ function wallsOf({ box: [x0, z0, x1, z1] }, passages) {
   ];
 }
 /** Walls of a room with what runs along them. */
-function room(r, { passages, height }, cloth, stone, gilt) {
-  for (const { from: [x0, z0], to: [x1, z1], holes } of wallsOf(r, passages)) {
-    const l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l, nx = -dz, nz = dx, turn = Math.atan2(nx, nz);
-    const along = (a, off = 0) => [x0 + dx * a + nx * off, z0 + dz * a + nz * off], piece = (a, b, lo, hi) => cloth.wall(...along(a), ...along(b), lo, hi, CLOTH);
+function room(r, { passages, flights }, cloth, stone, gilt, wide) {
+  const height = r.high;
+  for (const { from: [x0, z0], to: [x1, z1], holes } of wallsOf(r, [...passages, ...flights.map(f => f.box)])) {
+    const l = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / l, dz = (z1 - z0) / l, nx = -dz, nz = dx, turn = Math.atan2(nx, nz), n = wide && Math.max(1, Math.round(l / wide));
+    const along = (a, off = 0) => [x0 + dx * a + nx * off, z0 + dz * a + nz * off], piece = (a, b, lo, hi) => cloth.wall(...along(a), ...along(b), lo, hi, CLOTH, wide && [a / l * n, lo / height, b / l * n, hi / height]);
     const strip = (list, a, b, lo, hi, out) => { const [x, z] = along((a + b) / 2, out / 2); list.push(new THREE.BoxGeometry(b - a, hi - lo, out).rotateY(turn).translate(x, (lo + hi) / 2, z)); };
     let last = 0;
     for (const [a, b] of [...holes].sort((p, q) => p[0] - q[0]).concat([[l, l]])) {
-      if (a > last) { piece(last, a, 0, height); strip(stone, last, a, 0, .22, .04); strip(stone, last, a, .74, .8, .03); }
+      if (a > last) { piece(last, a, 0, height); strip(stone, last, a, 0, .22, .04); if (!wide) strip(stone, last, a, .74, .8, .03); }
       if (b > a) { // the opening, with a stone surround
         piece(a, b, DOOR, height);
         strip(stone, a - .16, a, 0, DOOR, .07); strip(stone, b, b + .16, 0, DOOR, .07); strip(stone, a - .24, b + .24, DOOR, DOOR + .2, .1); strip(gilt, a - .24, b + .24, DOOR + .2, DOOR + .23, .12);
@@ -68,6 +51,8 @@ function frame(w, h) {
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
 }
+/** The same round a tondo. */
+const hoop = r => new THREE.LatheGeometry(MOULD.map(([out, deep]) => new THREE.Vector2(r + out, deep)).reverse(), 72).rotateX(Math.PI / 2);
 /** All geometries as one mesh of one material. */
 function joined(list, material) {
   const plain = list.map(g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k); if (q !== g) g.dispose(); return q; });
@@ -88,24 +73,40 @@ function door([x, z, yaw]) {
 
 /** Gathers a museum piece by piece. */
 class Builder {
-  group = new THREE.Group(); ground = new Sheet(); roof = new Sheet(); jambs = new Sheet(); light = new Sheet(); stone = []; gilt = []; seats = [];
+  group = new THREE.Group(); ground = new Sheet(); roof = new Sheet(); jambs = new Sheet(); light = new Sheet(); stone = []; gilt = []; seats = []; walls = []; vaults = []; #titles = new Map();
   constructor(floor) { this.floor = floor; this.M = materials(floor.rooms); }
+  #title(name) { if (!this.#titles.has(name)) this.#titles.set(name, title(name)); return this.#titles.get(name); }
   /** Something flat on a wall, at height `y` and `off` metres from it. */
   flat(w, h, material, { x, z, nx, nz, yaw }, y, off) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), material); m.position.set(x + nx * off, y, z + nz * off); m.rotation.y = yaw; this.group.add(m); return m;
   }
   print(w, h, map, at, y, off) { this.flat(w, h, new THREE.MeshStandardMaterial({ map, roughness: .8 }), at, y, off); }
   room(r, i) {
-    const cloth = new Sheet(); room(r, this.floor, cloth, this.stone, this.gilt);
-    this.group.add(cloth.mesh(this.M.walls[i])); this.ground.level(r.box, 0, true, SLAB); this.roof.level(r.box, this.floor.height, false, 1.25);
+    const cloth = new Sheet(), photo = id => this.floor.photos.find(p => p.id === id); room(r, this.floor, cloth, this.stone, this.gilt, photo(r.panel)?.wide);
+    this.walls[i] = cloth.mesh(this.M.walls[i]); this.group.add(this.walls[i]); this.ground.level(r.box, 0, true, SLAB);
+    const shape = photo(r.ceiling), over = shape && vault(r, shape.inset, this.gilt);
+    if (over) { this.vaults[i] = new THREE.Mesh(over, this.M.vault.clone()); this.group.add(this.vaults[i]); }
+    if (r.arches) this.arches(r);
+    if (!over || shape.inset) this.roof.level(r.box, r.high, false, 1.25);
   }
+  /** Arches open to the park along the south wall, but for the one with the door. */
+  arches({ box: [x0, , x1, z1], arches: [n, w, h] }) {
+    const view = new THREE.MeshBasicMaterial({ map: park() });
+    for (let i = 0; i < n; i++) { const x = (x0 + x1) / 2 + (i - (n - 1) / 2) * (x1 - x0) / n; if (Math.abs(x - this.floor.way[0]) > w / 2) this.flat(w, h, view, { x, z: z1, nx: 0, nz: -1, yaw: Math.PI }, h / 2 + .3, .012); }
+  }
+  /** What a sculpture stands on, with its card. */
+  plinth(s) { plinth(s, this.stone); const [x, z] = s.at, [, d, h] = s.plinth, c = Math.sin(s.turn), a = Math.cos(s.turn); this.print(.36, .1875, label(s), { x: x + c * d / 2, z: z + a * d / 2, nx: c, nz: a, yaw: s.turn }, Math.min(h * .5, .8), .012); }
   /** A passage, and over each side of it the name of the room it leads to. */
   passage(p) {
-    const [x0, z0, x1, z1] = p, x = (x0 + x1) / 2, z = (z0 + z1) / 2, across = x1 - x0 > z1 - z0, sides = across
+    const [x0, z0, x1, z1] = p, x = (x0 + x1) / 2, z = (z0 + z1) / 2, across = !!this.floor.room(x, z0 - .1) && !!this.floor.room(x, z1 + .1), sides = across
       ? [{ x, z: z1, nx: 0, nz: 1, yaw: 0 }, { x, z: z0, nx: 0, nz: -1, yaw: Math.PI }]
       : [{ x: x1, z, nx: 1, nz: 0, yaw: Math.PI / 2 }, { x: x0, z, nx: -1, nz: 0, yaw: -Math.PI / 2 }];
     passage(p, across, this.jambs); this.ground.level(p, 0, true, SLAB);
-    sides.forEach((at, i) => { const far = sides[1 - i], to = this.floor.room(far.x + far.nx, far.z + far.nz); if (to) this.print(2, .25, title(to.name), at, DOOR + .48, .02); });
+    sides.forEach((at, i) => { const far = sides[1 - i], to = this.floor.room(far.x + far.nx, far.z + far.nz); if (to) this.print(2, .25, this.#title(to.name), at, DOOR + .48, .02); });
+  }
+  flight(f) {
+    const { levels, cave } = this.floor, there = this.floor.level(...cave.stairs.find(s => s.down !== f.down).way); steps(f, this.jambs, this.stone);
+    this.print(2, .25, this.#title(levels[there].name ?? 'Stairs'), { x: f.x, z: f.z, nx: -f.dx, nz: -f.dz, yaw: Math.atan2(-f.dx, -f.dz) }, DOOR + .48, .02);
   }
   bench([x0, z0, x1, z1]) {
     const z = (z0 + z1) / 2; this.seats.push(new THREE.BoxGeometry(x1 - x0, .12, z1 - z0).translate((x0 + x1) / 2, .42, z));
@@ -113,11 +114,13 @@ class Builder {
   }
   /** Frame, lamplight and card of a painting. Returns the canvas, still empty. */
   painting(h) {
-    const wide = h.w + 2.2, high = Math.min(h.h + 2, 2 * (this.floor.height - .5 - h.y)), tx = h.nz, tz = -h.nx, lit = (s, up) => [h.x + h.nx * .006 + tx * s * wide / 2, h.y + up * high / 2, h.z + h.nz * .006 + tz * s * wide / 2];
-    this.gilt.push(frame(h.w, h.h).rotateY(h.yaw).translate(h.x, h.y, h.z));
+    const wide = h.w + 2.2, high = Math.min(h.h + 2, 2 * (h.high - .5 - h.y)), tx = h.nz, tz = -h.nx, lit = (s, up) => [h.x + h.nx * .006 + tx * s * wide / 2, h.y + up * high / 2, h.z + h.nz * .006 + tz * s * wide / 2];
+    this.gilt.push((h.work.round ? hoop(h.w / 2) : frame(h.w, h.h)).rotateY(h.yaw).translate(h.x, h.y, h.z));
     this.light.quad(lit(-1, -1), lit(1, -1), lit(1, 1), lit(-1, 1), [h.nx, 0, h.nz], [0, 0, 1, 1]);
     const off = h.w / 2 + .42; this.print(.36, .1875, label(h.work), { ...h, x: h.x + tx * off, z: h.z + tz * off }, 1.3, .012);
-    return this.flat(h.w, h.h, new THREE.MeshBasicMaterial({ color: '#2a2019' }), h, h.y, .014);
+    const canvas = this.flat(h.w, h.h, new THREE.MeshBasicMaterial({ color: '#2a2019' }), h, h.y, .014);
+    if (h.work.round) { canvas.geometry.dispose(); canvas.geometry = new THREE.CircleGeometry(h.w / 2, 72); }
+    return canvas;
   }
   finish() {
     const { M } = this;
@@ -131,8 +134,9 @@ class Builder {
 export function build(floor) {
   const b = new Builder(floor);
   floor.rooms.forEach((r, i) => b.room(r, i)); floor.passages.forEach(p => b.passage(p)); floor.benches.forEach(p => b.bench(p));
+  floor.flights.forEach(f => b.flight(f)); floor.sculptures.forEach(s => b.plinth(s));
   const pictures = floor.hung.map(h => b.painting(h)), group = b.finish();
-  return { group, pictures, dispose() {
+  return { group, pictures, walls: b.walls, vaults: b.vaults, dispose() {
     group.removeFromParent();
     group.traverse(o => { o.geometry?.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } });
   } };

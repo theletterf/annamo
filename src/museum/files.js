@@ -11,3 +11,7 @@ export const loadMuseums = () => json('index.json').catch(() => null);
 export const loadMuseum = id => json(id + '/museum.json');
 /** One size of a painting: `small`, `room`, or a square of the full picture as `<column>_<row>`. */
 export const pictureOf = (museum, work, size) => `${HOME}${museum}/${work}/${size}.webp`;
+/** The photograph of a wall or a ceiling. */
+export const roomPhoto = (museum, id) => `${HOME}${museum}/rooms/${id}.webp`;
+/** The scan of a sculpture, packed by tools/city.mjs. */
+export const sculptureOf = (museum, id) => `${HOME}${museum}/sculptures/${id}.mesh`;

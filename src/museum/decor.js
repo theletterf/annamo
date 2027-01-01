@@ -68,12 +68,21 @@ export const title = text => sheet(768, 96, (g, w, h) => {
   g.fillStyle = '#d9cdb2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a4864a'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
   g.fillStyle = '#4a3a28'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 46px Jost, system-ui, sans-serif'; g.fillText(text.toUpperCase(), w / 2, h / 2 + 3, w - 60);
 });
+/** An arch with a grating, and behind it lawn, pines and sky. */
+export const park = () => sheet(256, 512, (g, w, h) => {
+  g.fillStyle = '#dcd3bf'; g.fillRect(0, 0, w, h); const edge = (r, color) => { g.beginPath(); g.moveTo(w / 2 - r, h); g.lineTo(w / 2 - r, r + 14); g.arc(w / 2, 128 + 4, r, Math.PI, 0); g.lineTo(w / 2 + r, h); g.fillStyle = color; g.fill(); };
+  edge(122, '#efe8d8'); edge(108, '#a9cdea'); g.save(); g.clip();
+  const roll = dice(31), sky = g.createLinearGradient(0, 0, 0, 330); sky.addColorStop(0, '#7fb2de'); sky.addColorStop(1, '#dbe9ef'); g.fillStyle = sky; g.fillRect(0, 0, w, 340);
+  for (let i = 0; i < 16; i++) { const x = roll() * w, r = 22 + roll() * 26; g.fillStyle = roll() < .5 ? '#4f6b3c' : '#3f5a35'; g.beginPath(); g.ellipse(x, 285 + roll() * 40, r, r * .55, 0, 0, 7); g.fill(); }
+  g.fillStyle = '#7f9a52'; g.fillRect(0, 335, w, h); g.fillStyle = '#d3c6a6'; g.fillRect(w * .38, 335, w * .24, h);
+  g.fillStyle = '#3b352c'; for (let x = 8; x < w; x += 15) g.fillRect(x, 0, 2.5, h); for (const y of [150, 300, 440]) g.fillRect(0, y, w, 3); g.restore();
+});
 /** The materials of a museum. `walls`: one for each room. */
 export function materials(rooms) {
   const M = (color, more) => new THREE.MeshStandardMaterial({ color, roughness: .8, ...more });
   return {
     walls: rooms.map(r => M('#fff', { map: cloth(r.walls, r.pattern), roughness: .92 })),
-    floor: M('#fff', { map: marble(), roughness: .5 }), ceiling: M('#fff', { map: coffer(), roughness: .95 }),
+    floor: M('#fff', { map: marble(), roughness: .5 }), ceiling: M('#fff', { map: coffer(), roughness: .95 }), vault: new THREE.MeshBasicMaterial({ color: '#cfc3a6' }),
     stone: M('#d8cdb4'), gilt: M('#b98d3c', { roughness: .42, metalness: .25 }), seat: M('#4b2b22', { roughness: .9 }),
     pool: new THREE.MeshBasicMaterial({ map: pool(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })
   };

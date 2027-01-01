@@ -1,108 +1,483 @@
 {
  "rooms": [
   {
+   "id": "portico",
+   "name": "Portico",
+   "text": "Five arches open to the park",
+   "box": [
+    -10.0,
+    10.68,
+    11.08,
+    16.12
+   ],
+   "high": 7.2,
+   "walls": "#dcd3bf",
+   "pattern": false,
+   "level": 0,
+   "arches": [
+    5,
+    2.9,
+    6
+   ]
+  },
+  {
    "id": "hall",
-   "name": "Entrance hall",
-   "text": "Galleria Borghese",
+   "name": "Mariano Rossi hall",
+   "text": "Ceiling by Mariano Rossi, 1775 to 1779",
    "box": [
-    -11.3,
-    0.3,
-    -0.3,
-    9.3
+    -10.28,
+    -4.73,
+    11.0,
+    8.73
    ],
-   "walls": "#ddd2b8",
-   "pattern": false
+   "high": 12.5,
+   "walls": "#cfc3b2",
+   "pattern": false,
+   "ceiling": "hall-ceiling",
+   "panel": "hall-wall",
+   "level": 0
   },
   {
-   "id": "caravaggio",
-   "name": "Caravaggio",
-   "text": "Six paintings from the collection of Cardinal Scipione Borghese",
+   "id": "paolina",
+   "name": "Room 1, Paolina",
+   "text": "Canova’s Paolina Borghese, 1805 to 1808",
    "box": [
-    -11.3,
-    -9.3,
-    -0.3,
-    -0.3
+    12.37,
+    6.33,
+    20.6,
+    16.12
    ],
-   "walls": "#6b2420",
-   "pattern": true
+   "high": 8,
+   "walls": "#a99a80",
+   "pattern": false,
+   "ceiling": "paolina-ceiling",
+   "panel": "paolina-wall",
+   "level": 0
   },
   {
-   "id": "raphael",
-   "name": "Raphael",
-   "text": "Three works from his twenties",
+   "id": "david",
+   "name": "Room 2, David",
+   "text": "Ceiling by Francesco Caccianiga, 1775 to 1777",
    "box": [
-    0.3,
-    -9.3,
-    9.3,
-    -0.3
+    12.41,
+    -4.56,
+    20.72,
+    5.06
    ],
-   "walls": "#37523f",
-   "pattern": true
+   "high": 8,
+   "walls": "#a08a70",
+   "pattern": false,
+   "ceiling": "david-ceiling",
+   "panel": "david-wall",
+   "level": 0
   },
   {
-   "id": "titian",
-   "name": "Titian and Correggio",
-   "text": "Venice and Parma, 1514 to 1565",
+   "id": "apollo",
+   "name": "Room 3, Apollo and Daphne",
+   "text": "Named after Bernini’s marble of 1622 to 1625",
    "box": [
-    0.3,
-    0.3,
-    11.3,
-    9.3
+    18.51,
+    -15.4,
+    27.15,
+    -5.99
    ],
-   "walls": "#3a4b63",
-   "pattern": true
+   "high": 8,
+   "walls": "#96765a",
+   "pattern": false,
+   "ceiling": "apollo-ceiling",
+   "panel": "apollo-wall",
+   "level": 0
+  },
+  {
+   "id": "landing",
+   "name": "Chapel",
+   "text": "Between the gallery and the eastern rooms",
+   "box": [
+    12.49,
+    -9.07,
+    16.91,
+    -5.91
+   ],
+   "high": 4.5,
+   "walls": "#d5c9ae",
+   "pattern": false,
+   "level": 0
+  },
+  {
+   "id": "emperors",
+   "name": "Room 4, Gallery of the Emperors",
+   "text": "Ceiling by Domenico De Angelis",
+   "box": [
+    -10.08,
+    -15.7,
+    11.08,
+    -6.75
+   ],
+   "high": 8.6,
+   "walls": "#a8824e",
+   "pattern": false,
+   "ceiling": "emperors-ceiling",
+   "panel": "emperors-wall",
+   "level": 0
+  },
+  {
+   "id": "hermaphrodite",
+   "name": "Room 5, Hermaphrodite",
+   "text": "Ceiling by Nicola Bonvicini",
+   "box": [
+    -16.43,
+    -15.7,
+    -11.53,
+    -6.33
+   ],
+   "high": 8,
+   "walls": "#b5a184",
+   "pattern": false,
+   "ceiling": "hermaphrodite-ceiling",
+   "panel": "hermaphrodite-wall",
+   "level": 0
+  },
+  {
+   "id": "aeneas",
+   "name": "Room 6, Aeneas and Anchises",
+   "text": "Ceiling by Laurent Pécheux, 1777 to 1783",
+   "box": [
+    -26.39,
+    -15.7,
+    -17.71,
+    -6.54
+   ],
+   "high": 8,
+   "walls": "#b08c5c",
+   "pattern": false,
+   "ceiling": "aeneas-ceiling",
+   "panel": "aeneas-wall",
+   "level": 0
+  },
+  {
+   "id": "egyptian",
+   "name": "Room 7, Egyptian room",
+   "text": "Ceiling by Tommaso Conca, 1779 and 1780",
+   "box": [
+    -20.36,
+    -4.85,
+    -11.61,
+    4.73
+   ],
+   "high": 8,
+   "walls": "#6e5648",
+   "pattern": false,
+   "ceiling": "egyptian-ceiling",
+   "panel": "egyptian-wall",
+   "level": 0
+  },
+  {
+   "id": "silenus",
+   "name": "Room 8, Silenus",
+   "text": "Six paintings by Caravaggio. Ceiling by Tommaso Conca, 1775 to 1778",
+   "box": [
+    -20.36,
+    5.99,
+    -11.85,
+    15.95
+   ],
+   "high": 8,
+   "walls": "#9c5e4a",
+   "pattern": false,
+   "ceiling": "silenus-ceiling",
+   "panel": "silenus-wall",
+   "level": 0
+  },
+  {
+   "id": "stair",
+   "name": "Stairs",
+   "text": "To the other floor",
+   "box": [
+    12.69,
+    -15.53,
+    17.11,
+    -10.97
+   ],
+   "high": 4,
+   "walls": "#d5c9ae",
+   "pattern": false,
+   "level": 0
+  },
+  {
+   "id": "dido",
+   "name": "Room 9, Dido",
+   "text": "Raphael. Ceiling by Anton von Maron, 1783 to 1785",
+   "box": [
+    49.64,
+    5.99,
+    58.15,
+    15.95
+   ],
+   "high": 5.6,
+   "walls": "#aeb4a4",
+   "pattern": false,
+   "ceiling": "dido-ceiling",
+   "level": 1
+  },
+  {
+   "id": "hercules",
+   "name": "Room 10, Hercules",
+   "text": "Correggio. Ceiling by Christoph Unterberger, 1784 to 1786",
+   "box": [
+    49.64,
+    -4.85,
+    58.39,
+    4.73
+   ],
+   "high": 5.6,
+   "walls": "#b9ad92",
+   "pattern": false,
+   "ceiling": "hercules-ceiling",
+   "level": 1
+  },
+  {
+   "id": "fame",
+   "name": "Passage",
+   "text": "To the loggia",
+   "box": [
+    53.57,
+    -15.7,
+    58.47,
+    -6.33
+   ],
+   "high": 4.2,
+   "walls": "#d5c9ae",
+   "pattern": false,
+   "level": 1
+  },
+  {
+   "id": "lanfranco",
+   "name": "Room 14, Lanfranco’s loggia",
+   "text": "Ceiling by Giovanni Lanfranco, 1624 and 1625",
+   "box": [
+    59.92,
+    -15.7,
+    81.08,
+    -6.75
+   ],
+   "high": 7,
+   "walls": "#d9cfbd",
+   "pattern": false,
+   "ceiling": "lanfranco-ceiling",
+   "level": 1
+  },
+  {
+   "id": "landing2",
+   "name": "Landing",
+   "text": "Above the stairs",
+   "box": [
+    82.49,
+    -9.07,
+    86.91,
+    -5.91
+   ],
+   "high": 4.2,
+   "walls": "#d5c9ae",
+   "pattern": false,
+   "level": 1
+  },
+  {
+   "id": "helen",
+   "name": "Room 19, Helen and Paris",
+   "text": "Domenichino. Ceiling by Gavin Hamilton, 1782 to 1784",
+   "box": [
+    82.41,
+    -4.56,
+    90.72,
+    5.06
+   ],
+   "high": 5.6,
+   "walls": "#b7b39c",
+   "pattern": false,
+   "ceiling": "helen-ceiling",
+   "level": 1
+  },
+  {
+   "id": "psyche",
+   "name": "Room 20, Psyche",
+   "text": "Titian. Ceiling by Pietro Novelli",
+   "box": [
+    82.37,
+    6.33,
+    90.6,
+    16.12
+   ],
+   "high": 5.6,
+   "walls": "#d8ceb4",
+   "pattern": false,
+   "ceiling": "psyche-ceiling",
+   "level": 1
   }
  ],
  "passages": [
   [
-   -6.6,
-   -0.3,
-   -5,
-   0.3
+   -0.36,
+   8.73,
+   1.12,
+   10.68
   ],
   [
-   -0.3,
-   -5.6,
-   0.3,
-   -4
+   -0.36,
+   -6.75,
+   1.04,
+   -4.73
   ],
   [
-   4,
-   -0.3,
-   5.6,
-   0.3
+   -11.61,
+   -3.88,
+   -10.28,
+   -2.45
   ],
   [
-   -0.3,
-   4,
-   0.3,
-   5.6
+   -11.85,
+   6.54,
+   -10.28,
+   8.02
+  ],
+  [
+   11.0,
+   -3.8,
+   12.41,
+   -2.45
+  ],
+  [
+   11.0,
+   6.84,
+   12.37,
+   8.23
+  ],
+  [
+   11.08,
+   12.66,
+   12.37,
+   14.56
+  ],
+  [
+   -19.96,
+   4.73,
+   -18.51,
+   5.99
+  ],
+  [
+   -19.84,
+   -6.54,
+   -18.43,
+   -4.85
+  ],
+  [
+   -13.73,
+   -6.33,
+   -12.49,
+   -4.85
+  ],
+  [
+   -17.71,
+   -9.16,
+   -16.43,
+   -7.81
+  ],
+  [
+   -11.53,
+   -9.07,
+   -10.08,
+   -7.51
+  ],
+  [
+   11.08,
+   -8.86,
+   12.49,
+   -7.51
+  ],
+  [
+   16.91,
+   -8.86,
+   18.51,
+   -7.59
+  ],
+  [
+   13.09,
+   -5.91,
+   14.42,
+   -4.56
+  ],
+  [
+   19.04,
+   -5.99,
+   20.32,
+   -4.56
+  ],
+  [
+   18.43,
+   5.06,
+   20.12,
+   6.33
+  ],
+  [
+   11.08,
+   -14.77,
+   12.69,
+   -13.29
+  ],
+  [
+   50.04,
+   4.73,
+   51.49,
+   5.99
+  ],
+  [
+   56.27,
+   -6.33,
+   57.51,
+   -4.85
+  ],
+  [
+   58.47,
+   -9.07,
+   59.92,
+   -7.51
+  ],
+  [
+   81.08,
+   -8.86,
+   82.49,
+   -7.51
+  ],
+  [
+   83.09,
+   -5.91,
+   84.42,
+   -4.56
+  ],
+  [
+   88.43,
+   5.06,
+   90.12,
+   6.33
   ]
  ],
  "benches": [
   [
-   -7,
-   -5.1,
-   -4.6,
-   -4.5
+   -2.2,
+   -0.2,
+   2.2,
+   0.9
   ],
   [
-   3.6,
-   -5.1,
-   6,
-   -4.5
-  ],
-  [
-   4.6,
-   4.5,
-   7,
-   5.1
+   67.92,
+   -10.9,
+   72.92,
+   -10.1
   ]
  ],
  "height": 5,
  "way": [
-  -5.8,
-  9.3,
+  0.1,
+  16.12,
   0
  ],
  "works": [
@@ -118,9 +493,9 @@
     2.25
    ],
    "inventory": "53",
-   "room": "hall",
+   "room": "helen",
    "wall": "w",
-   "at": 0,
+   "at": -0.1,
    "about": "Diana, goddess of the hunt, raises her arms over an archery contest of her nymphs. Two men who should not be there watch from the bushes on the right.",
    "picture": {
     "file": "Domenichino, la caccia di diana, 1616-17, 01.jpg",
@@ -138,7 +513,8 @@
    "pixels": [
     3334,
     2322
-   ]
+   ],
+   "y": 1.95
   },
   {
    "id": "david",
@@ -152,9 +528,9 @@
     1.25
    ],
    "inventory": "455",
-   "room": "caravaggio",
+   "room": "silenus",
    "wall": "n",
-   "at": -3.3,
+   "at": 1.2,
    "about": "David looks at the giant’s head with more pity than triumph. Goliath is thought to have the painter’s own face: Caravaggio was wanted for murder and hoped for a pardon.",
    "picture": {
     "file": "David with the Head of Goliath-Caravaggio (1610).jpg",
@@ -179,9 +555,9 @@
     2.92
    ],
    "inventory": "110",
-   "room": "caravaggio",
-   "wall": "n",
-   "at": 0,
+   "room": "silenus",
+   "wall": "w",
+   "at": -0.6,
    "about": "Mary and the child tread on a serpent together while Saint Anne looks on. Painted for an altar in St Peter’s, it was taken down almost at once, and Cardinal Scipione Borghese bought it.",
    "picture": {
     "file": "Madonna and Child with St. Anne-Caravaggio (c. 1605-6).jpg",
@@ -206,9 +582,9 @@
     1.59
    ],
    "inventory": "267",
-   "room": "caravaggio",
-   "wall": "n",
-   "at": 3.3,
+   "room": "silenus",
+   "wall": "e",
+   "at": 0,
    "about": "A tired boy with a ram, wrapped in red. It is among the last pictures Caravaggio painted.",
    "picture": {
     "file": "John the Baptist (Galleria Borghese)-Caravaggio (1610).jpg",
@@ -233,9 +609,9 @@
     0.7
    ],
    "inventory": "136",
-   "room": "caravaggio",
-   "wall": "w",
-   "at": -2.5,
+   "room": "silenus",
+   "wall": "e",
+   "at": -2.05,
    "about": "An early work, from the painter’s first years in Rome. Zoom in on the basket: the leaves have spots and holes, painted as carefully as the boy.",
    "picture": {
     "file": "Boy with a Basket of Fruit-Caravaggio (1593).jpg",
@@ -260,9 +636,9 @@
     1.12
    ],
    "inventory": "56",
-   "room": "caravaggio",
-   "wall": "w",
-   "at": 0,
+   "room": "silenus",
+   "wall": "e",
+   "at": 2.9,
    "about": "The old scholar reaches for his ink without looking up from the page. His bald head and the skull answer each other across the table.",
    "picture": {
     "file": "Saint Jerome Writing-Caravaggio (1605-6).jpg",
@@ -287,9 +663,9 @@
     0.67
    ],
    "inventory": "534",
-   "room": "caravaggio",
+   "room": "silenus",
    "wall": "w",
-   "at": 2.5,
+   "at": 2.6,
    "about": "The god of wine with pale skin and grey lips. It is often taken for a self-portrait, painted in a mirror when Caravaggio had been ill.",
    "picture": {
     "file": "Young Sick Bacchus-Caravaggio (1593).jpg",
@@ -314,9 +690,9 @@
     1.745
    ],
    "inventory": "369",
-   "room": "raphael",
-   "wall": "n",
-   "at": 0,
+   "room": "dido",
+   "wall": "w",
+   "at": -0.1,
    "about": "Atalanta Baglioni ordered it for a church in Perugia, in memory of her murdered son. A hundred years later it was carried off by night for Cardinal Scipione Borghese.",
    "picture": {
     "file": "Raffaello, pala baglioni, deposizione.jpg",
@@ -341,9 +717,9 @@
     0.65
    ],
    "inventory": "371",
-   "room": "raphael",
+   "room": "dido",
    "wall": "e",
-   "at": -1.5,
+   "at": -3.35,
    "about": "The little unicorn stands for purity. For centuries it was hidden: someone had painted the lady over as Saint Catherine, and a restoration in the 1930s brought it back.",
    "picture": {
     "file": "Portrait of a Lady with a Unicorn by Raphael.jpg",
@@ -368,9 +744,9 @@
     0.46
    ],
    "inventory": "397",
-   "room": "raphael",
+   "room": "dido",
    "wall": "e",
-   "at": 1.5,
+   "at": 3.25,
    "about": "Nobody knows for sure who he is. The picture was once given to other painters, Holbein and Perugino among them.",
    "picture": {
     "file": "Raffaello, ritratto d'uomo, 1502 circa.jpg",
@@ -402,9 +778,9 @@
     1.18
    ],
    "inventory": "147",
-   "room": "titian",
+   "room": "psyche",
    "wall": "e",
-   "at": 0,
+   "at": 1.94,
    "about": "Painted for the wedding of Nicolò Aurelio, a Venetian, and Laura Bagarotto. The title is a later guess, and what the two women stand for is still argued over.",
    "picture": {
     "file": "Tiziano - Amor Sacro y Amor Profano (Galería Borghese, Roma, 1514).jpg",
@@ -429,9 +805,9 @@
     1.58
    ],
    "inventory": "125",
-   "room": "titian",
-   "wall": "s",
-   "at": -2.6,
+   "room": "hercules",
+   "wall": "w",
+   "at": -0.1,
    "about": "Jupiter comes to Danaë as a golden cloud. At the foot of the bed two cupids try an arrow on a touchstone.",
    "picture": {
     "file": "Correggio, danae, 1530-31, 01.jpg",
@@ -463,9 +839,9 @@
     1.18
    ],
    "inventory": "170",
-   "room": "titian",
-   "wall": "s",
-   "at": 2.6,
+   "room": "psyche",
+   "wall": "w",
+   "at": -2.9,
    "about": "A late Titian. Close up the figures dissolve into loose strokes of the brush.",
    "picture": {
     "file": "Venus Blindfolding Cupid by Titian.jpeg",
@@ -477,6 +853,1791 @@
     3840,
     2427
    ]
+  },
+  {
+   "id": "tondo",
+   "title": "Madonna and Child with Saint John and Angels",
+   "original": "Madonna con Bambino, san Giovannino e angeli",
+   "artist": "Sandro Botticelli and workshop",
+   "date": "about 1488",
+   "medium": "Tempera on panel",
+   "size": [
+    1.7,
+    1.7
+   ],
+   "inventory": "348",
+   "room": "dido",
+   "about": "The largest round painting left from Botticelli’s workshop. Angels with lilies stand around Mary, and the young John the Baptist prays on the left.",
+   "picture": {
+    "file": "Sandro botticelli e aiuti, madonna col bambino, san giovannino e angeli, 1488 ca. 01.jpg",
+    "width": 1920,
+    "by": "Sailko",
+    "license": "CC BY 3.0",
+    "terms": "https://creativecommons.org/licenses/by/3.0/",
+    "crop": [
+     0.133,
+     0.141,
+     0.869,
+     0.875
+    ]
+   },
+   "round": true,
+   "pixels": [
+    1413,
+    1444
+   ],
+   "wall": "e",
+   "at": 0.0
+  },
+  {
+   "id": "perugino",
+   "title": "Madonna and Child",
+   "original": "Madonna con Bambino",
+   "artist": "Pietro Perugino",
+   "date": "about 1500",
+   "medium": "Oil on panel",
+   "size": [
+    0.34,
+    0.44
+   ],
+   "inventory": "401",
+   "room": "dido",
+   "about": "A small, quiet picture by Raphael’s teacher.",
+   "picture": {
+    "file": "Madonna and Child by Perugino, c. 1498, oil on panel - Galleria Borghese - Rome, Italy - DSC04630.jpg",
+    "width": 1920,
+    "by": "Daderot",
+    "license": "CC0",
+    "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "crop": [
+     0.015,
+     0.01,
+     0.985,
+     0.985
+    ]
+   },
+   "pixels": [
+    1862,
+    2413
+   ],
+   "wall": "s",
+   "at": -2.19
+  },
+  {
+   "id": "credi",
+   "title": "Madonna and Child with the Young Saint John",
+   "original": "Madonna con Bambino e san Giovannino",
+   "artist": "Lorenzo di Credi",
+   "date": "1488–95",
+   "medium": "Tempera on panel",
+   "size": [
+    0.88,
+    0.88
+   ],
+   "inventory": "433",
+   "room": "dido",
+   "about": "Lorenzo di Credi learned beside Leonardo in Verrocchio’s workshop, and one sees it in the soft faces.",
+   "picture": {
+    "file": "Lorenzo di Credi - Madonna col Bambino con San Giovanni Battista (Galleria Borghese).jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "round": true,
+   "pixels": [
+    1920,
+    1924
+   ],
+   "wall": "s",
+   "at": 1.72
+  },
+  {
+   "id": "cranach",
+   "title": "Venus and Cupid with a Honeycomb",
+   "original": "Venere e Amore che reca il favo di miele",
+   "artist": "Lucas Cranach the Elder",
+   "date": "1531",
+   "medium": "Oil on panel",
+   "size": [
+    0.67,
+    1.69
+   ],
+   "inventory": "326",
+   "room": "hercules",
+   "about": "Cupid stole honey and was stung. The verses say that love hurts in the same way.",
+   "picture": {
+    "file": "Lucas Cranach d.Ä. - Venus mit Cupid als Honigdieb (Galleria Borghese).jpg",
+    "width": 960,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    960,
+    2374
+   ],
+   "wall": "e",
+   "at": 0.15
+  },
+  {
+   "id": "bronzino",
+   "title": "Saint John the Baptist",
+   "original": "San Giovanni Battista",
+   "artist": "Agnolo Bronzino",
+   "date": "about 1560",
+   "medium": "Oil on panel",
+   "size": [
+    0.92,
+    1.2
+   ],
+   "inventory": "444",
+   "room": "hercules",
+   "about": "The saint may have the face of Giovanni de’ Medici, a son of Duke Cosimo I of Florence.",
+   "picture": {
+    "file": "Agnolo di Cosimo detto Bronzino (Firenze 1503 - 1572) - San Giovanni Battista (Ritratto di Giovanni de’ Medici) - 444 - Galleria Borghese.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    2364
+   ],
+   "wall": "e",
+   "at": -2.94
+  },
+  {
+   "id": "parmigianino",
+   "title": "Portrait of a Man",
+   "original": "Ritratto d’uomo",
+   "artist": "Parmigianino",
+   "date": "about 1531",
+   "medium": "Oil on canvas",
+   "size": [
+    0.42,
+    0.52
+   ],
+   "inventory": "198",
+   "room": "hercules",
+   "about": "Nobody knows for sure who he is.",
+   "picture": {
+    "file": "Parmigianino, ritratto maschile galleria borghese.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    2396
+   ],
+   "wall": "e",
+   "at": 2.99
+  },
+  {
+   "id": "barocci",
+   "title": "Aeneas Flees Burning Troy",
+   "original": "Enea che fugge da Troia",
+   "artist": "Federico Barocci",
+   "date": "1598",
+   "medium": "Oil on canvas",
+   "size": [
+    2.53,
+    1.79
+   ],
+   "inventory": "68",
+   "room": "helen",
+   "about": "Aeneas carries his father out of the burning city. Bernini carved the same story for this house twenty years later.",
+   "picture": {
+    "file": "Fuga di Enea da Troia - Barocci.jpg",
+    "width": 1280,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1280,
+    923
+   ],
+   "wall": "e",
+   "at": -0.1
+  },
+  {
+   "id": "danza",
+   "title": "Country Dance",
+   "original": "Danza campestre",
+   "artist": "Guido Reni",
+   "date": "about 1601–02",
+   "medium": "Oil on canvas",
+   "size": [
+    0.99,
+    0.81
+   ],
+   "inventory": "609",
+   "room": "helen",
+   "about": "It left the collection long ago, and came back in 2020.",
+   "picture": {
+    "file": "60- Guido Reni, Danza campestre, circa 1601-02.jpg",
+    "width": 3840,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.181,
+     0.106,
+     0.815,
+     0.872
+    ]
+   },
+   "pixels": [
+    2435,
+    1961
+   ],
+   "wall": "n",
+   "at": 0.96
+  },
+  {
+   "id": "sibyl",
+   "title": "Sibyl",
+   "original": "Sibilla",
+   "artist": "Domenichino (Domenico Zampieri)",
+   "date": "1617",
+   "medium": "Oil on canvas",
+   "size": [
+    0.89,
+    1.23
+   ],
+   "inventory": "55",
+   "room": "helen",
+   "about": "A prophetess with music and a book, in a splendid turban.",
+   "picture": {
+    "file": "55- Domenico Zampieri il Domenichino, Sibilla, 1616-17 -FG55.jpg",
+    "width": 1920,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.147,
+     0.138,
+     0.834,
+     0.874
+    ]
+   },
+   "pixels": [
+    1319,
+    1755
+   ],
+   "wall": "s",
+   "at": 1.09
+  },
+  {
+   "id": "blindfold",
+   "title": "Venus Blindfolding Cupid",
+   "original": "Venere che benda Amore",
+   "artist": "Titian (Tiziano Vecellio)",
+   "date": "about 1565",
+   "medium": "Oil on canvas",
+   "size": [
+    1.85,
+    1.18
+   ],
+   "inventory": "170",
+   "room": "psyche",
+   "about": "Venus ties a cloth over Cupid’s eyes, and two nymphs bring his bow and arrows.",
+   "picture": {
+    "file": "Venus Blindfolding Cupid by Titian.jpeg",
+    "width": 3840,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    3840,
+    2427
+   ],
+   "wall": "e",
+   "at": -2.61
+  },
+  {
+   "id": "scourged",
+   "title": "Scourged Christ",
+   "original": "Cristo flagellato",
+   "artist": "Titian (Tiziano Vecellio)",
+   "date": "about 1568",
+   "medium": "Oil on canvas",
+   "size": [
+    0.625,
+    0.87
+   ],
+   "inventory": "194",
+   "room": "psyche",
+   "about": "Painted when Titian was about eighty.",
+   "picture": {
+    "file": "Vecellio Tiziano (Pieve di Cadore 1488-90 - Venezia 1576) - Cristo flagellato - 194 - Galleria Borghese.jpg",
+    "width": 1280,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1280,
+    1789
+   ],
+   "wall": "w",
+   "at": -0.02
+  },
+  {
+   "id": "preaching",
+   "title": "Saint John the Baptist Preaching",
+   "original": "Predica del Battista",
+   "artist": "Paolo Veronese",
+   "date": "about 1562",
+   "medium": "Oil on canvas",
+   "size": [
+    1.69,
+    2.05
+   ],
+   "inventory": "137",
+   "room": "psyche",
+   "about": "John points to Christ, who is only a small figure far on the left.",
+   "picture": {
+    "file": "Veronese - Predica del Battista, 1562 circa, 137.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    2346
+   ],
+   "wall": "w",
+   "at": 2.78
+  },
+  {
+   "id": "fishes",
+   "title": "Saint Anthony Preaching to the Fish",
+   "original": "Predica di sant’Antonio ai pesci",
+   "artist": "Paolo Veronese",
+   "date": "about 1580",
+   "medium": "Oil on canvas",
+   "size": [
+    1.5,
+    1.04
+   ],
+   "inventory": "101",
+   "room": "psyche",
+   "about": "People would not listen, so Anthony spoke to the fish of the sea.",
+   "picture": {
+    "file": "Veronese - Predica di Sant'Antonio da Padova, 101.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    1331
+   ],
+   "wall": "s",
+   "at": 2.02
+  },
+  {
+   "id": "bellini",
+   "title": "Madonna and Child",
+   "original": "Madonna con Bambino",
+   "artist": "Giovanni Bellini",
+   "date": "about 1510",
+   "medium": "Oil on panel",
+   "size": [
+    0.41,
+    0.5
+   ],
+   "inventory": "176",
+   "room": "psyche",
+   "about": "One of the last of the many Madonnas by Bellini.",
+   "picture": {
+    "file": "Bellini - Madonna con Bambino, 1510 circa o 1502-1503, 176.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    2408
+   ],
+   "wall": "s",
+   "at": -2.77
+  },
+  {
+   "id": "antonello",
+   "title": "Portrait of a Man",
+   "original": "Ritratto d’uomo",
+   "artist": "Antonello da Messina",
+   "date": "about 1475",
+   "medium": "Oil on panel",
+   "size": [
+    0.252,
+    0.31
+   ],
+   "inventory": "396",
+   "room": "psyche",
+   "about": "A Sicilian who painted like a Fleming. The man looks back at you with a hint of a smile.",
+   "picture": {
+    "file": "Antonello da messina, ritratto d'uomo, 1474-75, 02.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "crop": [
+     0,
+     0,
+     0.985,
+     0.98
+    ]
+   },
+   "pixels": [
+    1891,
+    2395
+   ],
+   "wall": "s",
+   "at": -0.65
+  },
+  {
+   "id": "lotto",
+   "title": "Madonna and Child between Two Saints",
+   "original": "Madonna con Bambino tra i santi Flaviano e Onofrio",
+   "artist": "Lorenzo Lotto",
+   "date": "1508",
+   "medium": "Oil on panel",
+   "size": [
+    0.67,
+    0.53
+   ],
+   "inventory": "193",
+   "room": "psyche",
+   "about": "Saint Onuphrius, on the right, wore nothing but his hair and leaves.",
+   "picture": {
+    "file": "Lorenzo Lotto 032.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    1503
+   ],
+   "wall": "n",
+   "at": -1.23
+  },
+  {
+   "id": "bernini-young",
+   "title": "Self-Portrait as a Young Man",
+   "original": "Autoritratto giovanile",
+   "artist": "Gian Lorenzo Bernini",
+   "date": "about 1623",
+   "medium": "Oil on canvas",
+   "size": [
+    0.3,
+    0.38
+   ],
+   "inventory": "554",
+   "room": "lanfranco",
+   "about": "The sculptor at about 25, while he carved the David downstairs.",
+   "picture": {
+    "file": "Gian Lorenzo Bernini, self-portrait, c1623.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    2497
+   ],
+   "wall": "s",
+   "at": -5.08
+  },
+  {
+   "id": "bernini-old",
+   "title": "Self-Portrait as a Mature Man",
+   "original": "Autoritratto in età matura",
+   "artist": "Gian Lorenzo Bernini",
+   "date": "about 1638",
+   "medium": "Oil on canvas",
+   "size": [
+    0.43,
+    0.53
+   ],
+   "inventory": "545",
+   "room": "lanfranco",
+   "about": "The same face some fifteen years later. It was on the old 50,000 lire banknote.",
+   "picture": {
+    "file": "Gian lorenzo bernini selfportrait.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    2475
+   ],
+   "wall": "s",
+   "at": -2.08
+  },
+  {
+   "id": "bernini-boy",
+   "title": "Portrait of a Boy",
+   "original": "Ritratto di fanciullo",
+   "artist": "Gian Lorenzo Bernini",
+   "date": "1623–24",
+   "medium": "Oil on canvas",
+   "size": [
+    0.28,
+    0.33
+   ],
+   "inventory": "555",
+   "room": "lanfranco",
+   "about": "A few quick strokes by a man better known for marble.",
+   "picture": {
+    "file": "Gianlorenzo bernini, ritratto di fanciullo, 1623-24 (gall. borghese) 02.jpg",
+    "width": 1920,
+    "by": "Sailko",
+    "license": "CC BY 3.0",
+    "terms": "https://creativecommons.org/licenses/by/3.0/",
+    "crop": [
+     0.07,
+     0.054,
+     0.934,
+     0.944
+    ]
+   },
+   "pixels": [
+    1659,
+    2001
+   ],
+   "wall": "s",
+   "at": 0.9
+  },
+  {
+   "id": "concert",
+   "title": "The Concert",
+   "original": "Concerto",
+   "artist": "Gerard van Honthorst",
+   "date": "1620s",
+   "medium": "Oil on canvas",
+   "size": [
+    2.02,
+    1.68
+   ],
+   "inventory": "31",
+   "room": "lanfranco",
+   "about": "The museum also calls it the theft of the amulet. Look closely at what the hands are doing.",
+   "picture": {
+    "file": "46- Gerrit van Honthorst (Gherardo delle Notti), Il Concerto, 1610-21 -FG01.jpg",
+    "width": 3840,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "corners": [
+     [
+      0.222,
+      0.162
+     ],
+     [
+      0.78,
+      0.15
+     ],
+     [
+      0.819,
+      0.68
+     ],
+     [
+      0.181,
+      0.682
+     ]
+    ],
+    "size": [
+     2160,
+     1796
+    ]
+   },
+   "pixels": [
+    2160,
+    1796
+   ],
+   "wall": "n",
+   "at": -2.83
+  },
+  {
+   "id": "spada",
+   "title": "Concert",
+   "original": "Concerto",
+   "artist": "Lionello Spada",
+   "date": "about 1615",
+   "medium": "Oil on canvas",
+   "size": [
+    1.77,
+    1.38
+   ],
+   "inventory": "41",
+   "room": "lanfranco",
+   "about": "Musicians crowd round a table with their scores.",
+   "picture": {
+    "file": "48- Lionello Spada, Il Concerto, circa 1614 -FG01.jpg",
+    "width": 3840,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "corners": [
+     [
+      0.302,
+      0.196
+     ],
+     [
+      0.735,
+      0.192
+     ],
+     [
+      0.745,
+      0.676
+     ],
+     [
+      0.279,
+      0.676
+     ]
+    ],
+    "size": [
+     1700,
+     1325
+    ]
+   },
+   "pixels": [
+    1700,
+    1325
+   ],
+   "wall": "n",
+   "at": 3.47
+  },
+  {
+   "id": "sacchetti",
+   "title": "Portrait of Marcello Sacchetti",
+   "original": "Ritratto di Marcello Sacchetti",
+   "artist": "Pietro da Cortona",
+   "date": "about 1626",
+   "medium": "Oil on canvas",
+   "size": [
+    0.98,
+    1.33
+   ],
+   "inventory": "364",
+   "room": "lanfranco",
+   "about": "The banker who was the painter’s first patron in Rome.",
+   "picture": {
+    "file": "60- Pietro Berrettini da Cortona, Ritratto di Marcello Sacchetti, circa 1626 -FG60.jpg",
+    "width": 1920,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.131,
+     0.128,
+     0.873,
+     0.785
+    ]
+   },
+   "pixels": [
+    1424,
+    1892
+   ],
+   "wall": "s",
+   "at": 4.16
+  },
+  {
+   "id": "spring",
+   "title": "Spring: The Toilet of Venus",
+   "original": "La toeletta di Venere (Primavera)",
+   "artist": "Francesco Albani",
+   "date": "about 1617–22",
+   "medium": "Oil on canvas",
+   "size": [
+    1.54,
+    1.54
+   ],
+   "inventory": "35",
+   "room": "lanfranco",
+   "about": "Venus dresses by a pool, and a hundred small things happen around her.",
+   "picture": {
+    "file": "55- Francesco Albani, La toletta di Venere (la Primavera), 1616-17 -FG01.jpg",
+    "width": 3840,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.206,
+     0.166,
+     0.799,
+     0.831
+    ]
+   },
+   "round": true,
+   "pixels": [
+    2277,
+    2233
+   ],
+   "wall": "s",
+   "at": 8.05
+  },
+  {
+   "id": "summer",
+   "title": "Summer: Venus in Vulcan’s Forge",
+   "original": "Venere nella fucina di Vulcano (Estate)",
+   "artist": "Francesco Albani",
+   "date": "about 1617–22",
+   "medium": "Oil on canvas",
+   "size": [
+    1.54,
+    1.54
+   ],
+   "inventory": "40",
+   "room": "lanfranco",
+   "about": "Cupids try out the arrows that Vulcan made.",
+   "picture": {
+    "file": "55- Francesco Albani, Venere nella fucina di Vulcano (l'Estate), 1616-17 -FG02.jpg",
+    "width": 3840,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.22,
+     0.1,
+     0.75,
+     0.898
+    ]
+   },
+   "round": true,
+   "pixels": [
+    2035,
+    2043
+   ],
+   "wall": "n",
+   "at": 6.55
+  },
+  {
+   "id": "autumn",
+   "title": "Autumn: Venus and Adonis",
+   "original": "Venere e Adone (Autunno)",
+   "artist": "Francesco Albani",
+   "date": "about 1617–22",
+   "medium": "Oil on canvas",
+   "size": [
+    1.54,
+    1.54
+   ],
+   "inventory": "44",
+   "room": "lanfranco",
+   "about": "Cupids lead Adonis to the sleeping Venus.",
+   "picture": {
+    "file": "55- Francesco Albani, Venere e Adone (l'Autunno), 1616-17 -FG03.jpg",
+    "width": 3840,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.253,
+     0.143,
+     0.755,
+     0.893
+    ]
+   },
+   "round": true,
+   "pixels": [
+    1927,
+    1920
+   ],
+   "wall": "n",
+   "at": 0.38
+  },
+  {
+   "id": "winter",
+   "title": "Winter: The Triumph of Diana",
+   "original": "Il trionfo di Diana (Inverno)",
+   "artist": "Francesco Albani",
+   "date": "about 1617–22",
+   "medium": "Oil on canvas",
+   "size": [
+    1.54,
+    1.54
+   ],
+   "inventory": "49",
+   "room": "lanfranco",
+   "about": "Diana’s nymphs take the bows from the sleeping cupids.",
+   "picture": {
+    "file": "55- Francesco Albani, Il trionfo di Diana (l'Inverno), 1616-17 -FG04.jpg",
+    "width": 3840,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.2205,
+     0.124,
+     0.755,
+     0.906
+    ]
+   },
+   "round": true,
+   "pixels": [
+    2052,
+    2002
+   ],
+   "wall": "n",
+   "at": -6.04
+  },
+  {
+   "id": "susanna",
+   "title": "Susanna and the Elders",
+   "original": "Susanna e i vecchioni",
+   "artist": "Peter Paul Rubens",
+   "date": "about 1607",
+   "medium": "Oil on canvas",
+   "size": [
+    0.66,
+    0.94
+   ],
+   "inventory": "277",
+   "room": "lanfranco",
+   "about": "Rubens painted it in Italy, when he was about thirty.",
+   "picture": {
+    "file": "Peter Paul Rubens - Susanna and the Elders (Galleria Borghese).jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    2796
+   ],
+   "wall": "n",
+   "at": 9.08
+  },
+  {
+   "id": "lament",
+   "title": "Lamentation over the Dead Christ",
+   "original": "Compianto su Cristo morto",
+   "artist": "Peter Paul Rubens",
+   "date": "about 1602",
+   "medium": "Oil on canvas",
+   "size": [
+    1.37,
+    1.8
+   ],
+   "inventory": "411",
+   "room": "lanfranco",
+   "about": "The altar below the body has the reliefs of an ancient one.",
+   "picture": {
+    "file": "0 La lamentation sur le corps du Christ mort - Rubens - Galerie Borghèse - 411 (2).JPG",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "by": "Jean-Pol Grandmont"
+   },
+   "pixels": [
+    1920,
+    2499
+   ],
+   "wall": "n",
+   "at": -8.93
+  },
+  {
+   "id": "dosso",
+   "title": "Apollo",
+   "original": "Apollo",
+   "artist": "Dosso Dossi",
+   "date": "about 1525",
+   "medium": "Oil on canvas",
+   "size": [
+    1.16,
+    1.91
+   ],
+   "inventory": "1",
+   "room": "lanfranco",
+   "about": "He has stopped playing. Far behind him Daphne runs away and becomes a laurel tree.",
+   "picture": {
+    "file": "Dosso dossi, apollo e dafne, 1522 ca. 01FXD.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    3181
+   ],
+   "wall": "s",
+   "at": -8.44
+  }
+ ],
+ "stairs": [
+  [
+   16.56,
+   -13.25,
+   -1.5708,
+   86.61,
+   -7.19,
+   -1.5708
+  ]
+ ],
+ "photos": [
+  {
+   "id": "hall-ceiling",
+   "file": "Mariano Rossi, Affreschi della volta del Salone d'ingresso FG01.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.022,
+     0.03
+    ],
+    [
+     0.978,
+     0.025
+    ],
+    [
+     0.985,
+     0.955
+    ],
+    [
+     0.02,
+     0.965
+    ]
+   ],
+   "size": [
+    1536,
+    1024
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "paolina-ceiling",
+   "file": "20- Galleria Borghese, volta della Sala della Paolina -FG00.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.02,
+     0.41
+    ],
+    [
+     0.54,
+     0
+    ],
+    [
+     1.094,
+     0.75
+    ],
+    [
+     0.125,
+     1
+    ]
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "david-ceiling",
+   "file": "01- Galleria Borghese, Volta della Sala del David -FG04.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.155,
+     0.045
+    ],
+    [
+     0.845,
+     0.045
+    ],
+    [
+     0.85,
+     0.945
+    ],
+    [
+     0.155,
+     0.94
+    ]
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "apollo-ceiling",
+   "file": "10- Galleria Borghese, volta della Sala di Apollo e Dafne -FG10.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.19,
+     0.055
+    ],
+    [
+     0.865,
+     0.31
+    ],
+    [
+     0.715,
+     0.875
+    ],
+    [
+     0.19,
+     0.835
+    ]
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "emperors-ceiling",
+   "file": "08- Galleria Borghese, volta della Sala degli Imperatori -FG08.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.33,
+     -0.07
+    ],
+    [
+     0.93,
+     0.7
+    ],
+    [
+     0.75,
+     0.95
+    ],
+    [
+     0.11,
+     0.715
+    ]
+   ],
+   "size": [
+    1536,
+    640
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "hermaphrodite-ceiling",
+   "file": "10- Galleria Borghese, Volta della Sala dell'Ermafrodito -FG03.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.085,
+     0.325
+    ],
+    [
+     0.82,
+     0.15
+    ],
+    [
+     0.78,
+     0.875
+    ],
+    [
+     0.205,
+     0.83
+    ]
+   ],
+   "size": [
+    1024,
+    640
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "aeneas-ceiling",
+   "file": "10- Galleria Borghese, volta della Sala di Enea e Anchise -FG03.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.272,
+     0
+    ],
+    [
+     0.72,
+     0
+    ],
+    [
+     0.83,
+     0.975
+    ],
+    [
+     0.185,
+     0.975
+    ]
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "egyptian-ceiling",
+   "file": "10- Galleria Borghese, Volta della Sala Egizia -FG10.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.055,
+     0.02
+    ],
+    [
+     0.925,
+     0
+    ],
+    [
+     0.945,
+     0.985
+    ],
+    [
+     0.055,
+     0.99
+    ]
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "silenus-ceiling",
+   "file": "10- Galleria Borghese, Volta della Stanza del Sileno -FG10.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.025,
+     0.025
+    ],
+    [
+     0.985,
+     0.025
+    ],
+    [
+     0.985,
+     0.965
+    ],
+    [
+     0.02,
+     0.965
+    ]
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "dido-ceiling",
+   "file": "07- Galleria Borghese, volta della Sala di Didone -FG01.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.145,
+     0
+    ],
+    [
+     0.85,
+     0
+    ],
+    [
+     0.855,
+     0.98
+    ],
+    [
+     0.145,
+     0.98
+    ]
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "hercules-ceiling",
+   "file": "30- Volta della Sala di Ercole della Galleria Borghese FG06.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.195,
+     0.08
+    ],
+    [
+     0.81,
+     0.08
+    ],
+    [
+     0.865,
+     0.985
+    ],
+    [
+     0.115,
+     0.985
+    ]
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "hide": [
+    0.39,
+    0,
+    0.505,
+    0.31
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "lanfranco-ceiling",
+   "file": "10- Galleria Borghese, Volta della Loggia del Lanfranco -FG10.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.4,
+     0.065
+    ],
+    [
+     0.775,
+     0.775
+    ],
+    [
+     0.66,
+     0.83
+    ],
+    [
+     0.24,
+     0.35
+    ]
+   ],
+   "size": [
+    1280,
+    420
+   ],
+   "inset": 0.72,
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "helen-ceiling",
+   "file": "10- Galleria Borghese, Volta della Sala di Paride e Elena -FG10.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.05,
+     0.03
+    ],
+    [
+     0.945,
+     0.03
+    ],
+    [
+     0.835,
+     0.98
+    ],
+    [
+     0.155,
+     0.98
+    ]
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "psyche-ceiling",
+   "file": "10- Volta della Sala di Psiche, Pietro Novelli e Giovanni Battista Marchetti -FG10.jpg",
+   "width": 1920,
+   "corners": [
+    [
+     0.095,
+     0.02
+    ],
+    [
+     0.945,
+     0.02
+    ],
+    [
+     0.915,
+     0.965
+    ],
+    [
+     0.15,
+     0.97
+    ]
+   ],
+   "size": [
+    1024,
+    1024
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "hall-wall",
+   "file": "Galleria Borghese, Salone d'ingresso 'Mariano Rossi' -FG01.jpg",
+   "width": 3840,
+   "corners": [
+    [
+     0.04,
+     0.105
+    ],
+    [
+     0.49,
+     0.19
+    ],
+    [
+     0.49,
+     0.655
+    ],
+    [
+     0.04,
+     0.61
+    ]
+   ],
+   "size": [
+    1280,
+    1440
+   ],
+   "wide": 10.3,
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "paolina-wall",
+   "file": "10- Paolina Room - Galleria Borghese Rome - FG10.jpg",
+   "width": 3840,
+   "corners": [
+    [
+     0.075,
+     0.105
+    ],
+    [
+     0.5,
+     0.235
+    ],
+    [
+     0.5,
+     0.655
+    ],
+    [
+     0.075,
+     0.735
+    ]
+   ],
+   "size": [
+    1024,
+    1180
+   ],
+   "wide": 6.2,
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "david-wall",
+   "file": "01- Galleria Borghese, Sala II, Sala del David -FG01.jpg",
+   "width": 3840,
+   "corners": [
+    [
+     0.115,
+     0.115
+    ],
+    [
+     0.41,
+     0.185
+    ],
+    [
+     0.41,
+     0.665
+    ],
+    [
+     0.115,
+     0.7
+    ]
+   ],
+   "size": [
+    900,
+    1100
+   ],
+   "wide": 4.6,
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "apollo-wall",
+   "file": "05- Galleria Borghese, Sala III, Stanza di Apollo e Dafne -FG05.jpg",
+   "width": 3840,
+   "corners": [
+    [
+     0.38,
+     0.205
+    ],
+    [
+     0.74,
+     0.235
+    ],
+    [
+     0.74,
+     0.735
+    ],
+    [
+     0.38,
+     0.755
+    ]
+   ],
+   "size": [
+    900,
+    1200
+   ],
+   "wide": 5.6,
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "emperors-wall",
+   "file": "Roma, galleria borghese, galleria degli imperatori 01.jpg",
+   "width": 3840,
+   "corners": [
+    [
+     0.592,
+     0.265
+    ],
+    [
+     0.75,
+     0.265
+    ],
+    [
+     0.75,
+     0.66
+    ],
+    [
+     0.592,
+     0.66
+    ]
+   ],
+   "size": [
+    768,
+    1200
+   ],
+   "wide": 4.7,
+   "by": "Sailko",
+   "license": "CC BY 3.0",
+   "terms": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  {
+   "id": "hermaphrodite-wall",
+   "file": "01- Galleria Borghese, Sala dell'Ermafrodito -FG00.jpg",
+   "width": 3840,
+   "corners": [
+    [
+     0.21,
+     0.05
+    ],
+    [
+     0.585,
+     0.27
+    ],
+    [
+     0.585,
+     0.645
+    ],
+    [
+     0.21,
+     0.77
+    ]
+   ],
+   "size": [
+    900,
+    1200
+   ],
+   "wide": 5,
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "aeneas-wall",
+   "file": "01- Galleria Borghese, Sala di Enea e Anchise, ex Stanza del Gladiatore -FG01.jpg",
+   "width": 3840,
+   "corners": [
+    [
+     0.345,
+     0.15
+    ],
+    [
+     0.6,
+     0.2
+    ],
+    [
+     0.6,
+     0.665
+    ],
+    [
+     0.345,
+     0.695
+    ]
+   ],
+   "size": [
+    768,
+    1200
+   ],
+   "wide": 4.3,
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "egyptian-wall",
+   "file": "01- Galleria Borghese, Sala Egizia -FG01.jpg",
+   "width": 3840,
+   "corners": [
+    [
+     0.1,
+     0.17
+    ],
+    [
+     0.6,
+     0.335
+    ],
+    [
+     0.6,
+     0.68
+    ],
+    [
+     0.1,
+     0.76
+    ]
+   ],
+   "size": [
+    1180,
+    1100
+   ],
+   "wide": 8.6,
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  {
+   "id": "silenus-wall",
+   "file": "06- Galleria Borghese, Stanza del Sileno -FG06.jpg",
+   "width": 3840,
+   "size": [
+    768,
+    1180
+   ],
+   "wide": 3,
+   "parts": [
+    {
+     "corners": [
+      [
+       0.395,
+       0.105
+      ],
+      [
+       0.625,
+       0.06
+      ],
+      [
+       0.625,
+       0.355
+      ],
+      [
+       0.395,
+       0.385
+      ]
+     ],
+     "to": [
+      0,
+      0.44
+     ]
+    },
+    {
+     "corners": [
+      [
+       0.395,
+       0.385
+      ],
+      [
+       0.625,
+       0.355
+      ],
+      [
+       0.625,
+       0.215
+      ],
+      [
+       0.395,
+       0.245
+      ]
+     ],
+     "to": [
+      0.44,
+      0.72
+     ]
+    },
+    {
+     "corners": [
+      [
+       0.395,
+       0.685
+      ],
+      [
+       0.625,
+       0.68
+      ],
+      [
+       0.625,
+       0.88
+      ],
+      [
+       0.395,
+       0.865
+      ]
+     ],
+     "to": [
+      0.72,
+      1
+     ]
+    }
+   ],
+   "by": "Fabrizio Garrisi",
+   "license": "CC BY-SA 4.0",
+   "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+  }
+ ],
+ "levels": [
+  {
+   "name": "Ground floor",
+   "shift": [
+    0,
+    0
+   ]
+  },
+  {
+   "name": "Upper floor",
+   "shift": [
+    70,
+    0
+   ]
+  }
+ ],
+ "sculptures": [
+  {
+   "id": "paolina",
+   "title": "Paolina Borghese as Venus Victrix",
+   "original": "Paolina Borghese Bonaparte come Venere vincitrice",
+   "artist": "Antonio Canova",
+   "date": "1805–08",
+   "medium": "White marble",
+   "inventory": "LIV",
+   "about": "Napoleon’s sister holds the apple that Paris gave to Venus.",
+   "at": [
+    16.5,
+    11.2
+   ],
+   "turn": -1.5708,
+   "plinth": [
+    0.8,
+    2.06,
+    0.72
+   ],
+   "scan": {
+    "name": "Venus Victrix 3D Printable (Raw)",
+    "by": "adelin",
+    "link": "https://zenodo.org/records/10318358",
+    "license": "CC BY 4.0",
+    "terms": "https://creativecommons.org/licenses/by/4.0/"
+   }
+  },
+  {
+   "id": "david",
+   "title": "David",
+   "original": "David",
+   "artist": "Gian Lorenzo Bernini",
+   "date": "1623–24",
+   "medium": "White marble",
+   "inventory": "LXXVII",
+   "about": "David in the moment before the stone leaves his sling.",
+   "at": [
+    16.5,
+    0.2
+   ],
+   "turn": -1.5708,
+   "plinth": [
+    1.34,
+    1.34,
+    0.75
+   ],
+   "scan": {
+    "name": "Bernini’s David",
+    "by": "Ashley (Pink_Iguanas)",
+    "link": "https://archive.org/details/thingiverse-2885108",
+    "license": "CC BY 4.0",
+    "terms": "https://creativecommons.org/licenses/by/4.0/"
+   }
+  },
+  {
+   "id": "amaltea",
+   "title": "The Goat Amalthea",
+   "original": "La capra Amaltea con Giove bambino e un faunetto",
+   "artist": "Gian Lorenzo Bernini",
+   "date": "before 1615",
+   "medium": "White marble",
+   "inventory": "CXVIII",
+   "about": "The goat that fed the infant Jupiter, one of Bernini’s first works.",
+   "at": [
+    76.5,
+    -11.2
+   ],
+   "turn": 0,
+   "plinth": [
+    0.85,
+    0.85,
+    1.05
+   ],
+   "scan": {
+    "name": "La capra Amaltea con Giove bambino e un faunetto",
+    "by": "pablomarroquin",
+    "link": "https://zenodo.org/records/10226994",
+    "license": "CC BY 4.0",
+    "terms": "https://creativecommons.org/licenses/by/4.0/"
+   }
   }
  ]
 }

@@ -87,7 +87,7 @@ async function packed(file) {
 }
 /** In a built city every model becomes a .mesh. */
 async function packModels(out) {
-  for(const dir of ['models','monuments'].map(d=>join(out,d)).filter(existsSync)) for(const f of walk(dir).filter(f=>/\.(json|bin)$/.test(f))) {
+  for(const dir of ['models','monuments','museums'].map(d=>join(out,d)).filter(existsSync)) for(const f of walk(dir).filter(f=>/\.(json|bin)$/.test(f))) {
     const data=await packed(f); if(!data) continue;
     writeFileSync(f.replace(/\.\w+$/,'.mesh'),data); rmSync(f);
   }
@@ -124,7 +124,7 @@ export async function forCity(id) {
         res.end(withRoofs(join(world,'world',name),roofs.get(name)));
       });
       server.middlewares.use(async (req,res,next)=>{
-        const path=/^\/((?:models|monuments)\/[\w/-]+)\.mesh(?:\?|$)/.exec(req.url)?.[1];
+        const path=/^\/((?:models|monuments|museums)\/[\w/-]+)\.mesh(?:\?|$)/.exec(req.url)?.[1];
         const file=path && [mine,PUBLIC].flatMap(d=>['.json','.bin'].map(e=>join(d,path+e))).find(existsSync);
         if(!file) return next();
         try { res.setHeader('Content-Type','application/octet-stream'); res.end(await packed(file)); } catch(e) { next(e); }

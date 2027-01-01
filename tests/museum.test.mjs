@@ -3,10 +3,14 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { BENCH, Floor, WALL, faced, outlines } from '../src/museum/plan.js';
 import { Lens, TILE } from '../src/museum/lens.js';
+import { registerHooks } from 'node:module';
 import { access } from '../src/underground/access.js';
 import { cities } from '../tools/city.mjs';
 import { buildPlaces, searchPlaces } from '../src/ui/mapSearch.js';
 
+// textures need a browser; here only shapes matter
+registerHooks({ resolve: (s, c, next) => /\/(kit|textures|weathering)\.js$/.test(s) ? { url: 'data:text/javascript,export const ' + ['Sheet', 'drum', 'cap', 'box', 'ball', 'rod', 'tint', 'flat', 'patch', 'grain', 'weathered', 'GLASS', 'Work', 'front', 'solidMat', 'largest'].map(n => n + '=0').join() + ';export * as THREE from "' + import.meta.resolve('three') + '"', shortCircuit: true } : s.endsWith('.json') ? { ...next(s, { ...c, importAttributes: { type: 'json' } }), importAttributes: { type: 'json' } } : next(s, c) });
+const { unpack } = await import('../src/landmarks/models.js');
 const root = new URL('../', import.meta.url), homes = cities().map(id => new URL(id === 'barcelona' ? 'public/museums/' : `cities/${id}/public/museums/`, root)).filter(existsSync);
 const read = url => JSON.parse(readFileSync(url));
 const museums = homes.flatMap(home => { const { places, checked } = read(new URL('index.json', home)); return places.map(p => ({ p, checked, home: new URL(p.id + '/', home), m: read(new URL(p.id + '/museum.json', home)) })); });
@@ -69,20 +73,40 @@ for (const { p, checked, home, m } of museums) {
     for (const h of floor.hung) {
       const tx = h.nz, tz = -h.nx, spot = (a, out) => [h.x + tx * a + h.nx * out, h.z + tz * a + h.nz * out], half = h.w / 2 + .15;
       for (const a of [-half, 0, half, h.w / 2 + .6]) { assert.ok(cave.open(...spot(a, .1)), `${h.work.id}: in front`); assert.ok(!cave.open(...spot(a, -.1)), `${h.work.id}: no wall behind`); }
-      assert.ok(h.y - h.h / 2 > .6 && h.y + h.h / 2 + .15 < floor.height - .45, `${h.work.id}: height`);
+      assert.ok(h.y - h.h / 2 > .6 && h.y + h.h / 2 + .15 < h.high - .45, `${h.work.id}: height`);
       for (const o of floor.hung) if (o !== h && o.nx === h.nx && o.nz === h.nz && o.work.room === h.work.room) assert.ok(Math.hypot(o.x - h.x, o.z - h.z) > (o.w + h.w) / 2 + .8, `${h.work.id} and ${o.work.id}`);
       const [x, z] = spot(0, 1.8 + h.w / 3); assert.ok(cave.open(x, z) && cave.clear(x, z) > .2, `${h.work.id}: room to stand`);
-      assert.equal(faced(floor.hung, { x, z }, Math.atan2(-h.nx, h.nz)), h, h.work.id); assert.notEqual(faced(floor.hung, { x, z }, Math.atan2(h.nx, -h.nz)), h);
+      assert.equal(floor.faced({ x, z }, Math.atan2(-h.nx, h.nz)), h, h.work.id); assert.notEqual(faced(floor.hung, { x, z }, Math.atan2(h.nx, -h.nz)), h);
+    }
+  });
+  test(`${p.name}: the real walls, ceilings and sculptures have their files, their source and their licence`, () => {
+    const free = s => { assert.match(s.license, /^(CC BY( |-SA )\d\.\d|CC0|public domain)/, s.id); assert.ok(s.terms.startsWith('https://creativecommons.org/') && (s.by || s.license === 'public domain'), s.id); };
+    const list = dir => existsSync(new URL(dir, home)) ? readdirSync(new URL(dir, home)).sort() : [], photos = m.photos ?? [], sculptures = m.sculptures ?? [];
+    for (const s of photos) { free(s); assert.ok(s.file && (s.wide || s.id.endsWith('ceiling')), s.id); }
+    for (const s of sculptures) { free({ id: s.id, ...s.scan }); for (const k of ['title', 'original', 'artist', 'date', 'inventory', 'about']) assert.ok(s[k], `${s.id}: ${k}`); assert.ok(s.scan.link.startsWith('https://')); }
+    assert.deepEqual(list('rooms/'), photos.map(s => s.id + '.webp').sort()); assert.deepEqual(list('sculptures/'), sculptures.map(s => s.id + '.json').sort());
+    assert.deepEqual([...new Set(m.rooms.flatMap(r => [r.ceiling, r.panel]).filter(Boolean))].sort(), photos.map(s => s.id).sort());
+    for (const s of sculptures) {
+      const g = unpack(read(new URL(`sculptures/${s.id}.json`, home))); g.computeBoundingBox(); const { min, max } = g.boundingBox, turned = Math.abs(Math.sin(s.turn)) > .7, [w, d] = turned ? [s.plinth[1], s.plinth[0]] : s.plinth;
+      assert.ok(Math.abs(min.y) < .02 && max.y > .3 && max.y < 3, s.id); assert.ok(max.x - min.x < w + .02 && max.z - min.z < d + .02, `${s.id}: hangs over its plinth`); assert.ok(g.index.count / 3 <= 3e4, s.id);
+    }
+  });
+  test(`${p.name}: stairs lead to the other floor, clear of the stairs there, and the map shows one floor at a time`, () => {
+    for (const s of cave.stairs) {
+      const you = cave.arrive(s.there); assert.ok(cave.open(you.x, you.z) && cave.clear(you.x, you.z) > .2 && !cave.climbing(you)); assert.notEqual(floor.level(...s.way), floor.level(you.x, you.z));
+      const here = floor.plan(p.name, ...s.way), all = here.rings.flat(); assert.ok(here.rings.length && here.rings.length < cave.rings.length && here.stairs.length);
+      assert.ok(Math.hypot(here.origin[0] + all[0] - p.x, here.origin[1] + all[1] - p.z) < 45, 'over the house');
     }
   });
   test(`${p.name}: every room is reached from the door, and the door leads out`, () => {
-    const you = cave.arrive(), met = new Set(), seen = new Set(['0,0']), todo = [[0, 0, you.x, you.z]], step = .5;
+    const you = cave.arrive(), met = new Set(), seen = new Set(['0,0']), todo = [[0, 0, you.x, you.z]], step = .5, up = new Set();
     assert.ok(cave.open(you.x, you.z) && !cave.leaving(you));
     while (todo.length) {
       const [i, j, x, z] = todo.pop(); met.add(floor.room(x, z)?.id);
+      const stair = cave.climbing({ x, z }); if (stair && !up.has(stair)) { up.add(stair); const at = cave.arrive(stair.there), key = `${up.size * 1000},0`; seen.add(key); todo.push([up.size * 1000, 0, at.x, at.z]); }
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const key = `${i + a},${j + b}`, at = { x, z }; if (seen.has(key)) continue; for (let n = 0; n < 5; n++) cave.walk(at, a * step / 5, b * step / 5); if (Math.hypot(at.x - x - a * step, at.z - z - b * step) < .05) { seen.add(key); todo.push([i + a, j + b, at.x, at.z]); } }
     }
-    for (const r of floor.rooms) assert.ok(met.has(r.id), r.id);
+    assert.deepEqual(floor.rooms.map(r => r.id).filter(id => !met.has(id)), []);
     for (let n = 0; n < 40; n++) cave.walk(you, -Math.sin(cave.way[2]) * .1, Math.cos(cave.way[2]) * .1);
     assert.ok(cave.leaving(you));
   });

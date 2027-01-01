@@ -11,6 +11,7 @@ import { PIECE as north } from './north.js';
 import { PIECE as pigneto } from './pigneto.js';
 import { PIECE as eur } from './eur.js';
 import { PIECE as tuscolana } from './tuscolana.js';
+import { PIECE as borghese } from './borghese.js';
 import { PIECE as monuments } from './monuments.js';
 import { SIDES } from './monuments.js';
 import RIVER from './river.json';
@@ -121,7 +122,7 @@ const river = {
   },
 };
 /** The river and St Peter's, here, and then each quarter, which says in its own file what it has. */
-const drawn = assemble([river, centro, south, east, appia, north, pigneto, eur, tuscolana, monuments]);
+const drawn = assemble([river, centro, south, east, appia, north, pigneto, eur, tuscolana, borghese, monuments]);
 export const WALLS = drawn.WALLS.flatMap(s => pieces(s)).concat(standing(SIDES));
 export const { LANDMARKS, steps, taken, gone, skyline } = drawn;
 /** Ten angels on the bridge before the castle. */
