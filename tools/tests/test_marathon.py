@@ -51,7 +51,7 @@ def square():
     return {'0_0':dict(edges=[edge(n,*r['geometry']['coordinates']) for n,r in enumerate(ROWS)],road=dict(w=[[2,20000,4600,20000,5400,0,0,0,0]]))}
 def built(town,monkeypatch,km=.5):
     (town/'0_0.json').write_text(json.dumps(square())); plan=town/'plan.json'; monkeypatch.setattr(B,'SOURCE',plan); monkeypatch.setattr(B,'world',lambda:str(town))
-    plan.write_text(json.dumps(dict(km=km,water=250,stages=['West','East'],course=[['Start',60,50],['Finish',700,50]],open=[[200,50]]))); B.main(str(town))
+    plan.write_text(json.dumps(dict(km=km,water=150,stages=['West','East'],course=[['Start',60,50],['Finish',700,50]],open=[[200,50]]))); B.main(str(town))
     return json.loads((town/'marathon.json').read_text())
 def test_the_course_is_closed_to_traffic_and_to_the_runner(town,monkeypatch):
     out=built(town,monkeypatch); line=list(zip(out['line'][::2],out['line'][1::2])); rows=list(zip(*[iter(out['fences'])]*4)); cars=list(zip(*[iter(out['cars'])]*3))
@@ -61,6 +61,16 @@ def test_the_course_is_closed_to_traffic_and_to_the_runner(town,monkeypatch):
     assert any(x<100 and z<50 for x,z,*_ in rows) and any(x<100 and z>50 for x,z,*_ in rows), 'both sides of the start are lined'
     assert len(out['shield'])==1 and max(out['shield'][0][1::2])==pytest.approx(50+B.SHIELD,abs=.1)
     assert json.loads((town/'0_0.json').read_text())['0_0']['road']['w'][0][0]==5, 'the end of the bridge is open'
+def test_arches_signs_and_tables_stand_along_the_course(town,monkeypatch):
+    out=built(town,monkeypatch); many=lambda k,n:list(zip(*[iter(out[k])]*n)); arches=many('arches',5); tables=many('tables',4); rows=many('fences',4)
+    assert [round(a[0]) for a in arches]==[60,310,560] and all(a[2]==0 and a[3]==a[4]>=3.5 for a in arches), 'where stages begin and end'
+    assert [round(t[0]) for t in tables]==pytest.approx([210,360,510],abs=21) and all(5<=abs(t[3])<=B.REACH for t in tables) and out['signs']==[]
+    assert all(B.clear_of((x,z+d),rows,.5) for x,z,_,d in tables), 'not in a row of barriers'
+def test_a_sign_goes_to_the_other_side_where_barriers_are():
+    course=B.Course.__new__(B.Course); course.P=[(5.*i,0.) for i in range(60)]; course.cells={}; course.room=[[5,5]]*60
+    for i,p in enumerate(course.P): course.cells.setdefault((p[0]//40,p[1]//40),[]).append(i)
+    wall=lambda z:(150,z,0,60); at=lambda f:B.spot(course,150,lambda r:r+1,f)
+    assert at([])==(150,0,0,6) and at([wall(6)])==(150,0,0,-6) and at([wall(6),wall(-6)]) is None
 def test_a_course_that_is_too_short_is_refused(town,monkeypatch):
     with pytest.raises(SystemExit,match='only'): built(town,monkeypatch,km=3)
 def test_a_city_without_a_marathon_has_none(town,monkeypatch,capsys):

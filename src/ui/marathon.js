@@ -2,6 +2,7 @@ import { Closures } from '../traffic/closures.js';
 import { dressRunners, Runners } from '../people/runners.js';
 import { spectators } from '../people/spectators.js';
 import { Marathon, long } from '../player/marathon.js';
+import { RaceStands } from '../street/raceStands.js';
 import { cityFile } from '../street/cityFiles.js';
 import { formatDistance } from './mapSearch.js';
 import { RacePanel } from './racePanel.js';
@@ -26,7 +27,7 @@ class MarathonMode {
     this.game = game;
     this.panel = new RacePanel(parts.$);
     this.on = this.begun = false;
-    this.race = this.clothes = this.others = this.closed = this.shield = this.fans = this.seen = null;
+    this.race = this.clothes = this.others = this.closed = this.stands = this.shield = this.fans = this.seen = null;
     this.at = this.count = 0;
     this.shown = -1;
     this.panel.quit.addEventListener('click', () => { this.rest(); this.draw(); });
@@ -56,11 +57,17 @@ class MarathonMode {
       console.warn('No other runners today', err);
     }
   }
-  /** Barriers and police cars across the streets that meet the course. */
+  /** Opens the streets again and clears the course, or puts everything up. */
+  open(yes) {
+    this.closed?.set(!yes);
+    this.stands?.set(!yes);
+  }
+  /** Barriers and police cars across the streets that meet the course, and the arches, signs and tables along it. */
   close(plan) {
     const { stage } = this.parts;
     this.closed ??= new Closures(stage, stage.traffic.kinds, plan);
-    this.closed.set(this.on);
+    this.stands ??= new RaceStands(stage, plan, this.race);
+    this.open(!this.on);
     this.shield = plan.shield;
   }
   async begin(which) {
@@ -97,7 +104,7 @@ class MarathonMode {
     this.on = true;
     this.draw();
     if (this.race) {
-      this.closed.set(true);
+      this.open(false);
       return this.dress();
     }
     this.panel.say('Marking out the course…');
@@ -119,7 +126,7 @@ class MarathonMode {
     this.look();
     this.others?.clear();
     this.fans?.clear();
-    this.closed?.set(false);
+    this.open(true);
     this.rest();
     this.draw();
   }
@@ -164,6 +171,7 @@ class MarathonMode {
     if (!this.on) return;
     const { stage, me } = this.parts, { race } = this;
     this.closed?.show(stage.cam.position, dt);
+    this.stands?.show(me, dt);
     this.at = race?.run?.s ?? this.at;
     this.others?.step(dt, this.at, !(race.run?.wait > 0), me);
     if (this.begun) this.cheer(dt);
@@ -173,7 +181,7 @@ class MarathonMode {
     const { stage, me, sound } = this.parts;
     this.fans ??= spectators(stage, this.race, this.closed);
     if (!this.fans) return;
-    this.fans.step(dt, this.at, me);
+    this.fans.step(dt, this.at, me, this.stands.helpers);
     sound.cheer(this.fans.near, this.fans.hands, me);
   }
   run(dt) {

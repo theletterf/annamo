@@ -19,6 +19,7 @@ STEP=5; NEAR=25; LOOP=600   # metres: between points, how near counts as back wh
 STOPS=(0,1,2,3,7,10); ACROSS=14; BESIDE=1.8   # edges of a bridge that stop somebody, how far from a place they are opened, and the metres the line keeps off them
 SHIELD=21   # metres from the course to the curtain of light, less than what counts as off the course in src/player/marathon.js
 UNIT=2.3; GAP=2.5; CAR=4.2; LEAST=5; LINED=32   # metres: a barrier, between the street and a barrier across, how far behind it a police car stands, the least room beside the line, and the barriers along it
+REACH=7; SIGN=.6   # metres: the furthest a leg of an arch or a table stands from the line, and how far behind the edge of the road a kilometre sign stands
 CLOSED={**COST,'service':1.4,'pedestrian':1.05,'living_street':1.05,'footway':4}   # footpaths only to get across
 
 def even(P,step=STEP):
@@ -116,6 +117,27 @@ def closed(course,stages):
     for k in range(stages+1): beside(course,round((len(course.P)-1)*k/stages),fences)
     cars=[c for c in cars if all(apart(c,f) for f in fences)]   # not on top of a row that came later
     return dict(fences=flat(fences,180),cars=flat(cars,360))
+def clear_of(p,fences,room):
+    """Whether a place is at least `room` metres from every row of barriers."""
+    return all(off(p,*(((x-math.cos(a:=math.radians(h))*k,z-math.sin(a)*k)) for k in(n*UNIT/2,-n*UNIT/2)))>room for x,z,h,n in fences)
+def spot(course,s,reach,fences,half=0):
+    """A place beside the line near `s` metres along it, on the right or else on the left: the point of the line, x, z and its heading, and how many metres to the right of it.
+    `reach(room)` is how far from the line, given the room on that side; `half`, how far the thing stretches along the course both ways."""
+    for i in sorted(range(len(course.P)),key=lambda i:abs(i*STEP-s))[:9]:
+        (x,z),(ux,uz)=course.P[i],course.way(i)
+        for side in(1,-1):
+            r=reach(course.room[i][side>0]); ends=[(x-uz*r*side+ux*k,z+ux*r*side+uz*k) for k in(-half,0,half)]
+            if all(course.off(*p)[0]>LEAST-.9 and clear_of(p,fences,.5) for p in ends): return x,z,math.degrees(math.atan2(uz,ux)),r*side
+def stands(course,plan,fences):
+    """What stands along the course: `arches` where stages begin and end [x, z, heading, metres to the left leg, and to the right one], a sign at each
+    full kilometre and a table with water every `water` metres, both [x, z, heading, metres to the right of that point of the line]. Where there is no room that is 0."""
+    full=plan['km']*1000; arches=[]
+    for k in range(len(plan['stages'])+1):
+        i=round((len(course.P)-1)*k/len(plan['stages'])); ux,uz=course.way(i); arches.append((*course.P[i],math.degrees(math.atan2(uz,ux)),*(min(REACH,r-.3) for r in course.room[i])))
+    signs=[spot(course,km*1000,lambda r:min(r+SIGN,REACH+2),fences) for km in range(1,int(full//1000)+1)]
+    tables=[spot(course,s,lambda r:min(REACH,r),fences,3) for s in range(plan['water'],int(full),plan['water'])]
+    print(signs.count(None),'kilometre signs and',tables.count(None),'tables find no room')
+    return {k:[round(float(v),1) for p in l for v in p or (0,0,0,0)] for k,l in dict(arches=arches,signs=signs,tables=tables).items()}
 def decks(world):
     """The edges of roads with heights of their own: the file, the list they are in, which one, and its two ends in metres."""
     for f in sorted(Path(world).glob('[-0-9]*_*.json')):
@@ -182,8 +204,9 @@ def main(overture):
     plan=json.loads(SOURCE.read_text()); P=joined(plan,overture); whole=length(P); full=plan['km']*1000
     if whole<full: sys.exit(f'The course has only {whole:.0f} m of {full:.0f}')
     line=thin(along(P,0,full),.6); print(f'{whole-full:.0f} m past the finish; {len(line)} points')
-    shut=closed(Course(even(line),world()),len(plan['stages'])); print(len(shut['fences'])//4,'rows of barriers,',sum(shut['fences'][3::4]),'in all;',len(shut['cars'])//3,'police cars')
-    out=dict(km=plan['km'],water=plan['water'],stages=plan['stages'],line=[round(float(v),1) for p in line for v in p],**shut,shield=shield([tuple(map(float,p)) for p in line]))
+    course=Course(even(line),world()); shut=closed(course,len(plan['stages'])); rows=list(zip(*[iter(shut['fences'])]*4))
+    print(len(rows),'rows of barriers,',sum(shut['fences'][3::4]),'in all;',len(shut['cars'])//3,'police cars')
+    out=dict(km=plan['km'],water=plan['water'],stages=plan['stages'],line=[round(float(v),1) for p in line for v in p],**shut,**stands(course,plan,rows),shield=shield([tuple(map(float,p)) for p in line]))
     Path(world(),'marathon.json').write_text(json.dumps(out,separators=(',',':'),ensure_ascii=False)+'\n')
 if __name__=='__main__':
     if len(sys.argv)<2: sys.exit(__doc__)
