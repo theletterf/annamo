@@ -54,6 +54,7 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `patter-loop.mp3` | [Rain Underneath Umbrella](https://freesound.org/people/TariqMK/sounds/497151/) | TariqMK | CC0 |
 | `spray-loop.mp3` | [Passing Car (Wet road)](https://freesound.org/people/Breviceps/sounds/462862/) | Breviceps | CC0 |
 | `scrub-loop.mp3` | [Tire.ogg](https://freesound.org/people/egomassive/sounds/536769/) | egomassive | CC0 |
+| `cheer-loop.mp3` | [Cheering and clapping crowd 1](https://freesound.org/people/AlaskaRobotics/sounds/221568/) and [2](https://freesound.org/people/AlaskaRobotics/sounds/221567/), from the clips in [ESC-50](https://github.com/karolpiczak/ESC-50) | AlaskaRobotics | CC0 |
 | `city-loop.mp3` | [City Ambience, Night](https://freesound.org/people/HECKFRICKER/sounds/723696/) | HECKFRICKER | CC0 |
 | `murmur-loop.mp3` | the city's own spoken lines, mixed (below) | generated speech | see ASSETS.md |
 | `leaves-loop.mp3` | the same recording as `fx-leaves` | Valerie-Vivegnis | CC0 |

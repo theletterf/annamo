@@ -1,5 +1,6 @@
 import { Closures } from '../traffic/closures.js';
 import { dressRunners, Runners } from '../people/runners.js';
+import { spectators } from '../people/spectators.js';
 import { Marathon, WIDE, long, perKm } from '../player/marathon.js';
 import { cityFile } from '../street/cityFiles.js';
 import { formatDistance } from './mapSearch.js';
@@ -9,7 +10,7 @@ import { formatDistance } from './mapSearch.js';
 export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say, stage }, game) {
   const chip = $('#race'), time = $('#raceTime'), head = $('#raceHead'), far = $('#raceFar'), bar = $('#raceBar');
   const box = $('#marathon'), title = $('#marathonHead'), sum = $('#marathonSum'), list = $('#stageList'), quit = $('#stageQuit');
-  let on = false, race = null, count = 0, shown = -1, clothes = null, others = null, closed = null, shield = null, at = 0, seen = null;
+  let on = false, begun = false, race = null, count = 0, shown = -1, clothes = null, others = null, closed = null, shield = null, fans = null, at = 0, seen = null;
   const km = metres => (metres / 1000).toFixed(1);
 
   const bit = (tag, text, parent) => {
@@ -100,6 +101,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     race.start(which);
     stage.limit.keep(shield, ['Stay on the course', 'The streets beyond are closed for the race']);
     at = race.run.s;
+    begun = true;
     others?.gather(at);
     count = 0;
     me.legs = race.legs;
@@ -125,11 +127,13 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     dress();
   }
   function stop() {
-    on = false;
+    on = begun = false;
     me.kit = null;
     if (seen !== null && trip.view === 2) trip.view = seen; // as before the race
     seen = null;
     others?.clear();
+    fans?.clear();
+    sound.cheer(0);
     closed?.set(false);
     rest();
     draw();
@@ -168,6 +172,11 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     step(dt) {
       if (on) closed?.show(stage.cam.position, dt);
       if (on) others?.step(dt, at = race.run?.s ?? at, !(race.run?.wait > 0), me);
+      if (on && begun) {
+        fans ??= spectators(stage, race, closed);
+        fans?.step(dt, at, me);
+        sound.cheer(fans?.loud ?? 0);
+      }
       if (!race?.on) return;
       const news = race.step(dt, me.x, me.z, me.v), { run } = race;
       me.legs = race.legs;

@@ -35,18 +35,18 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   const race = makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say, stage }, game);
   const draw = () => { jobs(mode); hunt.draw(); race.draw(); };
 
-  /** Who is out: the usual, only walkers after the rider (zombies), nobody at all (the last van), or everybody but the traffic, with
-      nothing parked (`closed`, the marathon). */
+  /** Who is out: the usual, only walkers after the rider (zombies), nobody at all (the last van, and the marathon, which
+      brings its own people). `closed`: nothing is parked either. */
   function setStreets(zombies, deserted, closed) {
     const were = people.zombies || people.deserted;
     if (people.zombies !== zombies) {
       people.zombies = zombies;
       if (zombies) people.clearExtras();
     }
-    people.desert(deserted);
+    people.desert(deserted || closed);
     traffic.desert(deserted || closed);
     traffic.setQuiet(zombies || deserted || closed, me);
-    if (were && !zombies && !deserted) people.again();
+    if (were && !zombies && !people.deserted) people.again();
   }
   async function openOffice() {
     const board = $('#jobs');
