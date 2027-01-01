@@ -1,6 +1,21 @@
 import { inside } from '../shared/ring.js';
 /* Where the outline of a house has no wall: plain geometry, for closeUp.js. */
-const STEP = 2; // metres between two looks for a neighbour
+const STEP = 2, CELL = 8; // metres between two looks for a neighbour, and the side of a square of the lookup
+/** Which houses of a list may hold a point: a tile has a thousand of them, and asks at every stretch of wall. */
+const lookups = new WeakMap(), NONE = [];
+const key = (i, j) => (i + 4096) * 8192 + j + 4096;
+function near(units, x, z) {
+  let cells = lookups.get(units);
+  if (!cells) {
+    lookups.set(units, cells = new Map());
+    for (const v of units) {
+      const r = v.rings[0]; let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+      for (let i = 0; i < r.length; i += 2) { a = Math.min(a, r[i]); b = Math.min(b, r[i + 1]); c = Math.max(c, r[i]); d = Math.max(d, r[i + 1]); }
+      for (let i = Math.floor(a / CELL); i <= Math.floor(c / CELL); i++) for (let j = Math.floor(b / CELL); j <= Math.floor(d / CELL); j++) { const k = key(i, j), list = cells.get(k); if (list) list.push(v); else cells.set(k, [v]); }
+    }
+  }
+  return cells.get(key(Math.floor(x / CELL), Math.floor(z / CELL))) ?? NONE;
+}
 /** The stretches of the edge a→b that walls of the list cover, and from what height each does. */
 function covers(walls, ax, az, dx, dz, len) {
   const out = [];
@@ -19,12 +34,14 @@ export function gaps(u, units, [ax, az, bx, bz], top, ground, walls = u.walls, l
     const n = Math.max(1, Math.ceil((cuts[k + 1] - cuts[k]) / STEP)), step = (cuts[k + 1] - cuts[k]) / n;
     for (let i = 0; i < n; i++) {
       if (step < .02) break; // two walls end at all but the same place
-      const s = cuts[k] + i * step, e = s + step, m = (s + e) / 2, lo = Math.min(top, ...have.filter(h => h[0] < m && h[1] > m).map(h => h[2]));
-      let from = Math.min(ground(ax + dx * s, az + dz * s), ground(ax + dx * m, az + dz * m), ground(ax + dx * e, az + dz * e)) - u.base - .3;
+      const s = cuts[k] + i * step, e = s + step, m = (s + e) / 2;
+      let lo = top; for (const h of have) if (h[0] < m && h[1] > m && h[2] < lo) lo = h[2];
       // a wall from the floor up reaches the ground by itself, see house.js
-      if (have.some(h => h[0] < m && h[1] > m && h[2] < .1)) continue;
+      if (lo < .1 && walls.length && have.some(h => h[0] < m && h[1] > m && h[2] < .1)) continue;
+      let from = Math.min(ground(ax + dx * s, az + dz * s), ground(ax + dx * m, az + dz * m), ground(ax + dx * e, az + dz * e)) - u.base - .3;
+      if (lo - from < least) continue;
       const x = ax + dx * m + nx * .15, z = az + dz * m + nz * .15;
-      for (const v of units) if (v !== u && v.walls && !v.open && !v.drawn && inside(v.rings[0], x, z) && !v.rings.slice(1).some(r => inside(r, x, z))) from = Math.max(from, v.base + v.h - u.base);
+      for (const v of near(units, x, z)) if (v !== u && v.walls && !v.open && !v.drawn && inside(v.rings[0], x, z) && !v.rings.slice(1).some(r => inside(r, x, z))) from = Math.max(from, v.base + v.h - u.base);
       if (lo - from < least) continue;
       const last = out.at(-1);
       if (last && Math.abs(last[1] - s) < .01 && Math.abs(last[2] - from) < .2 && last[3] === lo) { last[1] = e; last[2] = Math.min(last[2], from); } else out.push([s, e, from, lo]);
