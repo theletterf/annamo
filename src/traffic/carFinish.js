@@ -1,5 +1,4 @@
-/* How modern cars are finished, as GLSL for carPaint in fleet.js: metallic lacquer, and lamps with their works behind clear glass.
-   gpuFinish.js says the same for WebGPU. */
+/* How modern cars are finished, as GLSL for carPaint in fleet.js: metallic lacquer, and lamps with their works behind clear glass. */
 
 /** How a car's color is lacquered. It travels in the green of its color as twice this number, as the signals do in the red. */
 export const PLAIN = 0, METALLIC = 1, GLOSSY = 2;

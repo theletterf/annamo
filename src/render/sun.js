@@ -47,13 +47,14 @@ function installInset() {
   `);
 }
 
-export function daylight(scene, high) {
+/** `native`: for WebGPU, which looks the two maps up its own way, see twoMaps in gpu.js. */
+export function daylight(scene, high, native = false) {
   function cascade(radius, size, intensity, bias, normalBias) {
     const light = new THREE.DirectionalLight(0xffffff, intensity);
     light.castShadow = true;
     const shadow = light.shadow;
     shadow.mapSize.setScalar(size);
-    if (high) {
+    if (high && !native) {
       // WebGL PCF reads only the depth attachment. Keep Three's full depth
       // precision and comparison filter, but give its unused colour one byte
       // per texel instead of four (39 MiB saved across the two maps).
@@ -76,9 +77,9 @@ export function daylight(scene, high) {
   const sun = MOBILE
     ? cascade(45, MOBILE.shadow, 6, -.00016, clearance(45, MOBILE.shadow))
     : cascade(high ? 130 : 75, high ? 3072 : 2048, 6, -.00016, .046);
-  if (high) installInset();
+  if (high && !native) installInset();
   const inset = high && cascade(27, 2048, 0, -.000045, .016);
-  if (inset) sun.userData.wide = true; // the close map lies inside this one, see picture.js
+  if (inset) { sun.userData.wide = true; sun.userData.inset = inset; inset.visible = !native; } // the close map lies inside this one, see picture.js
   const x = new THREE.Vector3(), y = new THREE.Vector3(), center = new THREE.Vector3();
   function follow(p, dir, ahead) {
     // Snap in the light's image plane so a stationary building keeps its texels.

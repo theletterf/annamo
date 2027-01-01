@@ -53,7 +53,6 @@ vec3 livery(vec3 p) {
 }`;
 const cars=SECTIONS.map(s=>{
   const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.36,metalness:.08});
-  m.tramSection={section:s.section,logo};
   m.onBeforeCompile=q=>{
     applyCabin(q,s.section,[s.front,s.back]);
     q.uniforms.uLogo={value:logo};

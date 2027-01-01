@@ -7,17 +7,18 @@ const JUMP = 8; // metres: after a leap the old shadow map lies somewhere else
 
 /* The wide shadow map reaches 130 m but is only looked at past the close one, some 22 m off. There a shadow one picture old goes
    unseen, so it is drawn every other picture, and a street's worth of casters goes to the graphics card half as often. `sun` is
-   that map's light. Not with WebGPU, and not where there is no close map inside it. */
+   that map's light. Not where there is no close map inside it. WebGPU schedules shadows per light, WebGL all at once. */
 function shadowTurns(shadowMap, native, sun) {
-  const wide = !native && sun.userData.wide ? sun : null;
+  const wide = sun.userData.wide ? sun : null, close = native ? (sun.userData.inset ?? sun).shadow : shadowMap;
   const drawn = new THREE.Vector3();
   let old = 0;
+  if (native) close.autoUpdate = false;
   if (wide) {
     wide.shadow.autoUpdate = false;
     wide.shadow.needsUpdate = true; // until it has been drawn once, whoever asks: a map never drawn into cannot be looked at
   }
   return () => {
-    shadowMap.needsUpdate = true; // the close one in every picture: what moves would leave an older shadow behind and flicker
+    close.needsUpdate = true; // the close one in every picture: what moves would leave an older shadow behind and flicker
     if (!wide || ++old < 2 && drawn.distanceTo(wide.position) < JUMP) return;
     wide.shadow.needsUpdate = true;
     drawn.copy(wide.position);
@@ -46,13 +47,6 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     sky.follow(me, cam.position, low ? [ahead.x / l, ahead.z / l] : [0, 0], above, edge, open);
   }
   const shadows = shadowTurns(shadowMap, native, sky.sun);
-  /** WebGPU schedules shadows per light. Only the main view refreshes them. */
-  function reflectNative(at) {
-    const { shadow } = sky.sun;
-    shadow.autoUpdate = shadow.needsUpdate = false;
-    if (trip.mode === 'ride' && trip.view === 0) probe.update(at, cam);
-    shadow.needsUpdate = true;
-  }
   function reflect(at) {
     shadows();
     U.lod.value = 4;
@@ -77,10 +71,10 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
       above += ((flight.elevated || powered(me.travel) ? altitude : 0) - above) * (1 - Math.exp(-dt * 1.5));
       follow(at);
       sky.waves.step(cam, height);
-      if (native) reflectNative(at);
-      else reflect(at);
+      reflect(at);
       U.lod.value = 0;
       U.disc.value = 1;
+      renderer.crowd?.update();
       if (post) return post.draw(me, dt, dark());
       renderer.setRenderTarget(null);
       renderer.render(scene, cam);

@@ -18,7 +18,7 @@ import { EVERY, GOES, GONE, TRAIN, beside, between, closing, next, room, since, 
 import { train } from './train.js';
 import { along } from '../shared/line.js';
 const NEAR = 6.5;
-export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
+export function makeSubway({ renderer, cam, lines, metro, hi }) {
   const plans = new Map(), net = lines.map(l => { const p = rail(l.ways[0].track); return { color: l.color, p, s: l.ways[0].stops.map(s => { let i = 1; while (i < p.length - 1 && p[i][2] < s[1]) i++; return p[i]; }) }; });
   const ways = entrances(lines, metro), late = new Map(); let stock = null; // stock: the two trains of the line one is on
   /** A station of a line, laid out when it is first needed. */
@@ -29,7 +29,7 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
   function open(p) {
     if (!scene) {
       scene = new THREE.Scene(); scene.background = new THREE.Color('#000'); scene.add(new THREE.HemisphereLight('#f3f6ff', '#8d8576', 2.1)); const key = new THREE.DirectionalLight('#f3f6ff', .9); key.position.set(.2, 1, .1); scene.add(key);
-      if (CROWD.list.length) walkers = new Walkers(scene, hi); behind = new BehindGlass(scene); out = native ? null : screen(renderer);
+      if (CROWD.list.length) walkers = new Walkers(scene, hi); behind = new BehindGlass(scene); out = screen(renderer);
     }
     if (show && here !== p) scene.remove(show.group); if (stock?.line !== p.line) { for (const t of stock?.trains ?? []) { t.group.removeFromParent(); t.dispose(); } stock = null; }
     here = p; show = kept.get(p) ?? build(p, net); kept.delete(p); kept.set(p, show); scene.add(show.group);

@@ -4,7 +4,6 @@ import { SIT, WAIT, TALK, PHONE, variants, poseRow } from './poses.js';
 import { hash } from '../shared/hash.js';
 import { RETRO } from '../render/retro.js';
 import { openness } from '../buildings/business.js';
-import { drawnNatively } from '../buildings/displays.js';
 import { SHAPES, busFrames, passengers, place } from '../transit/rideLogic.js';
 
 /* Who is seen through a window: the people behind the glass of shops and bars, and those on the buses and trams. They are the
@@ -48,7 +47,10 @@ void main(){
   float lit=.5+.5*max(0.,dot(way,normalize(n+vec3(0.,.9,0.))));
   gl_FragColor=vec4(skin.rgb*lit*vLight*vec3(1.,.93,.84),1.);
   vec4 glass=projectionMatrix*viewMatrix*vec4(h,1.), own=projectionMatrix*viewMatrix*vec4(vAt,1.);
-  float pane=glass.z/glass.w*.5+.5, body=own.z/own.w*.5+.5;
+  float pane=glass.z/glass.w, body=own.z/own.w;
+  #ifndef DEPTH_FROM_ZERO
+  pane=pane*.5+.5; body=body*.5+.5;
+  #endif
   gl_FragDepth=pane-2e-5+clamp((body-pane)*.002,0.,1.5e-5);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -108,7 +110,7 @@ export class BehindGlass {
   one() { return this.begin({ x: 0, z: 0 }) ? [new THREE.InstancedMesh(this.k[0].mesh.geometry, this.material, 1)] : []; }
   /** Starts a new round of put() about `me`. False where nobody can be drawn this way. */
   begin(me) {
-    if (RETRO || drawnNatively() || !CROWD.list.length) return false;
+    if (RETRO || !CROWD.list.length) return false;
     if (!this.k) { this.make(); this.m = new THREE.Matrix4(); }
     for (const q of this.k) q.mesh.count = 0;
     this.g.position.set(Math.floor(me.x / 64) * 64, 0, Math.floor(me.z / 64) * 64);

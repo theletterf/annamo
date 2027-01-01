@@ -185,7 +185,7 @@ async function boot(saved = {}) {
   await step(.05,'Gathering stone, bark and asphalt');
   const count=setInterval(()=>progress(.05+n/NIMG*.25),100);
   try { await gathered; } finally { clearInterval(count); }
-  bringDisplays(native);
+  bringDisplays();
   begin(native ? null : renderer, SLOW);
   await step(.32, 'Raising the hills');
   const far = world.far = buildFar(scene, city, hi, me);
@@ -207,7 +207,7 @@ async function boot(saved = {}) {
   const smooth = () => post?.smooth?.(opt.edges || !!MOBILE && opt.adapt && smoothed(finer?.level ?? 0));
   const post = finish(), sound = makeSound();
   function finish() {
-    if (native) return renderer.finish(renderer, scene, cam, hi);
+    if (native) renderer.settle(scene, cam);
     return RETRO ? retroPicture(renderer, scene, cam) : makePost(renderer, scene, cam, hi, sky, wet);
   }
   sound.mute(opt.mute);
@@ -297,9 +297,9 @@ async function boot(saved = {}) {
   document.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => { act[b.dataset.do](); if (!pad.on) b.blur(); }));
   const steer = () => controls.steer(pad.ride);
   const onboard = makeBoarding({ $, me, trip, cam, hi, scene, tiles, traffic, people, names: busNames, metro, post, sound, say, way, travel: travelBy, journeys, steer }, game);
-  const subway = makeSubway({ renderer, cam, lines: rails, metro, hi, native });
-  const caves = makeUnderground({ renderer, cam, native, places: city.sites, load: id => cityFile(`underground-${id}.json`) });
-  const museum = makeMuseum({ renderer, cam, native, places: city.museums, load: loadMuseum });
+  const subway = makeSubway({ renderer, cam, lines: rails, metro, hi });
+  const caves = makeUnderground({ renderer, cam, places: city.sites, load: id => cityFile(`underground-${id}.json`) });
+  const museum = makeMuseum({ renderer, cam, places: city.museums, load: loadMuseum });
   const below = makeBelow(subway, caves, museum), info = makeSiteInfo({ $, sources: underground?.sources ?? {}, checked: underground?.checked });
   world.posts = makePosts({ scene, ground, places: [...city.sites, ...city.museums] });
   const art = makeArtViewer({ $, view, trip, museum, letGo: controls.letGo });
@@ -307,7 +307,7 @@ async function boot(saved = {}) {
   const viewSize = makeViewSize({ renderer, view, cam, post, pace, finer, opt, dots: () => game.bench?.watch.dots });
   const debug = wireDebugPanel({ $, post, sky, viewSize, radio, muted: () => store.get('mute', false), me, people, traffic, onboard, say });
   wireHudPanels({ $, panels: [['#tune', '#tuner', yes => { $('#tuner').hidden = !yes; $('#tune').setAttribute('aria-expanded', yes); }], ['#bug', '#debug', debug.open]] });
-  const climate = makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple: temple?.lights, hour: () => opt.hour, native });
+  const climate = makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple: temple?.lights, hour: () => opt.hour });
   const askedDay = Q.get('day');
   const day = BENCH ? 'weekday' : ['weekday', 'saturday', 'sunday'].includes(askedDay) ? askedDay : localDay(CLOCK, new Date());
   const dayClock = makeDayClock({ $, store, moved: makeNoonGun(me, sound, say), turn(h) {
@@ -356,7 +356,7 @@ async function boot(saved = {}) {
   const hud = makeHud({ $, drone, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, hunt: modes.hunt, race: modes.race, pilot, found, seen, trail, liftSite: lift.site,
     way, doors: trips });
   const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
-  const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, native, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
+  const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
   Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
   sky.probe.hide = on => { player.hide(on || photo.riderHidden); climate.hide(on); };
   const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), held, benched: BENCH, opt, pace, full, doubts, finer, viewSize, world, tiles, ground, far, forest, port,
@@ -392,7 +392,7 @@ async function boot(saved = {}) {
   countGood(() => trip.mode === 'ride');
   crash.ride(() => ({ quality: MOBILE ? lighter ? 'Mobile, lighter' : 'Mobile' : hi ? 'Full' : 'Lighter', mode: trip.mode, x: me.x, z: me.z }));
   calm(renderer);
-  let arrived = 0; settled().then(() => { arrived = performance.now(); if (!native) sky.probe.seen = null; }); // the town far off looks different in the reflections now
+  let arrived = 0; settled().then(() => { arrived = performance.now(); sky.probe.seen = null; }); // the town far off looks different in the reflections now
   if (BENCH) game.bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, paced, card: tell(card), edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
   window.claude?.hot?.snapshot?.(() => ({ hour: opt.hour, me: { x: me.x, z: me.z, yaw: me.yaw } }));
 }
