@@ -30,11 +30,11 @@ function nearestName(places, x, z, reach) {
 const hoodOf = (city, x, z, reach = 1500) => nearestName(city.hoods, x, z, reach);
 
 /** A place below ground as the map has it: at its sign in the street. */
-export const siteOf = p => ({ name: p.name, x: p.front[0], z: p.front[1], kind: 'site', playable: !!p.plan, sub: `${p.plan ? '' : 'Sign only · '}${p.kind} · ${access(p)}`, key: normalize(`${p.name} ${p.sign} ${p.kind} underground${p.plan ? ' playable' : ''}`) });
+export const siteOf = p => ({ name: p.name, x: p.front[0], z: p.front[1], kind: 'site', playable: !!p.plan, sub: `${p.plan ? '' : 'Sign only · '}${p.kind} · ${access(p)}`, key: normalize(`${p.name} ${p.sign} ${p.kind} ${p.museum ? 'museums gallery paintings' : 'underground'}${p.plan ? ' playable' : ''}`) });
 
 /** Build a deduplicated, searchable list of places from city.json (plus tram stops once loaded). */
 export function buildPlaces(city) {
-  const out = (city.sites ?? []).map(siteOf);
+  const out = [...city.sites ?? [], ...city.museums ?? []].map(siteOf);
   for (const site of city.launches ?? []) {
     const terms = site.roof ? 'lift elevator rooftop' : 'hill slope';
     out.push({ ...site, key: normalize(site.name + ' launch glider hang gliding ' + terms) });

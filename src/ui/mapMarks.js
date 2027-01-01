@@ -54,6 +54,17 @@ export function siteMark(g, x, y, r, down, out = false) {
   if (down) { if (out) { g.translate(0, r * .2); g.scale(1, -1); } g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-r * .5, r * .05); g.lineTo(r * .5, r * .05); g.lineTo(0, r * .65); g.closePath(); g.fill(); g.fillRect(-r * .15, -r * .5, r * .3, r * .6); }
   g.restore();
 }
+/** A museum: the front of a temple. */
+export function museumMark(g, x, y, r) {
+  g.save(); g.translate(x, y); g.fillStyle = '#6b3fa0'; g.strokeStyle = '#fff'; g.lineWidth = Math.max(1.5, r * .2); g.beginPath(); g.roundRect(-r, -r, 2 * r, 2 * r, r * .35); g.fill(); g.stroke();
+  temple(g, r * .68, '#fff'); g.restore();
+}
+/** That front alone, `r` to each side. */
+export function temple(g, r, color) {
+  g.fillStyle = color; g.beginPath(); g.moveTo(-r, -r * .32); g.lineTo(0, -r); g.lineTo(r, -r * .32); g.closePath(); g.fill();
+  for (const k of [-.68, -.23, .23, .68]) g.fillRect((k - .1) * r, -r * .2, r * .2, r * .82);
+  g.fillRect(-r, r * .7, 2 * r, r * .26);
+}
 /** The way of a tour: a light edge under a strong line. */
 export function wayLine(g, legs, at, w) {
   g.save(); g.lineCap = g.lineJoin = 'round';

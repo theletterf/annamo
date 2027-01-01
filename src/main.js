@@ -87,6 +87,9 @@ import { makeUnderground } from './underground/index.js';
 import { makeBelow } from './underground/below.js';
 import { makePosts } from './underground/posts.js';
 import { makeSiteInfo } from './ui/siteInfo.js';
+import { makeMuseum } from './museum/index.js';
+import { loadMuseum } from './museum/files.js';
+import { makeArtViewer } from './ui/artViewer.js';
 import { makePhotoMode } from './ui/photoMode.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 const BENCH = Q.has('bench');
@@ -296,9 +299,11 @@ async function boot(saved = {}) {
   const onboard = makeBoarding({ $, me, trip, cam, hi, scene, tiles, traffic, people, names: busNames, metro, post, sound, say, way, travel: travelBy, journeys, steer }, game);
   const subway = makeSubway({ renderer, cam, lines: rails, metro, hi, native });
   const caves = makeUnderground({ renderer, cam, native, places: city.sites, load: id => cityFile(`underground-${id}.json`) });
-  const below = makeBelow(subway, caves), info = makeSiteInfo({ $, sources: underground?.sources ?? {}, checked: underground?.checked });
-  world.posts = makePosts({ scene, ground, places: city.sites });
-  const trips = makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, say, way, travel: travelBy, journeys }, game);
+  const museum = makeMuseum({ renderer, cam, native, places: city.museums, load: loadMuseum });
+  const below = makeBelow(subway, caves, museum), info = makeSiteInfo({ $, sources: underground?.sources ?? {}, checked: underground?.checked });
+  world.posts = makePosts({ scene, ground, places: [...city.sites, ...city.museums] });
+  const art = makeArtViewer({ $, view, trip, museum, letGo: controls.letGo });
+  const trips = makeMetroTrips({ $, me, trip, cam, below, info, art, tiles, sound, say, way, travel: travelBy, journeys }, game);
   const viewSize = makeViewSize({ renderer, view, cam, post, pace, finer, opt, dots: () => game.bench?.watch.dots });
   const debug = wireDebugPanel({ $, post, sky, viewSize, radio, muted: () => store.get('mute', false), me, people, traffic, onboard, say });
   wireHudPanels({ $, panels: [['#tune', '#tuner', yes => { $('#tuner').hidden = !yes; $('#tune').setAttribute('aria-expanded', yes); }], ['#bug', '#debug', debug.open]] });
@@ -318,7 +323,7 @@ async function boot(saved = {}) {
   traffic.setQuiet(people.zombies,me);
   const jobs = !!FACTS.COURIER && !PLACE; // the doors of the courier are in the city alone
   if (!jobs) { $('#courierMode').remove(); $('#vanMode').remove(); } // the van drives the courier's routes
-  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, journeys, sites: city.sites, here: whereabouts, sound, say, stage: { scene, hi, ground, tiles, cam, traffic, limit: far.limit } }, game), { delivery } = modes;
+  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, journeys, sites: city.sites, museums: city.museums, here: whereabouts, sound, say, stage: { scene, hi, ground, tiles, cam, traffic, limit: far.limit } }, game), { delivery } = modes;
   const marathon = !!FACTS.MARATHON && !PLACE;
   if (!marathon) $('#marathonMode').remove();
   Object.assign(game, { hunt: modes.hunt, race: modes.race, journeys });
@@ -327,6 +332,7 @@ async function boot(saved = {}) {
   else if (jobs && Q.has('van') && !BENCH && !people.zombies) modes.choose('van');
   else modes.draw();
   if (!city.sites.length) $('#underMode').remove();
+  if (!city.museums.length) $('#museumMode').remove();
   let lastThud = -1;
   people.impact = () => {
     if(trip.time-lastThud>.09) { sound.thud(1); trip.shake=Math.max(trip.shake,.08); lastThud=trip.time; }
@@ -337,7 +343,7 @@ async function boot(saved = {}) {
     const { x, z, yaw, gy } = standing();
     return { me: { x, z, yaw, gy }, hour: opt.hour };
   } }, game);
-  const pad = makeGamepadPlay({ $, store, trip, me, act, pages: pause.pages, big, onboard, photo: () => game.photo, here: whereabouts, busy: () => !!game.bench, say, sounds() {
+  const pad = makeGamepadPlay({ $, store, trip, me, act, pages: pause.pages, big, onboard, photo: () => game.photo, art, here: whereabouts, busy: () => !!game.bench, say, sounds() {
     const audio = sound.level.c;
     if (audio?.state === 'suspended' && !opt.mute) audio.resume().catch(() => {});
   } });
@@ -360,7 +366,7 @@ async function boot(saved = {}) {
   cover.open();
   // For the tests, the speed test and whoever looks around in the console.
   window.__game = {
-    behind, settled, onboard, aranya, lizard, below: subway, caves, weather, me, post, sky, sound, tiles, far, forest, port, city, solid, H, guide, pilot, radio, big, parcelAt, cam, scene, renderer, act, key, traffic, people,
+    behind, settled, onboard, aranya, lizard, below: subway, caves, museum, art, weather, me, post, sky, sound, tiles, far, forest, port, city, solid, H, guide, pilot, radio, big, parcelAt, cam, scene, renderer, act, key, traffic, people,
     frame: loop.frame, fit: viewSize.later, picture: dt => picture.draw(dt, viewSize.height),
     ascend: trips.ascend, descend: trips.descend, ride: journeys.toRoad, choose: modes.choose, setHour: dayClock.set,
     get restart() { return standing(); },

@@ -2,7 +2,8 @@
 
 CITY=<city> python tools/passes/restand.py            rewrites the city's squares (run it after build_world.py)
 python tools/passes/restand.py --since old_heights.json    after the ground changed: every group goes up or down by as much as the
-                                    ground along its walls did, and only what moved and its neighbours are measured again
+                                    ground along its walls did, and only what moved and its neighbours are measured again;
+                                    --quays old_harbor.json as well if that file was there before
 
 The municipal map gives one number to a whole plot, and build_world.py stands all of a plot at one height. On a slope a hospital
 of forty pavilions then ends up under the street at one end and in the air at the other. Here the volumes of a plot that touch each
@@ -24,15 +25,18 @@ WORLD=Path(world()); SLACK=1.2   # metres a group may be off before it is moved
 SHIFT=.8    # with --since: metres the ground has to have gone up or down before a group follows
 L=json.loads((WORLD/'heights.json').read_text()); nx,nz=L['nx'],L['nz']
 G=grid(L['d'],nx,nz)/10
-SINCE=grid(json.loads(Path(sys.argv[sys.argv.index('--since')+1]).read_text())['d'],nx,nz)/10 if '--since' in sys.argv else None
-# quays under the streets round them, tools/passes/harbor.py: a ground of their own inside each ring
-quays=WORLD/'harbor.json'; quays=json.loads(quays.read_text()).values() if quays.exists() else []; low=G.copy()
-for b in quays:
-    for n,v in b['low']: low[n//nx,n%nx]=v/10
-    for n,v in b['up']: G[n//nx,n%nx]=v/10
-rings=shapely.union_all([Polygon(np.reshape(b['ring'],(-1,2))) for b in quays]); shapely.prepare(rings)
-def ground(x,z,G=None):
-    return lie(G,x,z) if G is not None else np.where(shapely.contains_xy(rings,x,z),lie(low,x,z),lie(globals()['G'],x,z))
+option=lambda name:json.loads(Path(sys.argv[sys.argv.index(name)+1]).read_text()) if name in sys.argv else None
+SINCE=option('--since'); SINCE=SINCE and grid(SINCE['d'],nx,nz)/10
+def laid(G,quays):
+    """The ground with its quays under the streets round them, tools/passes/harbor.py: one of their own inside each ring."""
+    G,low=G.copy(),G.copy()
+    for b in quays:
+        for n,v in b['low']: low[n//nx,n%nx]=v/10
+        for n,v in b['up']: G[n//nx,n%nx]=v/10
+    rings=shapely.union_all([Polygon(np.reshape(b['ring'],(-1,2))) for b in quays]); shapely.prepare(rings)
+    return lambda x,z:np.where(shapely.contains_xy(rings,x,z),lie(low,x,z),lie(G,x,z))
+quays=WORLD/'harbor.json'; ground=laid(G,json.loads(quays.read_text()).values() if quays.exists() else [])
+before=None if SINCE is None else laid(SINCE,(option('--quays') or {}).values())
 def lie(G,x,z):
     """As H() in src/shared/land.js: a 16 m grid of flat triangles."""
     u=x/16-L['x0']; v=z/16-L['z0']; i=np.clip(u.astype(int),0,nx-2); j=np.clip(v.astype(int),0,nz-2); a=np.clip(u-i,0,1); b=np.clip(v-j,0,1); p,q,r,t=G[j,i],G[j,i+1],G[j+1,i],G[j+1,i+1]
@@ -71,7 +75,7 @@ for g in groups:
         y=round(float(np.median(ground(P[:,0],P[:,1]))),1)
         if abs(y-base[g[0]])>SLACK: new[g]=y; moved.update(g); n+=1
     else:
-        by=round(float(np.median(ground(P[:,0],P[:,1])-ground(P[:,0],P[:,1],SINCE))),1)
+        by=round(float(np.median(ground(P[:,0],P[:,1])-before(P[:,0],P[:,1]))),1)
         if abs(by)>=SHIFT: new[g]=np.round(base[g]+by,1); moved.update(g); n+=1
 print(len(U),'volumes in',len(groups),'groups;',n,'groups moved,',len(moved),'volumes in',len({int(house[i]) for i in moved}),'houses')
 near=tree.query([polys[i] for i in sorted(moved)],predicate='dwithin',distance=.6)[1].tolist() if moved else []

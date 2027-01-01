@@ -57,3 +57,15 @@ test('the port ramps in the Zona Franca meet the streets without a step', () => 
         if (!e[8]?.length) flat.add(n.join()); else if (k === '-3_9' || k === '-4_9') ends.push([n.join(), e[8][i] / 100 - H(...q), q]); } } }
   for (const [n, d, q] of ends) assert.ok(!flat.has(n) || Math.abs(d) < .6, `${d.toFixed(1)} m at ${q.map(Math.round)}`);
 });
+
+test('a street goes on under its bridge, with no wall across it and a soffit overhead', () => {
+  const [x, z] = [4311, -5331], { t, ox, oz, deck } = at(x, z), low = height(x, z, 7); assert.ok(low < 7, `the road is at ${low}`);
+  const across = (t.road.w ?? []).filter(([, x0, z0, x1, z1, l0, , h0]) => Math.hypot(ox + (x0 + x1) / 200 - x, oz + (z0 + z1) / 200 - z) < 4 && l0 / 100 < low + .5 && h0 / 100 > low + 2);
+  assert.equal(across.length, 0); assert.ok(deck.overhead(x - ox, z - oz, low) < 15);
+});
+test('the middle of the Ronda Litoral lies as high as its lanes and has its palms', () => {
+  const [x, z] = [3854, -6681], { t, ox, oz } = at(x, z), y = height(x, z, 10);
+  for (const d of [-9, 9]) assert.ok(Math.abs(height(x + d, z, 10) - y) < 1.2, `${d} m aside: ${height(x + d, z, 10)} against ${y}`);
+  assert.ok(t.trees.filter(([a, b]) => Math.hypot(ox + a / 10 - x, oz + b / 10 - z) < 30).length > 4);
+  for (const { t, ox, oz, deck } of tiles.values()) for (const [X, Z, Y] of t.road.columns ?? []) assert.ok([[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].some(([a, b]) => deck.overhead(X / 100 + a, Z / 100 + b, Y / 100) < Y / 100 + 12), `nothing rests on the column at ${[ox + X / 100, oz + Z / 100].map(Math.round)}`);
+});

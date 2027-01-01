@@ -33,8 +33,8 @@ function materials() {
   wall.defines = { USE_UV: '' };
   const paint = cave(std({ color: '#e9e8e1', roughness: .6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, side: THREE.DoubleSide }), 'diffuseColor.rgb*=.82+.18*n2(vR.xz*3.);');
   const steel = cave(std({ color: '#a9adaf', roughness: .42, metalness: .55, side: THREE.DoubleSide }));
-  const lamp = std({ vertexColors: true, roughness: .5, metalness: .3 }), glow = new THREE.MeshBasicMaterial({ color: '#ffd9a0' });
-  return { road, wall, paint, steel, lamp, glow };
+  const lamp = std({ vertexColors: true, roughness: .5, metalness: .3 }), glow = new THREE.MeshBasicMaterial({ color: '#ffd9a0' }), amber = new THREE.MeshBasicMaterial({ color: '#ffc928', toneMapped: false }), pillar = std({ color: '#8d8b85', roughness: .9 });
+  return { road, wall, paint, steel, lamp, glow, amber, pillar };
 }
 const quadMesh = () => ({ p: [], n: [], s: [], u: [], i: [] });
 /** a, b along the foot, c, d above them (c over b): four corners with one normal. */
@@ -57,13 +57,22 @@ let goods = null;
 const wares = () => goods ??= {
   mast: merge([rod([0, 0, 0], [0, 10.4, 0], .11, '#c9ccca', .06), rod([0, 10.2, 0], [0, 10.7, 2.1], .05, '#c9ccca'), box(.34, .12, .8, 0, 10.72, 2.35, '#d7d9d6')]),
   bulb: new THREE.BoxGeometry(.26, .03, .6).translate(0, 10.64, 2.35), strip: new THREE.BoxGeometry(.22, .1, 1.5).translate(0, -.12, 0),
+  // the median of the Ronda Litoral: a taller mast with an arm over either carriageway, yellow lights on the walls, round pillars under the roofs
+  twin: merge([rod([0, 0, 0], [0, 12, 0], .13, '#dcdedb', .08), ...[-1, 1].flatMap(s => [rod([0, 11.7, 0], [0, 12.1, s * 2], .05, '#dcdedb'), box(.3, .1, .8, 0, 12.1, s * 2.3, '#3b4044')])]),
+  twinBulb: merge([-1, 1].map(s => box(.24, .03, .6, 0, 12.03, s * 2.3))), bar: new THREE.CylinderGeometry(.11, .11, 1.15, 8),
+  column: new THREE.CylinderGeometry(.42, .42, 1, 18).translate(0, .5, 0), capital: new THREE.CylinderGeometry(.85, .42, .6, 18).translate(0, -.3, 0),
 };
+/** Round pillars with a capital, where there is a roof for them to carry. */
+function pillars(t, road, deck, K, G) {
+  const tall = (road.columns ?? []).map(([x, z, y]) => [x * CM, y * CM, z * CM, deck.ceiling(x * CM, z * CM, y * CM)]).filter(r => r[3] < Infinity);
+  t.many([G.column, K.pillar, { far: 300 }], tall.map(([x, y, z, top]) => [x, y, z, 0, [1, top - y, 1]])); t.many([G.capital, K.pillar, { far: 300 }], tall.map(([x, , z, top]) => [x, top, z, 0, 1]));
+}
 /** Draws the roads of a tile. `bulb` is the glowing glass that all the city's lamps share. */
 export function* layRoads(t, road, deck, bulb) {
   kit ??= materials(); const K = kit, { v, s, w = [], p = [], c = [], h = [] } = road, own = (m, mat, cast) => { if (!m.i.length) return; const o = mesh(m, mat); o.receiveShadow = true; o.castShadow = !!cast; t.own(o); };
   // surfaces: the road itself, and whatever hangs over or under it
   const top = quadMesh(), lid = quadMesh(), n = v.length / 3; for (let i = 0; i < n; i++) { top.p.push(v[i * 3] * CM, v[i * 3 + 2] * CM, v[i * 3 + 1] * CM); top.n.push(0, 0, 0); top.s.push(i < c.length ? h[i] * .01 : 1, 1, 0); }
-  const strip = new Set(s.m ?? []), twin = new Map();
+  const plain = road.plain ?? 0, strip = new Set(s.m ?? []), twin = new Map();
   for (const [k, l] of Object.entries(s)) for (let i = 0; i < l.length; i += 3) {
     let q = [l[i], l[i + 1], l[i + 2]]; if (k === 'm') q = q.map(a => twin.get(a) ?? (twin.set(a, top.p.length / 3), top.p.push(...top.p.slice(a * 3, a * 3 + 3)), top.n.push(0, 0, 0), top.s.push(1, 1, 1), twin.get(a)));
     top.i.push(q[0], q[2], q[1]);
@@ -81,12 +90,12 @@ export function* layRoads(t, road, deck, bulb) {
     face(W, [b[0], y1, b[1]], [a[0], y0, a[1]], [a[0], y0 + up, a[1]], [b[0], y1 + up, b[1]], F, run + l, run, [2, 2], [2 + up, 2 + up]); face(W, [A[0], y0 - .3, A[1]], [B[0], y1 - .3, B[1]], [B[0], y1 + up, B[1]], [A[0], y0 + up, A[1]], F, run, run + l, [2, 2], [2.3 + up, 2.3 + up]); face(W, [b[0], y1 + up, b[1]], [a[0], y0 + up, a[1]], [A[0], y0 + up, A[1]], [B[0], y1 + up, B[1]], F, run + l, run, [3, 3], [3.3, 3.3]); if (F[2] > 1) for (const [p, P, y] of [[a, A, y0], [b, B, y1]]) face(W, [p[0], y - .3, p[1]], [P[0], y - .3, P[1]], [P[0], y + up, P[1]], [p[0], y + up, p[1]], F, 0, thick, [2, 2], [3, 3]); };
   let done = 0; for (const [kind, x0, z0, x1, z1, l0, l1, h0, h1] of w) {
     if (++done % 400 === 0) yield; const a = [x0 * CM, z0 * CM], b = [x1 * CM, z1 * CM], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .02) continue; if (was?.[0] !== x0 || was[1] !== z0) run = Math.abs(a[0] * .7 + a[1]) % 2.52; was = [x1, z1];
-    const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, nx = dz, nz = -dx, y0 = l0 * CM, y1 = l1 * CM, Y0 = h0 * CM, Y1 = h1 * CM, side = (s, sm = 0) => { const q = (x, z, y) => { let k = 1, d = 9; if (s) deck.each(x - nx * .15, z - nz * .15, (h, kd, f) => { if (Math.abs(h - y) < d) { d = Math.abs(h - y); k = f; } }); return k; }, e = s ? q(...a, y0) : 1, f = s ? q(...b, y1) : 1; return [[e, 1, sm], [f, 1, sm], [f, .8, sm], [e, .8, sm]]; };
+    const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, nx = dz, nz = -dx, y0 = l0 * CM, y1 = l1 * CM, Y0 = h0 * CM, Y1 = h1 * CM, side = (s, sm = plain) => { const q = (x, z, y) => { let k = 1, d = 9; if (s) deck.each(x - nx * .15, z - nz * .15, (h, kd, f) => { if (Math.abs(h - y) < d) { d = Math.abs(h - y); k = f; } }); return k; }, e = s ? q(...a, y0) : 1, f = s ? q(...b, y1) : 1; return [[e, 1, sm], [f, 1, sm], [f, .8, sm], [e, .8, sm]]; };
     const wallFace = (sh, r = 0) => face(W, [a[0], y0, a[1]], [b[0], y1, b[1]], [b[0], Y1, b[1]], [a[0], Y0, a[1]], sh, run, run + l, [r, r], [r + Y0 - y0, r + Y1 - y1]);
     if (kind === 3) wallFace(side(true));
     else if (kind === 4 || kind === 0) {
-      wallFace(kind === 4 ? [1, 1, 1] : O);
-      if (kind === 4 || (Y0 + Y1 - y0 - y1) / 2 > 1.4) { kerbed(a, b, Y0, Y1, .42, .34, nx, nz); const c0 = [a[0] + nx * .17, a[1] + nz * .17], c1 = [b[0] + nx * .17, b[1] + nz * .17]; for (const q of [.62, .82, 1.02]) bar(c0, c1, Y0 + q, Y1 + q, .045, O); for (let e = 1.2; e < l; e += 2.4) { const f = e / l; post(mix(c0, c1, f), Y0 + (Y1 - Y0) * f + .4, .68, dx, dz, O); } }
+      wallFace(kind === 4 || plain ? F : O);
+      if (kind === 4 || (Y0 + Y1 - y0 - y1) / 2 > 1.4) { kerbed(a, b, Y0, Y1, .42, .34, nx, nz); const c0 = [a[0] + nx * .17, a[1] + nz * .17], c1 = [b[0] + nx * .17, b[1] + nz * .17]; for (const [q, h] of plain ? [[.72, .13]] : [[.62, .045], [.82, .045], [1.02, .045]]) bar(c0, c1, Y0 + q, Y1 + q, h, O); for (let e = 1.2; e < l; e += 2.4) { const f = e / l; post(mix(c0, c1, f), Y0 + (Y1 - Y0) * f + .4, .68, dx, dz, O); } }
       else kerbed(a, b, Y0, Y1, .5, .3, nx, nz);
     } else if (kind === 1) { wallFace(F); const c0 = [a[0] - nx * .22, a[1] - nz * .22], c1 = [b[0] - nx * .22, b[1] - nz * .22]; bar(c0, c1, Y0 + .44, Y1 + .44, .13, O); bar(c0, c1, Y0 + .61, Y1 + .61, .13, O); for (let e = Math.min(1, l / 2); e < l; e += 4) { const f = e / l; post([c0[0] + (c1[0] - c0[0]) * f + nx * .06, c0[1] + (c1[1] - c0[1]) * f + nz * .06], Y0 + (Y1 - Y0) * f, .74, dx, dz, O); } }
     else if (kind === 2 || kind === 10) { const pale = kind === 10 ? [1, 1, 2] : F; wallFace(pale); kerbed(a, b, Y0 - .02, Y1 - .02, .82, .26, nx, nz, pale); const c0 = [a[0] + nx * .13, a[1] + nz * .13], c1 = [b[0] + nx * .13, b[1] + nz * .13]; bar(c0, c1, Y0 + 1.02, Y1 + 1.02, .06, O); for (let e = 1.2; e < l; e += 2.4) { const f = e / l; post(mix(c0, c1, f), Y0 + (Y1 - Y0) * f + .8, .25, dx, dz, O); } }
@@ -105,7 +114,9 @@ export function* layRoads(t, road, deck, bulb) {
       if (!kind) put(0, 1); else for (let k = Math.floor(d / all) * all; k < d + l; k += all) { const e = Math.max(0, k - d) / l, f = Math.min(l, k + on - d) / l; if (f > e) put(e, f); } d += l; }
   } for (let i = 1; i < P.n.length; i += 3) { P.n[i - 1] = 0; P.n[i] = 1; P.n[i + 1] = 0; } P.u = []; own(P, K.paint); yield;
   // lamps, light strips under the roofs, and legs
-  const G = wares(), masts = (road.lamps ?? []).map(([x, z, y, a]) => [x * CM, y * CM, z * CM, a, 1]); t.many([G.mast, K.lamp, { far: 420 }], masts); t.many([G.bulb, bulb, { far: 420, shadow: false }], masts);
+  const G = wares(), spot = ([x, z, y, a = 0]) => [x * CM, y * CM, z * CM, a, 1], masts = [[], []]; for (const l of road.lamps ?? []) masts[l[4] === 2 ? 1 : 0].push(spot(l));
+  for (const [i, mast, glass] of [[0, G.mast, G.bulb], [1, G.twin, G.twinBulb]]) { t.many([mast, K.lamp, { far: 420 }], masts[i]); t.many([glass, bulb, { far: 420, shadow: false }], masts[i]); }
+  t.many([G.bar, K.amber, { far: 420, shadow: false }], (road.bars ?? []).map(spot)); pillars(t, road, deck, K, G);
   t.many([G.strip, K.glow, { far: 260, shadow: false }], (road.lights ?? []).map(([x, z, y, a]) => [x * CM, y * CM, z * CM, a, 1])); yield;
   if (road.pillars) { const L = quadMesh(); for (const [x, z, y0, y1, a, w] of road.pillars) { const X = x * CM, Z = z * CM, c = Math.cos(a), s = Math.sin(a), hw = w * CM / 2, box4 = (u, v, lo, hi) => { const q = [[-u, -v], [u, -v], [u, v], [-u, v]].map(([m, k]) => [X + m * c - k * s, Z + m * s + k * c]); q.forEach((e, i) => { const f = q[(i + 1) % 4], l = Math.hypot(f[0] - e[0], f[1] - e[1]); face(L, [e[0], lo, e[1]], [f[0], lo, f[1]], [f[0], hi, f[1]], [e[0], hi, e[1]], F, 0, l, [0, 0], [hi - lo, hi - lo]); }); return q; };
     const lo = y0 * CM, hi = y1 * CM; box4(Math.min(1.5, hw * .45), .5, lo, hi - .8); box4(hw * .92, .65, hi - .9, hi); const q = box4(Math.min(1.5, hw * .45), .5, lo, lo + .01); q.forEach((e, i) => { const f = q[(i + 1) % 4], g = [e[0] + t.ox, e[1] + t.oz, f[0] + t.ox, f[1] + t.oz]; g.lo = lo; g.hi = hi - 1; t.solid.push(g); }); } own(L, K.wall, true); }

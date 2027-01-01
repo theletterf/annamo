@@ -91,7 +91,7 @@ function shop(w, u) {
   const U = Math.round(wide * 20), V = Math.round(tall * 20); // whole numbers change nothing on the sheet: they tell the shader the size of the front, in 5 cm
   w.quad(s, e, y0, top, U, V, U + 1, V + 1, LAY.store + type, code, w.color, 0, roomSeed(trade === VACANT ? room : variantRoom(room, seed), seed));
   things.shutters.push([X, y0, Z, yaw, [wide * .91, tall * .79, 1]]);
-  t.panes.push({ x: X + ox, z: Z + oz, nx, nz, code, w: wide, type, seed, room, door: doorCentre(type) }); // people stop to look in: company.js
+  t.panes.push({ x: X + ox, z: Z + oz, y: y0, tall, nx, nz, code, w: wide, type, seed, room, door: doorCentre(type) }); // people stop to look in: company.js
   const awning = type !== 5 && tall > 4.25 && hash(A, B, 47) < KINDS[type].awning;
   if (record) nameShop(w, u, type, code, awning);
   if (type === 5) things.crosses.push([X - w.dx * wide * .37, y0 + tall * .702, Z - w.dz * wide * .37, yaw, .75, new THREE.Color(-code / 16384, 1, 1)]);

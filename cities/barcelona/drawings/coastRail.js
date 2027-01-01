@@ -23,6 +23,15 @@ const offset = (l, s) => { for (let i = 1; i < l.length; i++) if (s >= l[i - 1][
 /** The edges of the ballast at `s`. */
 const bed = s => { const [, b] = at(s), o = SIDINGS.map(l => offset(l, s)).filter(v => v !== null); return [Math.min(b, ...o) - 2.2, Math.max(0, ...o) + 2.2]; };
 const on = (o, y, F) => [F.x - F.dz * o, y, F.z + F.dx * o], axis = F => ({ x: F.x, z: F.z, yaw: -Math.atan2(F.dz, F.dx) }), way = s => WAYS.find(q => Math.abs(q - s) < STEP / 2);
+/** The green steel over the river, from bank to bank: three lattice girders of 5 m panels and the bars that brace them overhead, well over the
+    wires. `a`, `b`: its outer sides; `y(x)`: the height of the rails x metres along. */
+const GREEN = 1540, PAINT = '#3f7a6c', HIGH = 7.3, PANEL = 5;
+function girders(w, F, a, b, y, long) {
+  const n = Math.round(long / PANEL), x = i => -long / 2 + i * long / n, bar = (p, q, r) => rod(p, q, r, PAINT, r, 4);
+  for (const o of [a, (a + b) / 2, b]) for (let i = 0; i < n; i++) { const p = x(i), q = x(i + 1), Y = y(p), E = y(q), [lo, hi] = i % 2 ? [[p, Y - .3, o], [q, E + HIGH, o]] : [[p, Y + HIGH, o], [q, E - .3, o]];
+    w.put(F, [bar([p, Y - .3, o], [q, E - .3, o], .2), bar([p, Y + HIGH, o], [q, E + HIGH, o], .2), bar([p, Y - .3, o], [p, Y + HIGH, o], .1), bar(lo, hi, .1), bar([p, Y + 3.4, o], [q, E + 3.4, o], .06)]); }
+  for (let i = 0; i < n; i++) { const p = x(i), q = x(i + 1), Y = y(p) + HIGH; w.put(F, [bar([p, Y, a], [p, Y, b], .09), bar([p, Y, a], [q, Y, (a + b) / 2], .05), bar([p, Y, b], [q, Y, (a + b) / 2], .05)]); }
+}
 /** A tile of it. `t.solid` gets the fences. */
 export function railway(g, t, ground) {
   const w = new Work([], 0), UP = [0, 1, 0], mine = F => inTile(t, F.x, F.z);
@@ -36,6 +45,7 @@ export function railway(g, t, ground) {
     if (wet) { // the bridge: a deck on two girders, with a footboard and railing
       w.put(F, [beam(l - .5, -.55, 1.1, .8, CONCRETE), beam(h + .5, -.55, 1.1, .8, CONCRETE), beam((l + h) / 2, -.75, h - l, .5, '#96918a'), beam(l + 1.2, -1.5, .7, 1.4, '#a39d92'), beam(h - 1.2, -1.5, .7, 1.4, '#a39d92')]);
       for (const o of [l - .95, h + .95]) w.put(F, [beam(o, .85, .06, .06, STEEL), beam(o, .4, .04, .04, STEEL), ...[-3.75, -1.25, 1.25, 3.75].map(x => box(.06, 1, .06, x, mid + .35, o, STEEL))]);
+      if (m < GREEN) girders(w, F, l - .3, h + .3, x => mid + x / long * (Y - y), long);
       if (Math.round((s - BRIDGE[0]) / STEP) % 3 === 1) w.put(F, [box(1.4, mid + .8, h - l - .6, 0, (mid - 2.2) / 2 - .4, (l + h) / 2, '#a9a398'), box(2, .5, h - l, 0, mid - 2.35, (l + h) / 2, CONCRETE)]);
     } else for (const [i, a, A, side] of [[2, l, L, -1], [3, h, H, 1]]) {
       strip(gravel(), s, e, S, E, [a, A], [a + side * .7, A + side * .7], y - .17, y - .6, Y - .17, Y - .6, 6, 6);

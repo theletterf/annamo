@@ -210,31 +210,6 @@ vec3 displayInterior(vec2 st,vec3 ray,vec3 n,vec2 size,float tile,float seed,flo
     room = mix(room, built.rgb, geometry);
     b = mix(b, wide/(wide+built.a), geometry);
   }
-  if(uBusy>.5 && dist<32. && opening>.85 && seed<.81){
-    bool dining=tile<4. || (tile>=32. && tile<36.);
-    bool bar=tile==1. || tile==33.;
-    bool rush=(uCityHour>12.5 && uCityHour<16.) || uCityHour>19.5;
-    float depth=wide*(1./max(.01,b)-1.);
-    for(int i=0;i<2;i++){
-      if(i==1 && (!dining || !rush)) break;
-      bool counter=(bar && i==0) || tile==16. || tile==44.;
-      float z=i==0?(counter?(bar?.81:1.32):.78+.56*seed):2.4, side=i==0?1.:-1.;
-      if(tile==33.) side=-side; // the alternate bar has its counter on the left
-      bool seated=dining && (!bar || i==1);
-      vec2 uv=pos+slope*z;
-      uv.x-=side*size.x*(seated?.23:bar?.33:.075);
-      uv.x*=side;
-      // The depth estimate flattens the floor into a ramp. Keep shoppers
-      // in the central aisle on their feet while retaining nearer shelves.
-      float fade=1.-smoothstep(19.,32.,dist);
-      float aisle=1.-smoothstep(.10,.19,abs(uv.x)/size.x);
-      float floorBias=seated || counter ? 0. : aisle*(1.-smoothstep(.52,.92,uv.y));
-      float visibility=smoothstep(z-.09,z+.02,depth+floorBias*z)*fade;
-      if(seated || counter) visibility*=smoothstep(.65,.75,uv.y);
-      else room*=1.-.45*fade*(1.-smoothstep(.12,1.,length(uv/vec2(.42,.075))));
-      room=occupant(room,uv,seated?2.:bar?1.:seed<.4?0.:3.,seed+float(i)*.45,visibility);
-    }
-  }
   float level=mix(mix(.62,1.08,smoothstep(back,mix(back,1.,.7),b)),mix(.035,1.24,lit),night); // by day the street lights what stands in front
   return room*level*(.86+.24*seed)*mix(.27,1.,lit);
 }`;

@@ -37,6 +37,7 @@ Players notice none of this. Each step is useful without the next, so we can sto
 | `traffic` | Cars, bikes and how they drive | `life.js`, `fleet.js`, `courtesy.js` |
 | `transit` | Buses and trams, stops, timetable, rides | `buses.js`, `tram.js`, `ride.js` |
 | `subway` | The metro, as today | `train.js` |
+| `museum` | Rooms of a museum and the paintings in them | `plan.js`, `pictures.js` |
 | `people` | Walkers, dogs, pigeons | `crowd.js`, `streetLife.js`, `dogs.js` |
 | `buildings` | Houses, shops, rooms | `city.js`, `house.js`, `shops.js` |
 | `landmarks` | The drawing tools all cities share | `kit.js`, `shapes.js`, `models.js` |

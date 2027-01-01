@@ -53,7 +53,7 @@ test('Every station of a metro ride brings the map above it, though the station 
   let news = { place: 'Termini' };
   const asked = [], heard = [], below = { you: { v: 0 }, step: () => null, above: () => ({ x: 5, z: 7 }), get news() { const n = news; news = null; return n; } };
   const game = { hud: { station: n => heard.push(n?.place), below() {} }, controls: { ahead() {} } };
-  const trips = makeMetroTrips({ $: page(), me: {}, trip: { time: 0 }, below, tiles: { settle: (...a) => asked.push(a) } }, game);
+  const trips = makeMetroTrips({ $: page(), me: {}, trip: { time: 0 }, below, art: { step() {} }, tiles: { settle: (...a) => asked.push(a) } }, game);
   trips.step(.1, {}, 12);
   trips.step(.1, {}, 12);
   assert.deepEqual([asked, heard], [[[5, 7, 190]], ['Termini', undefined]]);

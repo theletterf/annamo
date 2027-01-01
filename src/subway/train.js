@@ -9,7 +9,7 @@ import { TRAIN } from './service.js';
 import { leaf } from './trainDoor.js';
 import { cabFront, gangway, onRoof } from './trainEnds.js';
 import { aboveDoors, cabWall, floorAndCeiling, passage, pillars, seats } from './trainInside.js';
-import { atlas, coat, flooring, folds, front, shine, wear } from './trainPaint.js';
+import { atlas, cabWindow, coat, flooring, folds, front, shine, wear } from './trainPaint.js';
 import { riders } from './trainRiders.js';
 import { makeScreens } from './trainScreens.js';
 import { BODY, CAB, END, PORTAL, openings } from './trainShape.js';
@@ -134,7 +134,8 @@ export function train(line, way, lamps, { base = .16, power = 2.1, high = 2.72 }
     aboard.push(...riders(i, way, nose, at));
   }
   return {
-    group, aboard,
+    group, aboard, cab: cabWindow(), // of this line's coat, which stock() has just put on
+
     show: screens.show,
     dispose() { // the shapes stay for the next line's trains
       for (const m of own) m.dispose();
