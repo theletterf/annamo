@@ -1,3 +1,4 @@
+import { MOBILE } from '../shared/detail.js';
 import { powered } from '../shared/aircraft.js';
 import { THREE } from '../shared/util.js';
 import { H } from '../shared/land.js';
@@ -47,7 +48,10 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     caught() { caught = hour(); },
     /** `at` is what the sky, the shadows and the reflections are centred on: the rider, or photo mode's camera. */
     draw(dt, height, at = me) {
-      above += ((flight.elevated || powered(me.travel) ? me.h : 0) - above) * (1 - Math.exp(-dt * 1.5));
+      // Keep mobile fog and the skyline streaming radius in sync. A full
+      // 4.5 km horizon costs hundreds of building meshes on a phone.
+      const altitude = MOBILE && me.travel === 'vortex' ? Math.min(60, me.h) : me.h;
+      above += ((flight.elevated || powered(me.travel) ? altitude : 0) - above) * (1 - Math.exp(-dt * 1.5));
       follow(at);
       sky.waves.step(cam, height);
       if (native) reflectNative(at);

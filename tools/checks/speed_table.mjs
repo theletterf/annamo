@@ -1,4 +1,4 @@
-// The table of tools/checks/speed_check.mjs. Each run is an object with a number for every line below.
+// The tables of speed_check.mjs and fps_check.mjs. In the first, each run is an object with a number for every line below.
 const n=(v,d)=>v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
 /** `enough`: from which share on a difference counts. Times waver from run to run, counts hardly. */
 export const LINES=[
@@ -33,4 +33,23 @@ export function table(city,now,before) {
   const more=rows.filter(r=>r.way>0).length, less=rows.filter(r=>r.way<0).length;
   const sum=more || less ? [more && `${more} heavier`,less && `${less} lighter`].filter(Boolean).join(', ') : 'no clear difference';
   return [`### ${city}: ${sum}`,'','| | Before | After | Change |','|---|---:|---:|---:|',...rows.map(r=>r.text)].join('\n');
+}
+
+/** From which share on a difference in frame times counts. Two rides of the same build came out up to 4% apart. */
+export const CLEAR=.06;
+/** One time for a build, in ms. rounds: each a list of frame times along the same way. What holds a machine up hits other frames in
+    every round, so each frame counts with its median, and the average of those stands for the ride. */
+export const typical=rounds=>rounds[0].reduce((sum,_,i)=>sum+median(rounds.map(r=>r[i])),0)/rounds[0].length;
+
+/** now, before: {frame, card}, lists of rounds as above. `card` is missing where the browser cannot time the graphics card. */
+export function fpsTable(city,now,before) {
+  const side=s=>s && {frame:typical(s.frame),card:s.card && typical(s.card)}, a=side(now), b=side(before), fps=t=>n(1000/t,1), ms=t=>n(t,1)+' ms';
+  const card=a.card && (!b || b.card);
+  if(!b) return [`### ${city}`,'','| | This build |','|---|---:|',`| Frames per second | ${fps(a.frame)} |`,...(card ? [`| Graphics card per frame | ${ms(a.card)} |`] : [])].join('\n');
+  /** more: how much more there is than before; good: whether more is better. */
+  const change=(more,good)=>Math.abs(more)<=CLEAR ? 'same' : `${more>0===good ? '🟢' : '🔺'} ${more>0 ? '+' : '−'}${n(Math.abs(more)*100,0)}%`;
+  const faster=b.frame/a.frame-1, sum=Math.abs(faster)<=CLEAR ? 'no clear difference' : faster>0 ? 'faster' : 'slower';
+  return [`### ${city}: ${sum}`,'','| | Before | After | Change |','|---|---:|---:|---:|',
+    `| Frames per second | ${fps(b.frame)} | ${fps(a.frame)} | ${change(faster,true)} |`,
+    ...(card ? [`| Graphics card per frame | ${ms(b.card)} | ${ms(a.card)} | ${change(a.card/b.card-1,false)} |`] : [])].join('\n');
 }

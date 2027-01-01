@@ -53,7 +53,6 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `rain-loop.mp3` | [Rain on street 1](https://freesound.org/people/Biavone/sounds/470486/) | Biavone | CC0 |
 | `patter-loop.mp3` | [Rain Underneath Umbrella](https://freesound.org/people/TariqMK/sounds/497151/) | TariqMK | CC0 |
 | `spray-loop.mp3` | [Passing Car (Wet road)](https://freesound.org/people/Breviceps/sounds/462862/) | Breviceps | CC0 |
-| `wind-loop.mp3` | [Ambiance_Wind_Strong_Warehouse_Loop.wav](https://freesound.org/people/Nox_Sound/sounds/591664/) | Nox_Sound | CC0 |
 | `scrub-loop.mp3` | [Tire.ogg](https://freesound.org/people/egomassive/sounds/536769/) | egomassive | CC0 |
 | `city-loop.mp3` | [City Ambience, Night](https://freesound.org/people/HECKFRICKER/sounds/723696/) | HECKFRICKER | CC0 |
 | `murmur-loop.mp3` | the city's own spoken lines, mixed (below) | generated speech | see ASSETS.md |

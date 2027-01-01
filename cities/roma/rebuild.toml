@@ -20,21 +20,24 @@ hills = "12.28 41.72 12.72 42.04"       # the ground around, for what is seen fr
 OVERTURE_RELEASE = "2026-12-16.0"       # a newer one gives the houses other numbers
 
 [step.overture]
-about = "streets, buildings, land and places from Overture"
+about = "streets, buildings, land, places and street numbers from Overture"
 run = """
 python tools/fetch/fetch_overture.py {work}/ov {box}
+python tools/fetch/fetch_overture.py {work}/ov {box} address
 python tools/fetch/fetch_overture.py {work}/ovw {far} segment infrastructure
 """
 outputs = ["{work}/ov/segment.json", "{work}/ov/building.json", "{work}/ovw/segment.json"]
 
 [step.downloads]
-about = "timetables, the city's map of special buildings, the hills"
+about = "timetables, the city's map of special buildings and its nurseries, the hills"
 run = """
 curl -fsSL -o {work}/gtfs.zip https://romamobilita.it/wp-content/uploads/shared/rome_static_gtfs.zip
 curl -fsSL -o {work}/ov/special.json 'https://geoportale.comune.roma.it/geoserver/ows?service=WFS&version=2.0.0&request=GetFeature&typeNames=DIPPU:CartaPerLaQualita_Edifici_Edilizia_Speciale&outputFormat=application/json&srsName=EPSG:4326'
+curl -fsSL -o {work}/ov/nidi.csv https://dati.comune.roma.it/catalog/dataset/b5ec3077-f30a-4c98-9330-68c92595fd03/resource/844f44e3-9e13-453a-b6c6-e7799363de47/download/opendata_2022_23_nido.csv
+curl -fsSL -o {work}/ov/infanzia.csv https://dati.comune.roma.it/catalog/dataset/62e38170-7a60-44ea-98cd-0c903e6fdbab/resource/f3bc9076-908f-45db-bc24-92eacc584dd6/download/opendata_2022_23_infanzia.csv
 python tools/fetch/fetch_relief.py {work}/relief.npz 13 {hills}
 """
-outputs = ["{work}/gtfs.zip", "{work}/ov/special.json", "{work}/relief.npz"]
+outputs = ["{work}/gtfs.zip", "{work}/ov/special.json", "{work}/ov/nidi.csv", "{work}/ov/infanzia.csv", "{work}/relief.npz"]
 
 [step.survey]
 about = "the regional 1:5000 map in the game's frame"

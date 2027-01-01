@@ -10,7 +10,7 @@ import { groundFloor } from './groundFloor.js';
 import { hangBalconies } from './balconies.js';
 import { onSkin } from './recess.js';
 import { inside } from '../shared/ring.js';
-import { shopless } from './places.js';
+import { shopless, STORES } from './places.js';
 import { showPhoto } from './photoFront.js';
 import { LAY } from './facadeSheets.js';
 import { THREE, hash } from '../shared/util.js';
@@ -51,17 +51,18 @@ export function build(site, house) {
 }
 // ---- the roof
 function roof(site, house) {
-  const { u, b, n, ar, pub, h, rings, shell } = house, wide = pub === 2 || ar > (pub ? 450 : 2600); // halls and stadiums are not roofed in clay
+  const { u, b, n, ar, h, rings, shell } = house, store = house.use === STORES, pub = house.pub || store; // a shopping center has shop windows, but nobody lives under its roof
+  const wide = store || pub === 2 || ar > (pub ? 450 : 2600); // halls and stadiums are not roofed in clay
   if (u.roof && !house.booth && !house.mark) {
     const { faces, steps, ends } = measuredRoof(rings, u.roof);
     // Keep the existing wall and cornice heights. The survey supplies the rise above them.
     const top = u.top = h + .9;
     u.roofSteps = steps;
-    if (n <= 2 && !pub && u.walls.every(w => w[4] < .1 && w[5] < 2)) house.alone = true;
+    if (n <= 2 && !house.pub && u.walls.every(w => w[4] < .1 && w[5] < 2)) house.alone = true;
     const sheet = wide || u.roof[2] < 100;
     for (const face of faces) shell.poly([face.ring], top, .625, sheet ? LAY.plain : LAY.roof,
       sheet ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE, face);
-    const color = site.look(b, n, pub, house.part).col;
+    const color = site.look(b, n, house.pub, house.part).col;
     for (const [[x,z],[X,Z],a,c] of ends) {
       const len = Math.hypot(X-x,Z-z);
       if (len < .001) continue;

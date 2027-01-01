@@ -7,14 +7,16 @@ export const kit = (w, A) => {
   const c = Math.cos(A.yaw), s = Math.sin(A.yaw), at = ([x, z]) => [A.x + x * c + z * s, A.z - x * s + z * c], up = h => A.y + h - w.base;
   const back = (X, Z) => [(X - A.x) * c - (Z - A.z) * s, (X - A.x) * s + (Z - A.z) * c], put = (...g) => w.put(A, g, up(0));
   const hang = (F, sheet, h0, h1, rows, shift = 0) => { sheet.tall = true; const n = F.w < sheet.W * .5 ? F.w / sheet.W : sheet.free ? F.w / sheet.W : Math.round(F.w / sheet.W); w.hang(F, sheet, -F.w / 2, F.w / 2, up(h0), up(h1), 0, [shift, 0, n + shift, rows ?? (h1 - h0) / sheet.H]); };
+  /** The foot of a wall, drawn on below the street: a quay may lie metres lower. */
+  const skirt = (F, k) => w.hang(F, k, -F.w / 2, F.w / 2, up(-6), up(0), 0, [0, .002, F.w / k.W, .004]);
   const K = { at, back, up, put, height: u => u.base + u.h - A.y,
     box: (color, x0, x1, h0, h1, z0, z1) => put(box(x1 - x0, h1 - h0, z1 - z0, (x0 + x1) / 2, (h0 + h1) / 2, (z0 + z1) / 2, color)),
     pole: (color, x, z, h0, h1, r, r1 = r, n = 12) => put(drum(r, r1, h1 - h0, x, h0, z, color, n)),
     /** A wall from a to b. `n`: roughly which way it looks; without it, the way that lies to the left of a → b. */
-    wall(a, b, h0, h1, sheet, { n = null, rows, shift } = {}) { if (h1 - h0 < .05 || Math.hypot(b[0] - a[0], b[1] - a[1]) < .1) return; if (n && (b[1] - a[1]) * n[0] - (b[0] - a[0]) * n[1] < 0) [a, b] = [b, a]; hang(front(...at(a), ...at(b)), sheet, h0, h1, rows, shift); },
+    wall(a, b, h0, h1, sheet, { n = null, rows, shift } = {}) { if (h1 - h0 < .05 || Math.hypot(b[0] - a[0], b[1] - a[1]) < .1) return; if (n && (b[1] - a[1]) * n[0] - (b[0] - a[0]) * n[1] < 0) [a, b] = [b, a]; const F = front(...at(a), ...at(b)); hang(F, sheet, h0, h1, rows, shift); if (!h0) skirt(F, sheet); },
     walls: (ring, h0, h1, sheet, rows) => { for (const F of sides(ring.map(at))) hang(F, sheet, h0, h1, rows); },
     /** The walls of the map's own volumes, down to the ground; `sheet(F, u)` picks what they wear, `move` shifts a corner. */
-    clad(units, sheet, { floor = 3.05, foot = 0, move = null } = {}) { for (const u of units) for (const [x0, z0, x1, z1, lo] of u.walls) { let a = back(x0, z0), b = back(x1, z1); if (move) { a = move(a); b = move(b); } const F = front(...at(a), ...at(b)), k = sheet({ ...F, a, b }, u), h1 = K.height(u), h0 = lo < .3 ? foot : Math.max(foot, lo + u.base - A.y); if (F.w > .08 && h1 > h0 && k) { hang(F, k, h0, h1, (h1 - foot) / floor / k.floors - (h0 - foot) / floor / k.floors); if (lo < .3 && !foot) w.hang(F, k, -F.w / 2, F.w / 2, up(-6), up(0), 0, [0, .002, F.w / k.W, .004]); } } },
+    clad(units, sheet, { floor = 3.05, foot = 0, move = null } = {}) { for (const u of units) for (const [x0, z0, x1, z1, lo] of u.walls) { let a = back(x0, z0), b = back(x1, z1); if (move) { a = move(a); b = move(b); } const F = front(...at(a), ...at(b)), k = sheet({ ...F, a, b }, u), h1 = K.height(u), h0 = lo < .3 ? foot : Math.max(foot, lo + u.base - A.y); if (F.w > .08 && h1 > h0 && k) { hang(F, k, h0, h1, (h1 - foot) / floor / k.floors - (h0 - foot) / floor / k.floors); if (lo < .3 && !foot) skirt(F, k); } } },
     roofs: (units, color) => { for (const u of units) w.cap(u.ring, up(K.height(u)), color, u.holes); },
     /** A floor held out over the street, seen from below too. */
     slab: (ring, h, t, color) => { w.add(tint(new THREE.ExtrudeGeometry(new THREE.Shape(ring.map(p => { const [x, z] = at(p); return new THREE.Vector2(x, -z); })), { depth: t, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, up(h - t), 0), color)); },

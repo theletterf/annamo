@@ -1,3 +1,4 @@
+import { MOBILE } from '../shared/detail.js';
 import { THREE, SPARE, box, merge, rod, tint, hash } from '../shared/util.js';
 import { night } from '../render/night.js';
 import { RETRO } from '../render/retro.js';
@@ -57,8 +58,10 @@ const pole = (from, to, r, color) => rod(from, to, r, color, r, 5);
 export function rooftopKit(K, std) {
   const m = std(), metal = std({ roughness: .5, metalness: .3 }), far = SPARE ? 100 : 130;
   // All of it is small: from the air it ends where it shrinks to a few dots, and only parasols and frames throw a shadow. Seen
-  // from the street, the parapets hide nearly all of it, so there it ends sooner still. Wide squares keep the number of draws down.
-  const big = { far, cell: 220, under: 60 }, mid = { far: far * .75, cell: 220, shadow: false, under: 45 }, small = { far: far * .5, cell: 220, shadow: false, under: 30 };
+  // from the street, the parapets hide nearly all of it, so there it ends sooner still. Wide squares keep the number of draws down. On a phone
+  // what is lower than a parapet is left out from there altogether.
+  const low = m => MOBILE ? -Infinity : m;
+  const big = { far, cell: 220, under: 60 }, mid = { far: far * .75, cell: 220, shadow: false, under: low(45) }, small = { far: far * .5, cell: 220, shadow: false, under: low(30) };
   K.r_deck = [box(1, .04, 1, 0, .02, 0, '#fff'), m, mid];
   K.r_door = [merge([box(1.3, 2.25, .05, 0, 1.12, 0, '#f1eee6'), ...[-.31, .31].map(x => box(.54, 2.02, .02, x, 1.08, .03, '#2b3f52')),
     ...[-1, 1].map(s => box(.34, 2.2, .05, s * .84, 1.12, .02, '#5d6f5a'))]), glows(std({ roughness: .3, metalness: .2 }), 'roof-door', 'vColor.b>vColor.r*1.5', '.9,.55,.24', .55), { far: far + 40, cell: 220, shadow: false, under: 90 }];

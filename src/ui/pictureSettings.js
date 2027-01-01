@@ -12,7 +12,7 @@ const WHY = {
 /** The settings of the picture that need the city built again: detail, WebGPU and the look of the 1990s.
     `lighter`: why a phone draws less than usual (lighter.js). `ride()` gives what to go on with at the same spot. */
 export function wirePictureSettings({ $, store, native, lighter, ride }) {
-  const engine = $('#webgpu'), quality = $('#quality'), looks = $('#looks'), again = $('#re');
+  const engine = $('#webgpu'), quality = $('#quality'), looks = $('#looks'), again = $('#re'), anew = $('#reGpu'); // one in the menu, one beside WebGPU
   const look = RETRO ? 'retro' : 'today', asked = new URLSearchParams(location.search).has('webgpu');
   engine.checked = native;
   if (lighter) {
@@ -25,11 +25,11 @@ export function wirePictureSettings({ $, store, native, lighter, ride }) {
     engine.disabled = true;
     $('#gpuHelp').textContent = RETRO ? 'The 1990s look runs on WebGL 2.' : 'WebGPU is unavailable here. Running WebGL 2.';
   }
-  const changed = () => { again.hidden = quality.value === now && engine.checked === native && looks.value === look; };
+  const changed = () => { again.hidden = anew.hidden = quality.value === now && engine.checked === native && looks.value === look; };
   looks.onchange = () => { store.set('retro', looks.value === 'retro'); changed(); };
   engine.onchange = changed;
   quality.onchange = () => { store.set('q', quality.value || null); changed(); };
-  again.addEventListener('click', () => {
+  for (const button of [again, anew]) button.addEventListener('click', () => {
     keepRide(ride());
     const url = new URL(location);
     for (const k of ['at', 't']) url.searchParams.delete(k);

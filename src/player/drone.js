@@ -10,10 +10,23 @@ const BODY = .4; // metres from its middle to the tips of its propellers
 const FEET = .12; // its middle over what it stands on
 const AROUND = [[0, 0], [BODY, 0], [-BODY, 0], [0, BODY], [0, -BODY]];
 
-export function makeDrone({ me, tiles, blocks, solid, limit, sound, say }) {
+export function makeDrone({ me, tiles, flightRoof = () => -Infinity, blocks, solid, limit, sound, say }) {
   const jet = () => me.travel === 'vortex';
   const feet = () => jet() ? 1.2 : FEET;
   const span = [[0,0], [3.4,0], [-3.4,0], [0,3.8], [0,-3.8], [2,0], [-2,0]];
+  // A road mask exists before the tile has registered its walls and roofs.
+  const ready = (x,z) => tiles.tile(x,z)?.ready === true;
+  // Ease up before a low pass reaches an unfinished square. At cruise
+  // altitude this needs no lookahead. Stationary pilots may still land.
+  function approach(x,z) {
+    if (me.h >= 40 || Math.abs(me.v) < 1) return -Infinity;
+    const dx = Math.sin(me.yaw) * me.v, dz = -Math.cos(me.yaw) * me.v;
+    for (let i=1; i<=12; i++) {
+      const a = x + dx*i/6, b = z + dz*i/6;
+      if (!ready(a,b) && tiles.open(a,b)) return tiles.height(a,b,me.y) + 40*(1-i/12);
+    }
+    return -Infinity;
+  }
   let home = null, rise = 0, told = -9, time = 0;
 
   /** The highest surface under `y` at a point, and whether something solid stands in the drone's way there. */
@@ -41,6 +54,7 @@ export function makeDrone({ me, tiles, blocks, solid, limit, sound, say }) {
     const free = !probe(x, z, gy + .5).wall && !solid.out({ x, z }, BODY, gy);
     place(free ? x : me.x, free ? z : me.z, gy + feet());
     me.v = me.vy = 0;
+    if (jet()) me.clearance = feet();
     rise = jet() ? 9 : 2.6;
   }
   /** Back into the pilot's hands. */
@@ -59,7 +73,7 @@ export function makeDrone({ me, tiles, blocks, solid, limit, sound, say }) {
   /** ahead, turn, up: -1 to 1, as the sticks of a drone's remote. */
   function step(dt, sticks) {
     // Keep each collision step below half a metre at full boost.
-    const steps = jet() ? Math.ceil(dt * 150) : 1;
+    const steps = jet() ? Math.max(1, Math.ceil(dt * (Math.abs(me.v) + 32*dt) / .5)) : 1;
     for (let i = 0; i < steps; i++) advance(dt / steps, sticks);
   }
 
@@ -83,34 +97,55 @@ export function makeDrone({ me, tiles, blocks, solid, limit, sound, say }) {
     me.lean += (clamp(turn * me.v / 20, -.45, .45) - me.lean) * (1 - Math.exp(-dt * 6));
     me.pitch += (clamp(ahead * (fast ? .32 : .2), -.2, .32) - me.pitch) * (1 - Math.exp(-dt * 5));
 
-    let { x, z, y } = me;
+    let { x, z, y } = me, contact;
     const nx = x + Math.sin(me.yaw) * me.v * dt, nz = z - Math.cos(me.yaw) * me.v * dt;
-    if (limit.leaves(x, z, nx, nz)) {
+    if (limit.leaves(x, z, nx, nz) || (jet() && !tiles.open(nx,nz))) {
       me.v = 0;
       if (time - told > 4) { told = time; say('The city limit', jet() ? 'Turn back' : 'The drone goes no further'); }
-    } else if (tiles.tile(nx, nz)) { // else: wait for the street to be built
-      // along the wall where it cannot go through it
-      const way = [[nx, nz], [nx, z], [x, nz]].find(([a, b]) => !probe(a, b, y).wall);
-      if (!way) { bump(Math.abs(me.v)); me.v = 0; }
+    } else if (jet() || tiles.tile(nx, nz)) {
+      // Slide along a wall, but never slide outside the mapped city.
+      const clear = (a,b) => {
+        if (jet() && !tiles.open(a,b)) return false;
+        contact = probe(a,b,y);
+        return !contact.wall;
+      };
+      const way = clear(nx,nz) ? [nx,nz] : clear(nx,z) ? [nx,z] : clear(x,nz) ? [x,nz] : null;
+      if (!way) { contact = null; bump(Math.abs(me.v)); me.v = 0; }
       else {
         if (way[0] !== nx || way[1] !== nz) me.v *= Math.exp(-dt * 3);
         [x, z] = way;
       }
     }
-    else if (jet()) me.v = 0;
+
     // Trunks, posts and fences count close to the ground.
     if (me.h < 1.5) {
       const at = { x, z };
       if (solid.out(at, BODY, y)) { ({ x, z } = at); me.v *= Math.exp(-dt * 6); }
     }
     let to = y + me.vy * dt;
-    const { floor, wall } = probe(x, z, Math.max(y, to));
+    // Level or descending flight already probed this position.
+    const { floor, wall } = contact && to <= y && me.h >= 1.5 ? contact : probe(x, z, Math.max(y, to));
     if (to > y && wall) { to = y; me.vy = 0; }
     if (to <= floor + feet()) { to = floor + feet(); if (me.vy < -3) bump(-me.vy * 2); me.vy = Math.max(0, me.vy); }
-    const highest = tiles.height(x, z, y) + HIGHEST;
+    const ground = tiles.height(x, z, y);
+    let surface = floor;
+    if (jet() && !ready(x,z)) {
+      // The skyline is safe to fly over but cannot support a landing.
+      surface = Math.max(floor, flightRoof(x,z));
+      const minimum = Math.max(ground + 40, surface + 5);
+      if (to < minimum) {
+        to = minimum;
+        me.vy = Math.max(0, me.vy);
+        if (up < 0 && time - told > 4) {
+          told = time;
+          say('Loading landing area', 'Hold descent to land when ready');
+        }
+      }
+    } else if (jet() && !wall) to = Math.max(to, approach(x,z));
+    const highest = ground + HIGHEST;
     if (to > highest && to > y) { to = Math.max(y, highest); me.vy = 0; }
     place(x, z, to);
-    if (jet()) me.clearance = to - floor;
+    if (jet()) me.clearance = to - surface;
     me.deck = false;
     tiles.aloft(me.h > 5);
   }

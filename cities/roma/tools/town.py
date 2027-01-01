@@ -4,8 +4,11 @@ usage: CITY=roma python cities/roma/tools/town.py picture DBT_DIR WORK        be
        CITY=roma python cities/roma/tools/town.py places overture_dir OUT      only the first three of these, on finished squares
        CITY=roma python cities/roma/tools/town.py special special.json OUT     after either: churches, schools and more where the city's own map has them.
 The last takes the layer DIPPU:CartaPerLaQualita_Edifici_Edilizia_Speciale of https://geoportale.comune.roma.it/geoserver/ows (WFS GetFeature, outputFormat=application/json,
-srsName=EPSG:4326). `places` and `lists` run it too if that file lies in overture_dir as special.json."""
-import pickle,sys,os,json,math,re,collections as C,shutil,numpy as np,shapely
+srsName=EPSG:4326). `places` and `lists` run it too if that file lies in overture_dir as special.json.
+       CITY=roma python cities/roma/tools/town.py nurseries overture_dir OUT   last: the city's own nurseries and preschools, from its open data (CC BY).
+It takes nidi.csv and infanzia.csv (datasets d158 and d156 of https://dati.comune.roma.it) and address.json of tools/fetch/fetch_overture.py, which says
+where a street number is (CC BY 4.0). Running it again changes nothing. `places` and `lists` run it too if nidi.csv lies in overture_dir."""
+import csv,pickle,sys,os,json,math,re,collections as C,shutil,unicodedata,numpy as np,shapely
 from shapely.geometry import Polygon,Point,LineString
 HERE=os.path.dirname(os.path.abspath(__file__))
 import frame as G, build_trades as trades, build_uses as uses, build_places as public
@@ -37,6 +40,7 @@ def places(OV,OUT):
     dump=lambda n,d:json.dump(d,open(f'{OUT}/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
     dump('places',P); uses.write(OUT,U); print('public buildings',len(kind),C.Counter(kind.values()),'names',sum(len(v[1]) for v in P.values()),'others',len(use))
     if os.path.exists(f'{OV}/special.json'): special(f'{OV}/special.json',OUT)
+    if os.path.exists(f'{OV}/nidi.csv'): nurseries(OV,OUT)
 # What the city's own map of special buildings calls a footprint, to the kinds of src/buildings/places.js. Farmhouses, villas and palazzi are lived in, and stay houses.
 DOS=str.maketrans('…—Š‚•ø','àùèéò°')   # accents in its names were read with the wrong code page
 SPECIAL={'EC':5,'SC':0,'OS':1,'TE':7,'EM':8,'SF':12,'CA':11,'AP':11}
@@ -75,6 +79,55 @@ def special(FILE,OUT):
     for l in U.values(): l[:]=[r for r in l if r[0] not in have]
     dump=lambda n,d:json.dump(d,open(f'{OUT}/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
     dump('places',P); dump('uses',{k:l for k,l in U.items() if l}); print('from the city map: buildings',len(found),'newly',dict(new),'church roofs',halls)
+# The city's lists give an address and no coordinates. A list of 2022-23: only what the city runs itself is taken, private nurseries come and go.
+LISTS=[('infanzia',"Scuola dell'infanzia"),('nidi','Nido')]
+SAINT=re.compile(r'^(S|SAN|SANT|SANTA|SANTO|SS|SANTI)$')
+SMALL={'di','del','della','dei','degli','delle','dello','da','dal','dalla','in','nel','nella','e','la','il','lo','le','gli','i','che','non','al','a','con','per'}
+def plain(s):   # a street's name as both lists write it: no accents, points or apostrophes, and every saint alike
+    s=unicodedata.normalize('NFKD',s.replace('’',"'")).encode('ascii','ignore').decode().upper()
+    return ' '.join('S' if SAINT.match(w) else w for w in re.sub(r'[^A-Z0-9]',' ',s).split())
+def called(what,n):   # 'POLO 0/6 L'ARCA (EX VERDI)' to "Nido L'Arca"
+    n=re.sub(r"([AEIOU])'(?!\w)",lambda m:m[1]+'\u0300',n)   # NOE' is Noè
+    n=re.sub(r"\(.*?\)|^POLO 0[/-]6 |^(MICRO)?NIDO (DI )?| - POMERIGGIO$",'',n.strip()).replace('.','. ').replace("L' ","L'")
+    big=lambda w:w if re.fullmatch(r'[IVX]{2,}',w) else re.sub(r"(^|['’\-/])(\w)",lambda m:m[1]+m[2].upper(),w.lower())
+    low=lambda i,w:w.capitalize() if w[:2]=="C'" else w.lower() if i and w.lower() in SMALL else re.sub(r"^\w+'",lambda m:m[0].lower(),w) if i else w
+    return unicodedata.normalize('NFC',' '.join([what]+[low(i,big(w)) for i,w in enumerate(n.split())]))
+def nurseries(OV,OUT):
+    units,walls,where=survey(OUT); front,FT,box=fronts(walls,OUT); size=C.Counter()
+    for b,_,g in units: size[b]+=g.area
+    numbers=C.defaultdict(dict)
+    with open(f'{OV}/address.json') as f:
+        for r in json.load(f)['rows']:
+            m=re.match(r'\d+',r.get('number') or '')
+            if m and r.get('street'): numbers[plain(r['street'])].setdefault(int(m[0]),r)
+    read=lambda n:json.load(open(f'{OUT}/{n}.json')); P=read('places'); used={b for l in read('uses').values() for b,_ in l}
+    kind={b:k for t in P.values() for b,k in t[0]}; signs=[s for t in P.values() for s in t[1]]; signed={s[6] for s in signs}; told={s[5].lower() for s in signs}; schools=[s[:2] for s in signs if s[4]==0]
+    busy=C.Counter(front[i][0] for i in FT.query_nearest([Point(r[0]/10,r[1]/10) for r in read('trades')],max_distance=2,all_matches=False)[1]); done=C.Counter()
+    for file,what in LISTS:
+        raw=open(f'{OV}/{file}.csv','rb').read()
+        try: raw=raw.decode('utf-8-sig')
+        except UnicodeDecodeError: raw=raw.decode('cp1252')
+        for r in csv.DictReader(raw.splitlines(),delimiter=';'):
+            if r.get('Natura giuridica','COMUNALE')!='COMUNALE': continue
+            m=re.match(r'(\D.*?) (\d+)\b',plain(r['Indirizzo'])); street=numbers.get(m[1]) if m else None
+            if not street: done['no such address']+=1; continue
+            q=int(m[2]); near=min(street,key=lambda v:(v%2!=q%2,abs(v-q)))
+            if abs(near-q)>8: done['no such address']+=1; continue
+            p=G.geom(street[near])
+            if not box(p): done['off the map']+=1; continue
+            i=FT.query_nearest(p,max_distance=30)
+            if not len(i): done['no house there']+=1; continue
+            b,w=front[i[0]]; l=FT.geometries[i[0]]; n=called(what,r['Nome scuola'])
+            if n.lower() in told or b in signed: done['known']+=1; continue
+            new=b not in kind
+            if new and (any(math.dist(s,(p.x,p.y))<60 for s in schools) or b in used or not 250<=size[b]<9000 or busy[b]>2): done['near a school, or in a house of another use']+=1; continue
+            if kind.get(b,0)!=0 or l.length<4 or len(n)>52: done['near a school, or in a house of another use']+=1; continue
+            t=P.setdefault(where[b],[[],[],[],[]])
+            if new: t[0]=sorted(t[0]+[[b,0]]); kind[b]=0
+            at=l.interpolate(min(max(l.project(p),2),l.length-2)); L=math.dist(w[:2],w[2:]); told.add(n.lower()); signed.add(b); schools.append([at.x,at.y])
+            t[1].append([round(at.x,1),round(at.y,1),round(math.atan2((w[3]-w[1])/L,-(w[2]-w[0])/L),3),round(L,1),0,n,b,1]); done['new school' if new else 'a school gets its name']+=1
+    with open(f'{OUT}/places.json','w') as f: json.dump(P,f,ensure_ascii=False,separators=(',',':'))
+    print('nurseries',dict(done))
 def lists(OV,W,OUT):
     places(OV,OUT); dump=lambda n,d:json.dump(d,open(f'{OUT}/{n}.json','w'),ensure_ascii=False,separators=(',',':'))
     for n,d in dict(facades={},skins={'at':[],'tiles':{}},ages={},botany={},water={}).items(): dump(n,d)

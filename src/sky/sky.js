@@ -93,5 +93,5 @@ export function buildSky(scene, renderer, hi) {
     if (dust) { sun.color.lerp(AMBER, (up ? .85 : .5) * dust); sun.intensity *= 1 - (up ? .55 : .4) * dust; air.lerp(OCHRE.copy(air).multiply(SIFTED), dust); fill.color.lerp(AMBER, .25 * d * dust); fill.intensity += .2 * d * dust; }
     fillBase = fill.intensity; toneWater(U.haze.value, air, d, cloud, night.value);
     return v;
-  }, follow(p, cam, ahead = [0, 0], up = 0, edge = Infinity, open = 1) { dome.position.copy(cam); fill.intensity = fillBase + (renderer.isWebGPURenderer ? .2+U.day.value*1.65 : 0) + wet.uFlash.value * (.28 + 1.9 * wet.uStorm.value); scene.fog.density = Math.min(.00096 - .00065 * clamp((cam.y - p.y - 30) / 250), haze(up, edge)) * open * (1 + 1.9 * this.cloud + .24*U.gold.value*(1-this.cloud) + 1.3 * this.dust); follow(p, dir, ahead); } };
+  }, /** The debug panel's factor on the haze. */ thickness: 1, follow(p, cam, ahead = [0, 0], up = 0, edge = Infinity, open = 1) { dome.position.copy(cam); fill.intensity = fillBase + (renderer.isWebGPURenderer ? .2+U.day.value*1.65 : 0) + wet.uFlash.value * (.28 + 1.9 * wet.uStorm.value); scene.fog.density = Math.min(.00096 - .00065 * clamp((cam.y - p.y - 30) / 250), haze(up, edge)) * open * (1 + 1.9 * this.cloud + .24*U.gold.value*(1-this.cloud) + 1.3 * this.dust) * this.thickness; follow(p, dir, ahead); } };
 }

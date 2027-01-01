@@ -90,6 +90,32 @@ export function buildFar(scene, city, hi, me) {
     /** One block of houses at most a frame. `up`: metres above the ground, for whoever flies. */
     step(x, z, up = 0) { sharpen(x, z); limit.step(x, z, up); if (!todo.length && clockT-- <= 0) { clockT = 30; const reach = outlook(street, high, up); for (const q of G.values()) { const d = Math.hypot((q.i + .5) * TILE - x, (q.j + .5) * TILE - z); if (d < reach && !q.houses) todo.push([d, q]); else if (d > reach + 700 && q.houses) { scene.remove(q.houses); q.houses.geometry.dispose(); q.houses = null; } } todo.sort((a, b) => a[0] - b[0]); }
       while (todo.length) { const [, q] = todo[0], k = (q.i >> 2) + '_' + (q.j >> 2); let f = files.get(k); if (!f) { files.set(k, f = {}); fetch(`${WORLD}far-${k}.json`).then(r => r.ok ? r.json() : {}).then(d => f.d = d).catch(() => files.delete(k)); } if (!f.d) { const o = todo.findIndex(([, p]) => files.get((p.i >> 2) + '_' + (p.j >> 2))?.d); if (o < 0) { const [, p] = todo.find(([, p]) => !files.has((p.i >> 2) + '_' + (p.j >> 2))) ?? todo[0]; const e = (p.i >> 2) + '_' + (p.j >> 2); if (!files.has(e)) { const v = {}; files.set(e, v); fetch(`${WORLD}far-${e}.json`).then(r => r.ok ? r.json() : {}).then(d => v.d = d).catch(() => files.delete(e)); } return true; } todo.unshift(todo.splice(o, 1)[0]); continue; } todo.shift(); if (!q.houses) { const l = f.d[q.i + '_' + q.j]; if (l?.length) { houses(q, l); return true; } } } return false; }, get left() { return todo.length; }, G,
+    // Only the tall roofs can reach a flyer above the fallback floor.
+    // Decode on first overflight, independent of the detailed street job.
+    flightRoof(x,z) {
+      const i=Math.floor(x/TILE), j=Math.floor(z/TILE), q=G.get(i+','+j);
+      if (!q) return -Infinity;
+      if (!q.towers) {
+        const list=files.get((i>>2)+'_'+(j>>2))?.d?.[i+'_'+j];
+        if (!list) return -Infinity;
+        q.towers=[];
+        for (const [h,run] of list) {
+          if (h < 64) continue;
+          let a=0,b=0,cx=0,cz=0,left=Infinity,right=-Infinity,front=Infinity,back=-Infinity;
+          for(let k=0;k<run.length;k+=2) {
+            a+=run[k]; b+=run[k+1];
+            const X=i*TILE+a*.5, Z=j*TILE+b*.5;
+            cx+=X; cz+=Z;
+            left=Math.min(left,X); right=Math.max(right,X);
+            front=Math.min(front,Z); back=Math.max(back,Z);
+          }
+          q.towers.push({left,right,front,back,y:H(cx*2/run.length,cz*2/run.length)+h*.5});
+        }
+      }
+      let roof=-Infinity;
+      for(const b of q.towers) if(x>=b.left-4 && x<=b.right+4 && z>=b.front-4 && z<=b.back+4) roof=Math.max(roof,b.y);
+      return roof;
+    },
     /** The houses within `r` metres of a line, for whoever flies along it. */
     roofs(points, r) {
       const out = [];

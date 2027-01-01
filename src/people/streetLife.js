@@ -80,8 +80,11 @@ class StreetLife {
   /** Moves the cyclists. Returns who and what those who cross have to look out for. */
   ride(me){
     const {traffic,changed}=this.world, {list}=this.cyclists;
-    this.cyclists.lanes(this.tiles.ready.flatMap(t=>t.rides),changed);
-    this.cyclists.update(this.dt,me,traffic.phase,this.ground.raised,this.onRoad);
+    if(traffic.off) list.length=0; // a bicycle is a vehicle too
+    else {
+      this.cyclists.lanes(this.tiles.ready.flatMap(t=>t.rides),changed);
+      this.cyclists.update(this.dt,me,traffic.phase,this.ground.raised,this.onRoad);
+    }
     const riders=list.map(c=>({x:c.x,z:c.z,vx:c.dx*c.v,vz:c.dz*c.v}));
     if(!(me.h>1)) riders.push({x:me.x,z:me.z,vx:Math.sin(me.yaw)*me.v,vz:-Math.cos(me.yaw)*me.v});
     const cars=traffic.cars.filter(c=>c.v>1 && Math.abs(c.x-me.x)<this.reach+30 && Math.abs(c.z-me.z)<this.reach+30)
@@ -262,12 +265,14 @@ class StreetLife {
   }
 
   /* ---- on the roofs ---- */
-  /** At home on the azoteas (buildings/roofPlan.js): more of them late in the day, none in the rain. */
+  /** At home on the azoteas (buildings/roofPlan.js): more of them late in the day, none in the rain. From the street the parapet hides
+      who sits, so only those who stand are drawn. */
   onRoofs(t){
     if(this.rain>.15) return;
     const full=busy(this.hour());
     for(const p of t.roofFolk??[]){
-      if(this.away(p.x,p.z)>((this.me.y??0)<p.y-3?ROOF_REACH/2:ROOF_REACH) || hash(p.seed*9973|0,31)>.25+full*.75) continue;
+      const below=(this.me.y??0)<p.y-3;
+      if(below && (p.pose===SIT||p.pose===CHAT) || this.away(p.x,p.z)>(below?ROOF_REACH/2:ROOF_REACH) || hash(p.seed*9973|0,31)>.25+full*.75) continue;
       this.person(p.x,p.z,p.yaw,p.pose,p.seed,p.pose===CHAT||p.pose===TALK?this.time*.12+p.seed:undefined,p.y,0,{extra:true});
     }
   }

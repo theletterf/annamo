@@ -7,6 +7,7 @@ import { borders } from './lamps.js';
 import { planTiles } from './stream.js';
 import { warm } from '../render/warm.js';
 import { makeBin } from '../shared/bin.js';
+import { Shelf } from '../shared/shelf.js';
 import { behind, hideAll } from '../render/behind.js';
 import { metroEntrances } from '../transit/metro.js';
 import { THREE, REACH, scatter, canvas, hash } from '../shared/util.js';
@@ -53,9 +54,9 @@ function* read(R) {
 }
 class Tile {
   ready = false; ups = []; mine = []; spots = []; tables = []; panes = []; mask = null; signals = () => {};
-  constructor(i, j, solids) { Object.assign(this, { i, j, ox: i * TILE, oz: j * TILE, seed: hash(i, j) * 1e6 | 0 }); this.group = new THREE.Group(); this.group.position.set(this.ox, 0, this.oz); this.group.updateMatrixWorld(true); this.group.matrixAutoUpdate = false; this.solid = { push: s => solids.push(s, this) }; }
+  constructor(i, j, solids) { Object.assign(this, { i, j, ox: i * TILE, oz: j * TILE, seed: hash(i, j) * 1e6 | 0 }); this.group = new THREE.Group(); this.group.position.set(this.ox, 0, this.oz); this.group.updateMatrixWorld(true); this.group.matrixAutoUpdate = false; this.shelf = new Shelf(); this.group.add(this.shelf); this.shelf.updateMatrixWorld(true); this.solid = { push: s => solids.push(s, this) }; }
   own(o, hold = true) { o.matrixAutoUpdate = false; if (hold) { o.visible = false; this.mine.push(o); } this.group.add(o); o.updateMatrixWorld(true); return o; }
-  many([g, mat, o], rows) { if (rows.length) this.ups.push(scatter(this.group, g, mat, rows, o)); }
+  many([g, mat, o], rows) { if (rows.length) this.ups.push(scatter(this.shelf, g, mat, rows, o)); }
   bit(i, j) { return i < 0 || j < 0 || i >= SIDE || j >= SIDE ? this.mask[Math.min(SIDE - 1, Math.max(0, j)) * SIDE + Math.min(SIDE - 1, Math.max(0, i))] : this.mask[j * SIDE + i]; }
   paved(x, z) { return this.bit(Math.floor(x * F), Math.floor(z * F)) > 0; }
   /** The ground, and on the pavement a kerb higher; the edge of the kerb is a short ramp. */
@@ -104,7 +105,7 @@ class Tile {
   }
   /** The backs of the parapets are only drawn for who can see them. */
   aloft(on) { if (this.parapets) this.parapets.visible = !!on; }
-  update(x, z, y) { x -= this.ox; z -= this.oz; for (const f of this.ups) f(x, z, y); }
+  update(x, z, y) { x -= this.ox; z -= this.oz; for (const f of this.ups) f(x, z, y); this.shelf.settle(); }
   end(world) {
     behind.drop(this);
     this.pics?.drop(); this.dropSigns?.(); this.dropStops?.(); this.dropPlaques?.(); world.traffic.drop(this); world.solid.drop(this); world.scene.remove(this.group); world.far.hide(this.i, this.j, false);
@@ -176,11 +177,20 @@ export class Tiles {
     }
   }
   /** One frame's share of the work. */
-  step(x, z, ms, lead = [0, 0]) {
+  step(x, z, ms, lead = [0, 0], height = 0) {
     const start = performance.now();
     this.world.hurry = ms>=40;
     this.world.bin.empty(this.world.hurry ? ms / 2 : 1.5 + Math.min(3, this.world.bin.left / 1500)); // more when much has piled up
-    planTiles(this,x,z,lead,ms>=40);
+    planTiles(this,x,z,lead,ms>=40,start,height);
+    // Keep collision data available for a quick descent. Swap only after
+    // the skyline mesh exists, and let an in-progress build finish normally.
+    for (const t of this.at.values()) if (t.ready) {
+      const simple = height >= 90 && !!this.world.far.G.get(this.key(t.ox,t.oz))?.houses;
+      if (t.group.visible === simple) {
+        t.group.visible = !simple;
+        this.world.far.hide(t.i,t.j,!simple);
+      }
+    }
     if (!this.job) {
       for (const [k,t] of this.at) if(this.far(t.i,t.j,x,z)>this.keep &&
           !(MOBILE && this.queue.some(([,i,j]) => i===t.i && j===t.j))){
@@ -210,8 +220,8 @@ export class Tiles {
   /** Builds what lies round a place at once, for a jump across town. */
   async settle(x, z, r, tick) { const want = this.wanted(x, z, r); await Promise.all(want.map(([, i, j]) => this.file(i, j).p)); const left = () => want.filter(([, i, j]) => !this.at.get(i + ',' + j)?.ready).length, n = left() || 1; for (let g = 0; left() && g < 4000; g++) { this.step(x, z, 40); tick?.(1 - left() / n); await new Promise(q => setTimeout(q, 0)); } }
   get ready() { return [...this.at.values()].filter(t => t.ready); }
-  update(x, z, y) { for (const t of this.at.values()) if (t.ready) t.update(x, z, y); }
+  update(x, z, y) { for (const t of this.at.values()) if (t.ready && t.group.visible) t.update(x, z, y); }
   aloft(on) { if (!!on === !!this.world.aloft) return; this.world.aloft = on; for (const t of this.at.values()) if (t.ready) t.aloft(on); }
-  signals(p) { for (const t of this.at.values()) if (t.ready) t.signals(p); }
+  signals(p) { for (const t of this.at.values()) if (t.ready && t.group.visible) t.signals(p); }
   blocks(x, z) { const k = this.world.changed + ':' + Math.round(x / 60) + ',' + Math.round(z / 60); if (k !== this.bk) { this.bk = k; this.bl = this.ready.flatMap(t => t.W.blocks).filter(b => Math.hypot(b[0] - x, b[1] - z) < 330); } return this.bl; }
 }

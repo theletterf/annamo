@@ -104,6 +104,11 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
     loaded:false, // whether the rider has a parcel
     hide(on){root.visible=!on;},
     update(me,dt,first){
+      this.place(me,dt,first);
+      rider.headlamp(); // after the scooter is shown or put away
+    },
+    /** Shows what the rider travels by, and puts it where they are. */
+    place(me,dt,first){
       load.update(me,this.loaded && !me.spill,first);
       if(me.spill && (me.travel==='aranya' ? swinger : me.travel==='scooter' || me.travel==='bike')) return tumble(me,dt,first);
       const id=me.travel,cycling=id==='bike',walking=id==='foot'||(id==='glider' && !me.flight),driving=id==='car';

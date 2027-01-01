@@ -87,7 +87,7 @@ export class CityBlocks {
     const small = (ring, lo, hi, more) => Object.assign(m.add([ring], lo, hi), { small: true }, more), out = yaw => ({ ledge: [Math.sin(yaw), Math.cos(yaw)] });
     for (const u of t.W.units) {
       if (u.drawn) continue; // by hand: see `hand` below
-      const top = u.base + (u.top ?? u.h); m.add(u.rings.map(move), u.base - 6, top, !!u.open);
+      const top = u.base + (u.top ?? u.h); m.add(u.rings.map(move), u.base + (u.foot || -6), top, !!u.open);
       if (u.roofSteps) for (const [rise, rings] of u.roofSteps) m.add(rings.map(move), top - .1, top + rise).small = true;
       if (u.setback && !u.open) { const [rise, ...q] = u.setback; m.add([move(q.map(v => v * .1))], top - 1, top + rise * .1); }
     }

@@ -8,7 +8,7 @@ import {shopGLSL} from './shopRooms.js';
 import { hasHomes, roomPhotos, showHomes, showRooms } from './displays.js';
 import { homeGLSL } from './homeRooms.js';
 import {mountLanterns} from '../street/lampMount.js';
-import { openRoof } from './canopy.js';
+import { OVER, openRoof, footOf, underside } from './canopy.js';
 import { smallBlock, putSmallBlocks } from './smallBlocks.js';
 import { hangSigns } from './shops.js';
 import { KINDS } from './trades.js';
@@ -251,6 +251,7 @@ function prepare(t) {
 }
 /** Houses that are not built like the others. */
 function special({ t, own, pics, known, plants }, ui, u) {
+  if (u.pub === OVER) return false; // a street runs beneath: no model of a hall may stand there
   if (small(t, u) || openRoof(t, u)) return u.open = true; // a roof on posts, see blocks.js
   if (smallBlock(t, u)) return true; // a tank or a shed
   return known(u) || !own[u.b] && !pics.of?.get(u.b) && plants.take(u, t.places.part.get(ui) ?? t.places.kind.get(u.b)); // factories and warehouses, see factories.js
@@ -262,6 +263,7 @@ export function* raise(t) {
   for (const [ui, u] of t.W.units.entries()) {
     if (roofs?.[ui]) u.roof = matchRoof(u, roofs[ui]);
     if (special(site, ui, u)) continue;
+    if (u.foot = footOf(u)) underside(t, u);
     const house = survey(site, ui, u); if (++busy % 40 === 0) yield;
     Up.by = u.base; build(site, house);
   }
