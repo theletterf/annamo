@@ -124,7 +124,7 @@ A city whose own map knows how high its roads run lists `levels` under `data` in
 
 ### Other times
 
-A city with a `history.json` gets the mode Time travel: ground plans of a period over the streets of today, with names and dates. [docs/history.md](docs/history.md) says where the plans come from, what is left out and how to add a place or a period. The code is in `src/history/`; `tools/fetch/fetch_history.py` builds the files. It does not depend on the squares, so a rebuild leaves them as they are.
+A city with a `history.json` gets the mode Time travel: ground plans of a period over the streets of today, with names and dates. [docs/history.md](docs/history.md) says where the plans come from, what is left out and how to add a place or a period. The code is in `src/history/`; `tools/fetch/fetch_history.py` builds the files. It does not depend on the squares, so a rebuild leaves them as they are. In Rome one can also drive a chariot through the city of AD 320, on a page of its own (`past.html`, `src/antiquity/`, built by `tools/world/build_ancient.py`).
 
 ### A city's metro trains
 

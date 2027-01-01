@@ -4,6 +4,8 @@ The mode Time travel lays ground plans of a period over the streets of today. Th
 
 `?past=empire` in the address starts the mode with that period.
 
+From the Empire one can also drive a two-horse chariot, a biga, through the city itself: see [The ancient city](#the-ancient-city).
+
 ## Colors
 
 | Color | Means |
@@ -41,6 +43,34 @@ What to know:
 - **Depth.** The ground of ancient Rome often lay metres below today's. The plans lie on the ground of today.
 - **Several reconstructions.** Where they overlap within a period, the latest is drawn.
 - **The marble plan.** Only its lines, where SITAR has placed its pieces. The broken edges of the pieces are left out. The letters cut into it can be read on the big map.
+
+## The ancient city
+
+`past.html` is a page of its own: Rome about AD 320, between the Tiber, the Baths of Diocletian and those of Caracalla, seen from a biga. Nothing of it is fetched before somebody asks for it in the mode Time travel, and the game of today is not in memory meanwhile, so that a phone holds one city at a time. `?from=x,z,yaw` starts at a place of today's map, and the way back leads to the same spot.
+
+| What | Real or made up |
+| --- | --- |
+| Place, direction and size of the large monuments | Mostly read from the SITAR plans, some set by hand from what is known of them |
+| Main streets, bridges, aqueduct | Their course is known; drawn by hand with few points |
+| What stood above the ground plans | A simplified guess from the kind of building: columns, roof, rows of seats, vaults |
+| Houses, the lanes between them, trees, people | Made up, always the same ones |
+| Ground and river | Those of today, smoothed. The ancient ground lay lower |
+
+| File | Holds |
+| --- | --- |
+| `cities/roma/ancient.json` | Written by hand: the area, 80 monuments, squares, greens, streets, bridges, the aqueduct and the river |
+| `cities/roma/public/ancient/city.json` | Built from it: the same, and the heights of the ground, houses and trees |
+| `cities/roma/public/ancient/ground.webp` | What lies on the ground: basalt, pale stone, grass or earth |
+| `src/antiquity/` | The page's code: one file for each part, no pictures and no recordings |
+
+To change or add something, edit `ancient.json`. A monument has `name`, `about`, `kind`, `at`, `size` (width, length, height in metres) and `front`, the compass direction it looks in; `src/antiquity/monuments.js` has a function for each kind. Then run:
+
+```sh
+CITY=roma PYTHONPATH=tools/lib uv run --project tools python tools/world/build_ancient.py
+node --test tests/antiquity.test.mjs
+```
+
+The tests drive from the start to every large monument, and fail if `city.json` is older than `ancient.json`. Run the tool again when the heights or the river of today's map change. A city without `ancient.json` gets no such page.
 
 ### Not used so far
 

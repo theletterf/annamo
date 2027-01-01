@@ -7,7 +7,8 @@ const EVERY = .3; // seconds between two looks at where one stands
 const part = (tag, text, into) => { const e = document.createElement(tag); e.textContent = text; into.append(e); return e; };
 function link(text, url, into) { const a = part('a', text, into); a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
 function creditTo({ name, link: url, license, terms }, into) {
-  into.append('Plans: '); link(name, url, into); into.append(', '); link(license, terms, into); into.append(', adapted.');
+  const say = text => into.append(document.createTextNode(text)); // never text itself: some extensions of browsers stop the game there
+  say('Plans: '); link(name, url, into); say(', '); link(license, terms, into); say(', adapted.');
 }
 const away = (p, at) => Math.hypot(p.x - at.x, p.z - at.z);
 const byDistance = (places, at) => [...places].sort((a, b) => away(a, at) - away(b, at));
