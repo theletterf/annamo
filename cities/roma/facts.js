@@ -5,6 +5,7 @@ import { metres } from '../../src/shared/frame.js';
 import { TRAINS } from './trains.js';
 export { PLATFORMS } from './stations.js';
 export { STATIONS as RADIO } from './radio.js';
+export { RHYTHMS } from './rhythms.js';
 export const CITY = 'Roma', GAME = 'SimRoma';
 export const STORE = 'roma.';
 export const LATITUDE = 41.9;
@@ -67,6 +68,10 @@ export const SHORT = [
   ['Nasalli Rocca G\\.B\\.', 'Nasalli Rocca'], ['M\\.Vaticane', 'Mura Vaticane'], ['V\\.Lo', 'Vicolo'],
 ];
 export const STOREY = 3.8;
+/** The share of houses with a painted band round the windows, sgraffito in the plaster, and shutters by the balconies: src/buildings/fronts.js. By eye, not from photographs. */
+export const DRESS = { surround: .3, sgraffito: .06, persiana: .4 };
+/** Recordings for kinds of street, playgrounds, fountains and pitches, in public/sfx/: see docs/sounds.md. */
+export const PLACE_SOUNDS = true;
 /** What the water is dyed with: the Tiber is green and brown. */
 export const WATER = [.62, .60, .36];
 export const LINES = { A: '#e27a1f', B: '#0a6cb0', B1: '#0a6cb0', C: '#0b8a4a' };

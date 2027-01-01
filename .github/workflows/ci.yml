@@ -41,7 +41,8 @@ jobs:
         run: npm run check:others
 
   # The unit tests. On a pull request they also measure how much of the code they run, here and on the commit it starts
-  # from, for a report on the pull request. The report only informs: what it finds never fails the checks.
+  # from, for a report on the pull request. Of what it finds, two things fail the checks: a new function that is too complex,
+  # and an import that goes the wrong way.
   tests:
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     runs-on: ubuntu-latest
@@ -126,14 +127,24 @@ jobs:
         with:
           components: ${{ steps.imports.outputs.components || steps.scans.outputs.components }}
           detail-limit: '10'
-      # Last, so that the report shows the wrong imports too. Unlike the report, this one fails the checks.
+      # These two come after the report, so that it shows what they stop at. The words are those of the report: with no figures of
+      # main to compare with it writes "Complexity over" instead, and then nothing fails here.
+      - name: No new function is too complex
+        if: ${{ !cancelled() && contains(steps.report.outputs.report, '❌ New complexity over') }}
+        env:
+          REPORT: ${{ steps.report.outputs.report }}
+        run: |
+          awk '/^\*\*/ { on = /New complexity/ } /^###/ { on = 0; print } on' <<< "$REPORT"
+          echo "::error::A function went over the complexity limit of 15. Split it into smaller ones; the list is above and in the quality report."
+          exit 1
       - name: Imports go the right way
         if: ${{ !cancelled() }}
         run: npm run check:imports
 
   # Apart from the tests, so that no code of a pull request runs with the right to write. Forks get only the job summary.
+  # It also runs after a failed check, to show what failed.
   report:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.tests.outputs.report != ''
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.tests.outputs.report != '' }}
     needs: tests
     runs-on: ubuntu-latest
     timeout-minutes: 3
