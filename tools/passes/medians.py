@@ -41,15 +41,17 @@ def facing(line,lines,tree):
             if d>4 and u@v<-.85 and abs((q-p)@u)<.3*d and (best is None or d<best[0]): best=(d,q)
         if best: yield p,best[1]
 
+def profile(city,p,q):
+    """Places every 20 cm from p to q, and the heights of the roads at each. What passes overhead does not count."""
+    n=int(math.hypot(*(q-p))/.2); P=[p+(q-p)*k/n for k in range(n+1)]; y=[city.at(*e) for e in P]; low=min(y[0],default=0)
+    return P,[[h for h in l if h<low+3.5] for l in y]
+
 def crossing(city,p,q):
     """The gap on the way from p to q if it lies between two roads on one level: its two ends."""
-    n=int(math.hypot(*(q-p))/.2); P=[p+(q-p)*k/n for k in range(n+1)]; y=[city.at(*e) for e in P]
-    if not y[0]: return None
-    low=min(y[0]); y=[[h for h in l if h<low+3.5] for l in y]   # what passes overhead does not count
-    bare=[k for k in range(1,n) if not y[k]]
-    if not bare or bare[-1]-bare[0]!=len(bare)-1 or len(bare)*.2>WIDE: return None
-    a,b=y[bare[0]-1],y[bare[-1]+1]
-    return (P[bare[0]-1],P[bare[-1]+1]) if a and b and min(abs(h-g) for h in a for g in b)<LEVEL else None
+    P,y=profile(city,p,q); bare=[k for k in range(1,len(P)-1) if not y[k]]
+    if not y[0] or not bare or bare[-1]-bare[0]!=len(bare)-1 or len(bare)*.2>WIDE: return None
+    i,j=bare[0]-1,bare[-1]+1
+    return (P[i],P[j]) if any(abs(h-g)<LEVEL for h in y[i] for g in y[j]) else None
 
 def gaps(city):
     """What lies between the carriageways, one shape for all."""
