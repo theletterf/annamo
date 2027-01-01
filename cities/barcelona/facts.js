@@ -289,3 +289,6 @@ export const GRIT = { base: .42, places: [
   [-2170, 730, 650, .65], // Sants
   [90, 390, 330, .7], // Sant Antoni
 ] };
+
+/** The marathon can be run: its course is in marathon.json. `water`: what the tables along it say. */
+export const MARATHON = { water: 'AIGUA' };

@@ -1,8 +1,8 @@
 /* The monuments that are not drawn by hand but come from Offlined Landmarks 3D by Álvaro C. Chulvi (CC BY 4.0), made light by tools/monuments.mjs, which also says
-   which part of each is used, and seven scans of statues and fountains, by other people (see credits.html). Places follow from the coordinates given there, moved onto the outlines of the regional map. */
+   which part of each is used, two basilicas from Codriver's library (CC BY 4.0), and seven scans of statues and fountains, by other people (see credits.html). Places follow from the coordinates given there, moved onto the outlines of the regional map. */
 import { placeModels } from '../../src/landmarks/models.js';
-import { Sheet, box, drum } from '../../src/landmarks/kit.js';
-import { PALE, TRAVERTINE, once, street } from './centro.js';
+import { Sheet, box, drum, rod } from '../../src/landmarks/kit.js';
+import { MARBLE, PALE, TRAVERTINE, facing, figure, once, street } from './centro.js';
 import { modern } from './east.js';
 
 /** x, z: the middle of the model; `y`: how high above the sea its own ground lies; `front`: where it looks, in degrees from north; `house`: its number on the map, if it has one;
@@ -17,6 +17,9 @@ export const MONUMENTS = {
   colosseum: { x: 2190, z: 2019, y: 23, front: 19.7, reach: 420 },
   castle: { x: 38.2, z: 596, y: 14.4, front: 175.5, house: 5440529, plot: [68, -68, 68], reach: 300 },
   basilica: { x: -1037.4, z: 689, y: 23.5, front: 89.2, house: 5846594, plot: [30, -40, 40], reach: 480 },
+  // Santa Maria Maggiore and San Giovanni in Laterano, whose palace is in east.js
+  liberiana: { x: 2703, z: 1203, y: 52.2, front: 130, house: 7315921, plot: [45, -60, 66], reach: 300 },
+  lateran: { x: 3288.3, z: 2506, y: 47.6, front: 77.5, plot: [42, -74, 76], reach: 300 },
   // the scans; where the statue of Caesar stands is by eye, all others are where OpenStreetMap has them
   neptune: { x: 590, z: 956.1, y: 16.5, front: 180, reach: 70, gone: 500 },
   marcus: { x: 1411.2, z: 1675.7, y: 41.75, front: 303, reach: 80, gone: 500, stop: [1.5, -2.4, 2.4] },
@@ -49,7 +52,13 @@ const GARDEN = [-7.6, 5.2];
 const small = all.filter(m => m.stop);
 BARRIERS.push(...small.flatMap(m => { const [u, a, b] = m.stop; return round(m, [[u, a], [-u, a], [-u, b], [u, b]]); }), [...spot(MONUMENTS.mascherone, [GARDEN[0], -.4]), ...spot(MONUMENTS.mascherone, [GARDEN[1], -.4])]);
 const bricks = once(() => new Sheet(6, 6, 60).stone('#a58a72', .34, .1, 'rgba(70,50,35,.3)', 0, 0, 6, 6, .2).stains(12, .1));
-/** What the scans lack and is drawn by hand: a pedestal, water, the wall behind. */
+/** The front of the Lateran: the words over it, and on its roof Christ with the cross and fourteen saints, seven metres high with what they stand on. */
+const LATERAN = facing(3359.4, 2490.2, .9763, -.2164), clemens = once(() => { const s = new Sheet(63, 1.4, 34); s.r(0, 0, 63, 1.4, '#d8d0bf'); return s.text('CLEMENS·XII·PONT·MAX·ANNO·V·CHRISTO·SALVATORI·IN·HON·SS·IOAN·BAPT·ET·EVANG', 31.5, .4, 1.1, '#5e5140', '600 1px Georgia, serif', 58); });
+function saints(w) {
+  const { y } = MONUMENTS.lateran, P = [rod([1.5, 42.5, -2.9], [1.5, 51, -2.9], .16, MARBLE), rod([.4, 49.2, -2.9], [2.6, 49.2, -2.9], .16, MARBLE)];
+  for (let i = -7; i <= 7; i++) P.push(...figure(i * 30 / 7, i ? Math.abs(i) < 2 ? 39 : 36.3 : 42.5, -2.9, 3.1, MARBLE)); w.put(LATERAN, P, y); w.hang(LATERAN, clemens(), -31.5, 31.5, y + 31.8, y + 33.2, .05);
+}
+/** What the models lack and is drawn by hand: a pedestal, water, the wall behind, statues. */
 export function settings(stand) {
   const frame = m => ({ x: m.x, z: m.z, yaw: Math.PI - m.front * Math.PI / 180 }), on = (w, m, parts) => w.put(frame(m), parts, street(m.x, m.z));
   stand(w => {
@@ -60,6 +69,7 @@ export function settings(stand) {
     on(w, m, [part(a, -1.6, -.2, 5.4), part(1.6, b, -.2, 5.4), part(-1.6, 1.6, 3.5, 5.4), part(-1.6, 1.6, -.2, 3.5, -.7, -.45), box(b - a + .2, .25, 1, (a + b) / 2, 5.5, -.3, '#a3937d')]);
     on(w, MONUMENTS.paolina, [box(2.5, 4.2, .05, 0, 2.1, -.15, '#8f8375')]); // else one would look through the niche into the house
   }, 400);
+  stand(saints, 1000);
 }
 /** Flights one can climb. `top(u, v)` is how high one stands above the monument's own ground, as its model has it, -Infinity beside the flight; the steps are walked as a slope.
     `sides`: what one cannot fall from, in lines of corners. The front stays open. */

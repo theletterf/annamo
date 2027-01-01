@@ -8,6 +8,7 @@ import { coachMeshes } from './busKit.js';
 import { dusk, plates, seat } from './carSeats.js';
 import { farCar } from './farCar.js';
 import { GLASS, MODELS, carPaint, dress, join } from './fleet.js';
+import { GLOSSY, METALLIC } from './carFinish.js';
 import { livery } from './livery.js';
 import { radiusOf, rollingGeometry } from './rolling.js';
 /* The vehicles of the city as shapes. Most come from models; some are drawn here as a silhouette from the side, drawn out to its width. */
@@ -155,5 +156,15 @@ export function kinds(hi) {
 const AXLE_MODELS = { parked: 'moto', vrxParked: 'vrx', roadsterParked: 'roadster', taxi: 'sedan' };
 /** The model whose axles a vehicle has. */
 export const axles = name => AXLE_MODELS[name] ?? name;
-/** A color for a vehicle of that kind. `r` runs from 0 to 1. */
-export const shade = (n, r) => new THREE.Color(pick(['service','van','highVan','chiller','shuttle'].includes(n) ? WORK : ['camper','kombi','fiat5','deux','quatre'].includes(n) ? RETRO : PAINT, r)).toArray(), RETRO=['#93bcc0','#bd4338','#e3b954','#9bb9a2','#f1e8d4','#517591'], WORK = ['#e9e9e6', '#dfe0dd', '#e9e9e6', '#a9adb0'];
+const RETRO = ['#93bcc0','#bd4338','#e3b954','#9bb9a2','#f1e8d4','#517591'], WORK = ['#e9e9e6', '#dfe0dd', '#e9e9e6', '#a9adb0'];
+const WORKING = new Set(['service', 'van', 'highVan', 'chiller', 'shuttle']), OLD = new Set(['camper', 'kombi', 'fiat5', 'deux', 'quatre']);
+const TWO_WHEELS = /^(parked|moto|vrx|roadster|courier|adventure)/;
+// The colors that come as metallic lacquer; white, beige, brick red and the like are plain.
+const SOLID = new Set(['#e9e9e6', '#dfe0dd', '#c8c5ba', '#ece7d9', '#7d1f22', '#62755f']);
+/** A color for a vehicle of that kind, and how it is lacquered (carFinish.js). `r` runs from 0 to 1. */
+export function shade(n, r) {
+  if (OLD.has(n)) return new THREE.Color(pick(RETRO, r)).toArray();
+  const hex = pick(WORKING.has(n) ? WORK : PAINT, r), color = new THREE.Color(hex).toArray();
+  if (!TWO_WHEELS.test(n) && n !== 'taxi') color[1] += 2 * (SOLID.has(hex) ? GLOSSY : METALLIC);
+  return color;
+}

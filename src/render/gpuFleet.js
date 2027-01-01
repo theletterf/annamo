@@ -1,5 +1,6 @@
 import {TAXI} from '#city/facts';
 import {cabin} from './gpuCabin.js';
+import {finish} from './gpuFinish.js';
 import {attribute,vec2,vec3,uniform,positionGeometry as p,positionLocal,normalLocal,instanceColor,diffuseColor,mix,step,float,texture} from 'three/tsl';
 
 // Apply axle roll, steering and the bend of articulated buses in local space.
@@ -33,7 +34,8 @@ export function paint(m,material){
   m.setupDiffuseColor=function(builder){
     setup.call(this,builder);
     const tint=builder.object.instanceColor ? instanceColor : vec3(1);
-    const rgb=vec3(tint.x.mod(2),tint.yz).mul(uniform(uPaint.value));
+    const shine=finish(this,material,builder.object.instanceColor ? instanceColor : null);
+    const rgb=vec3(tint.xy.mod(2),tint.z).mul(uniform(uPaint.value));
     const body=attribute('color','vec3').mul(mix(vec3(1),rgb,mt.x));
     diffuseColor.rgb.assign(body);
     if(material.livery){
@@ -46,11 +48,12 @@ export function paint(m,material){
       const door=step(-.9,p.z).mul(step(p.z,1.08)).mul(step(p.y,.93));
       diffuseColor.rgb.assign(mix(body,mix(vec3(...TAXI.body),vec3(...TAXI.doors),door),mt.x));
     }
-    const brake=builder.object.instanceColor?tint.x.div(2).floor().mod(2):float(0);
-    const lamp=mt.w.mul(255).round().mod(3);
+    diffuseColor.rgb.assign(shine.color(diffuseColor.rgb));
+    const says=builder.object.instanceColor?tint.x.div(2).add(.0005).floor():float(0);
+    const kind=mt.w.mul(255).round(), lamp=kind.greaterThan(3.5).select(kind.sub(3),kind);
     const on=uniform(uOn.value);
-    this.emissiveNode=vec3(1,.93,.8).mul(on.x).mul(lamp.equal(1).select(1,0))
-      .add(vec3(1,.02,.012).mul(on.y.mul(.8).add(brake.mul(1.6))).mul(lamp.equal(2).select(1,0)));
+    this.emissiveNode=shine.signal(vec3(1,.93,.8).mul(on.x).mul(lamp.equal(1).select(shine.lit,0))
+      .add(vec3(1,.02,.012).mul(on.y.mul(.8).add(says.mod(2).mul(on.y.mul(-.4).add(1.7)))).mul(lamp.equal(2).select(shine.lit,0))),says);
   };
   if(material.busBody){
     const setupBus=m.setupDiffuseColor;
@@ -60,6 +63,4 @@ export function paint(m,material){
       this.emissiveNode=this.emissiveNode.add(cabin(glass,-1));
     };
   }
-  m.metalnessNode=mt.z;
-  m.roughnessNode=mt.y.max(.15);
 }
