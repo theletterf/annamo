@@ -8,14 +8,18 @@ import { kit, plain } from './badalonaKit.js';
 const C = { x: -829.6, z: -4796.4, yaw: 0, y: 0 }, R = 57.42, RAD = Math.PI / 180;
 const FOOT = 118, SOFFIT = 136, TERRACE = 140.3, TIE = 143, BEAM = 149.5, TOP = 150.6, ROOF = 151, SLAB = 149.8;
 /** The ends of the arc, where the concrete roof begins and the bays of the frame, in degrees from north, clockwise. */
-const WEST = -86, EAST = 57, CLOSED = -12.7, BAY = 7.75, ribs = (a, b) => { const out = []; for (let k = Math.ceil((a - 1.5) / BAY); 1.5 + k * BAY <= b; k++) out.push(1.5 + k * BAY); return out; };
+const WEST = -86, EAST = 57, CLOSED = -12.7, BAY = 7.75;
+function ribs(a, b) { const out = []; for (let k = Math.ceil((a - 1.5) / BAY); 1.5 + k * BAY <= b; k++) out.push(1.5 + k * BAY); return out; }
 const DRUM = { x: -28.14, z: -45.12, r: 10.32, top: 143.5 };
 const BRICK = '#a56c57', CONCRETE = '#a8a296', RED = '#a17567', DARK = '#33302e', FRAME = '#3a3f42', FASCIA = '#4c5f8c';
 
 const at = (r, a) => [r * Math.sin(a * RAD), -r * Math.cos(a * RAD)];
-const sector = (r0, r1, a0, a1) => { const n = Math.max(1, Math.ceil((a1 - a0) / 3)), arc = r => Array.from({ length: n + 1 }, (_, i) => at(r, a0 + (a1 - a0) * i / n)); return [...arc(r1), ...arc(r0).reverse()]; };
+function sector(r0, r1, a0, a1) { const n = Math.max(1, Math.ceil((a1 - a0) / 3)), arc = r => Array.from({ length: n + 1 }, (_, i) => at(r, a0 + (a1 - a0) * i / n)); return [...arc(r1), ...arc(r0).reverse()]; }
 const brickwork = (s, x = 0, y = 0, w = s.W, h = s.H) => s.stone(BRICK, .28, .085, 'rgba(70,40,32,.42)', x, y, w, h, .1);
-const brick = once(() => { const s = new Sheet(6, 6, 90); brickwork(s).stains(5, .05); s.floors = 1; return s; });
+function paintBrick() {
+  const s = new Sheet(6, 6, 90); brickwork(s).stains(5, .05); s.floors = 1; return s;
+}
+const brick = once(paintBrick);
 const concrete = plain(CONCRETE);
 
 /* ---- what is sprayed on the walls */
@@ -31,33 +35,48 @@ function spray(s, x, y, w, h, seed) {
   const line = (c, m, color, d = 0) => { g.lineWidth = m; g.strokeStyle = color; g.strokeText(c, d, d, 84); };
   each(c => line(c, 40, deep)); each(c => { line(c, 24, edge, 5); line(c, 20, edge); line(c, 9, light); g.fillStyle = blend; g.fillText(c, 0, 0, 84); });
 }
-const sprayed = once(() => {
+function paintSprayed() {
   const s = new Sheet(36, 4.6, 56); brickwork(s);
   for (let i = 0, x = .3; x < 31; i++) { const w = 3.4 + hash(i, 11) * 2.8; spray(s, x, .1, w, 1.7, i * 3 + 1); if (hash(i, 12) < .75) spray(s, x + .3, 1.95, w - .4, 1.5 + hash(i, 13) * .9, i * 7 + 4); x += w + .15; }
   return s;
-});
+}
+const sprayed = once(paintSprayed);
 
 /* ---- walls */
 /** A pane in a dark frame, some with a pale curtain behind. Few are GLASS, which lights up at night: hardly anybody is in. */
-const pane = (s, x, y, w, h, k) => { s.r(x, y, w, h, FRAME).r(x + .05, y + .05, w - .1, h - .1, k > .86 ? GLASS : k > .6 ? '#74858b' : '#8b9a9d'); if (k < .45) s.r(x + .05, y + .05, (w - .1) * (k < .2 ? 1 : .55), h - .1, '#b9beb9'); };
+function pane(s, x, y, w, h, k) { s.r(x, y, w, h, FRAME).r(x + .05, y + .05, w - .1, h - .1, k > .86 ? GLASS : k > .6 ? '#74858b' : '#8b9a9d'); if (k < .45) s.r(x + .05, y + .05, (w - .1) * (k < .2 ? 1 : .55), h - .1, '#b9beb9'); }
 /** One bay of the ribbon: eight panes, one of them reaching lower. */
-const ribbon = once(() => { const s = new Sheet(8, TERRACE - SOFFIT, 90); brickwork(s); for (let i = 0; i < 8; i++) { const low = i === 2 || i === 5 ? .5 : 0; pane(s, i, 1 - low, 1, 2.15 + low, hash(i, 21)); } return s.r(0, 3.15, 8, .12, DARK); });
+function paintRibbon() {
+  const s = new Sheet(8, TERRACE - SOFFIT, 90); brickwork(s); for (let i = 0; i < 8; i++) { const low = i === 2 || i === 5 ? .5 : 0; pane(s, i, 1 - low, 1, 2.15 + low, hash(i, 21)); } return s.r(0, 3.15, 8, .12, DARK);
+}
+const ribbon = once(paintRibbon);
 /** The brick beside the ribbon: glass blocks and a slit. */
-const blocks = once(() => { const s = new Sheet(8, TERRACE - SOFFIT, 90); brickwork(s); for (const [x, w, h] of [[1, 2.2, 2.1], [4.4, 2.6, .8]]) { s.r(x, 3.2 - h, w, h, '#9fb0ad'); for (let i = 0; i <= w / .2; i++) s.r(x + i * .2 - .01, 3.2 - h, .025, h, '#6c7a79'); for (let j = 0; j <= h / .2; j++) s.r(x, 3.2 - h + j * .2, w, .025, '#6c7a79'); } pane(s, .2, .9, .7, 2.3, .9); return s; });
+function paintBlocks() {
+  const s = new Sheet(8, TERRACE - SOFFIT, 90); brickwork(s); for (const [x, w, h] of [[1, 2.2, 2.1], [4.4, 2.6, .8]]) { s.r(x, 3.2 - h, w, h, '#9fb0ad'); for (let i = 0; i <= w / .2; i++) s.r(x + i * .2 - .01, 3.2 - h, .025, h, '#6c7a79'); for (let j = 0; j <= h / .2; j++) s.r(x, 3.2 - h + j * .2, w, .025, '#6c7a79'); } pane(s, .2, .9, .7, 2.3, .9); return s;
+}
+const blocks = once(paintBlocks);
+const DRUM_SPAN = 140;
 /** The drum towards the square: tall slits over short ones, and words under them. */
-const DRUM_SPAN = 140, face = once(() => {
+function paintFace() {
   const W = DRUM_SPAN * RAD * DRUM.r, s = new Sheet(W, DRUM.top - 126, 90), y = h => h - 126; brickwork(s);
   for (let i = 0; i < 6; i++) { const x = 2 + i * 3.1; s.r(x, y(139.4), .75, 2.7, DARK).r(x + .1, y(139.45), .2, 2.6, GLASS); for (const d of [0, 1.5]) s.r(x + d, y(136.6), .42, 1.75, DARK); }
   for (let i = 0; i < 4; i++) spray(s, 2.2 + i * 4.3, y(139.1) - .1, 3.6, 1.5, i * 5 + 2);
   for (let j = 0; j < 5; j++) for (let i = 0; i < 4; i++) if (j < 3 || hash(i, j, 31) < .6) spray(s, .8 + i * 5 + hash(i, j, 32), 1.4 + j * 1.75, 4.3, 1.5, i * 3 + j * 7 + 1);
   return s;
-});
+}
+const face = once(paintFace);
 /** Glass between the pillars, three floors of it. */
-const curtain = once(() => { const s = new Sheet(8, 3.1, 60).r(0, 0, 8, 3.1, FRAME); for (let i = 0; i < 6; i++) pane(s, i * 1.333, .55, 1.333, 2.4, hash(i, 41)); s.floors = 1; return s.r(0, 0, 8, .5, CONCRETE); });
-const gallery = once(() => { const s = new Sheet(4, 3.1, 60).r(0, 0, 4, 3.1, '#b98468'); s.r(.5, 0, 3, 2.6, FRAME); for (let i = 0; i < 3; i++) pane(s, .5 + i, 0, 1, 2.55, hash(i, 51)); return s; });
+function paintCurtain() {
+  const s = new Sheet(8, 3.1, 60).r(0, 0, 8, 3.1, FRAME); for (let i = 0; i < 6; i++) pane(s, i * 1.333, .55, 1.333, 2.4, hash(i, 41)); s.floors = 1; return s.r(0, 0, 8, .5, CONCRETE);
+}
+const curtain = once(paintCurtain);
+function paintGallery() {
+  const s = new Sheet(4, 3.1, 60).r(0, 0, 4, 3.1, '#b98468'); s.r(.5, 0, 3, 2.6, FRAME); for (let i = 0; i < 3; i++) pane(s, .5 + i, 0, 1, 2.55, hash(i, 51)); return s;
+}
+const gallery = once(paintGallery);
 
 /** What the ring is put together from. Angles in degrees, radii from the middle of the circle. */
-const parts = (w, K) => {
+function parts(w, K) {
   /** A curved wall round (x, z), seen from outside or, with `inside`, from the court. Heights may follow the ground. */
   const curve = (sheet, r, a0, a1, h0, h1, { inside = false, x = 0, z = 0, once: single = false, rows = null } = {}) => {
     sheet.tall = true; // it repeats upwards
@@ -74,11 +93,11 @@ const parts = (w, K) => {
   /** A post `t` metres thick at the radius r. */
   const post = (r, a, t, h0, h1, sheet = brick()) => { const d = t / 2 / r / RAD; mass(r - t / 2, r + t / 2, a - d, a + d, h0, h1, sheet); };
   return { curve, block, mass, post };
-};
+}
 
 /** How high the slope stands along the foot of the west side. */
 const SLOPE = [[-80, 135], [-76, 134], [-68, 131.4], [-60, 129.2], [-52, 127.8], [-40, 126.2]];
-const slope = a => { const i = Math.max(1, SLOPE.findIndex(([x]) => x >= a)), [p, q] = [SLOPE[i - 1], SLOPE[i]]; return p[1] + (q[1] - p[1]) * (a - p[0]) / (q[0] - p[0]) - .2; };
+function slope(a) { const i = Math.max(1, SLOPE.findIndex(([x]) => x >= a)), [p, q] = [SLOPE[i - 1], SLOPE[i]]; return p[1] + (q[1] - p[1]) * (a - p[0]) / (q[0] - p[0]) - .2; }
 
 function lower({ curve, block }) {
   curve(brick(), R, WEST, EAST, FOOT, SOFFIT); curve(plain(DARK)(), R + .03, -78, EAST, SOFFIT - 1.5, SOFFIT - .9); curve(sprayed(), R + .05, -76, -42, slope, a => slope(a) + 4.6, { once: true });
@@ -114,14 +133,18 @@ function frame({ curve, block, mass, post }) {
 function mesh(block, r, a, b) {
   const d = .035 / r / RAD; for (let k = 0; k <= 5; k++) { const x = a + (b - a) * k / 5; block(DARK, r - .03, r + .03, x - d, x + d, TIE + 1.2, BEAM); } for (let h = TIE + 1.2; h < BEAM; h += 1.25) block(DARK, r - .03, r + .03, a, b, h, h + .07);
 }
-export const ring = { build(w, units) {
+function buildRing(w, units) {
   const K = kit(w, C), P = parts(w, K); lower(P); west(P); theDrum(w, K, P); frame(P);
   const [x, z] = K.at([18.1, -47.6]); w.add(drum(2.2, 2.2, 153 - TERRACE, x, K.up(TERRACE), z, BRICK, 20)); // the stairs
   const end = units.filter(u => u.h > 12 && u.x > -790); K.clad(end, () => brick(), { foot: FOOT }); K.roofs(end, CONCRETE);
-} };
+}
+export const ring = { build: buildRing };
 
 /* ---- the lift from the square down to Carrer del Pantà de Tremp, a prism of green glass */
-const green = once(() => { const s = new Sheet(1.3, 4.4, 80).r(0, 0, 1.3, 4.4, '#5d7a78').r(.04, .04, 1.22, 4.32, '#8fb9b3'); s.r(.04, 2.1, 1.22, .05, '#5d7a78'); return s.r(.2, .3, .25, 3.9, 'rgba(255,255,255,.18)'); });
+function paintGreen() {
+  const s = new Sheet(1.3, 4.4, 80).r(0, 0, 1.3, 4.4, '#5d7a78').r(.04, .04, 1.22, 4.32, '#8fb9b3'); s.r(.04, 2.1, 1.22, .05, '#5d7a78'); return s.r(.2, .3, .25, 3.9, 'rgba(255,255,255,.18)');
+}
+const green = once(paintGreen);
 export const lift = { build(w, units) {
   const u = units[0], K = kit(w, { x: 0, z: 0, yaw: 0, y: u.base }); K.walls(u.ring, 0, 4.4, green(), 1); K.slab(u.ring, 4.5, .12, '#7f9b98');
 } };
