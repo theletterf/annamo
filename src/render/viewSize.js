@@ -1,5 +1,21 @@
+import { Vector2 } from 'three';
+import { gpuRatio } from './graphics.js';
 import { MOBILE, floorScale, pictureSize } from '../shared/detail.js';
 import { RETRO, blockSize } from './retro.js';
+
+const size = new Vector2();
+function resizeCanvas(renderer, view, w, h, requested) {
+  if (renderer.isWebGPURenderer) {
+    const output = gpuRatio(w, h, requested, renderer.backend.device.limits.maxTextureDimension2D);
+    // Changing the ratio separately first allocates at the old window size.
+    renderer.getSize(size);
+    if (size.x !== w || size.y !== h || renderer.getPixelRatio() !== output) renderer.setDrawingBufferSize(w, h, output);
+    return output;
+  }
+  if (renderer.getPixelRatio() !== requested) renderer.setPixelRatio(requested);
+  if (view.width !== Math.floor(w * requested) || view.height !== Math.floor(h * requested)) renderer.setSize(w, h, false);
+  return requested;
+}
 
 /** The size of the picture: that of the window, times what the device can draw. `dots()` is a fixed number of dots, for the speed test. */
 export function makeViewSize({ renderer, view, cam, post, pace, finer, opt, dots }) {
@@ -10,11 +26,10 @@ export function makeViewSize({ renderer, view, cam, post, pace, finer, opt, dots
     const { ratio, scale } = pictureSize(w, h, devicePixelRatio, opt.adapt ? pace.scale : 1, MOBILE, dots(), opt.adapt ? finer?.level ?? 0 : 0);
     // the 1990s look takes big square dots of its own, whatever sharpness is asked for
     const old = RETRO && 1 / blockSize(Math.min(w, h) * devicePixelRatio) * devicePixelRatio;
-    const output = old || (post?.resize ? ratio : ratio * scale) * zoom;
+    const requested = old || (post?.resize ? ratio : ratio * scale) * zoom;
     if (old) view.style.imageRendering = 'pixelated';
-    if (renderer.getPixelRatio() !== output) renderer.setPixelRatio(output);
-    if (view.width !== Math.floor(w * output) || view.height !== Math.floor(h * output)) renderer.setSize(w, h, false);
-    height = Math.max(1, Math.floor(h * (old || ratio * scale * zoom)));
+    const output = resizeCanvas(renderer, view, w, h, requested);
+    height = Math.max(1, Math.floor(h * output * (post?.resize ? scale : 1)));
     post?.resize?.(scale);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();

@@ -1,14 +1,14 @@
 import { installSnow } from '../shared/snowCover.js';
 import { FAULT, MOBILE } from '../shared/detail.js';
 import { REACH, THREE } from '../shared/util.js';
-import { guardDevice } from './graphics.js';
+import { guardDevice, tryWebGPU } from './graphics.js';
 import { RETRO, facets } from './retro.js';
 import { nearFirst } from './shroud.js';
 import { keepVariants } from './variants.js';
 import { PHONE } from '../shared/spent.js';
 
 async function webgpu(view) {
-  if (!new URLSearchParams(location.search).has('webgpu') || !navigator.gpu || RETRO) return null;
+  if (!new URLSearchParams(location.search).has('webgpu') || !navigator.gpu || RETRO || !tryWebGPU(window)) return null;
   try {
     const { nativeRenderer } = await import('./gpu.js');
     return await nativeRenderer(view);

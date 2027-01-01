@@ -55,7 +55,27 @@ try {
   cam.updateMatrixWorld();
   r.setRenderTarget(new T.WebGLRenderTarget(64,64,{type:T.HalfFloatType,samples:4})); r.render(scene,cam);
   r.setRenderTarget(null); r.render(scene,cam);
-  await r.backend.device.queue.onSubmittedWorkDone();
+  const {gpuFrames}=await import('/src/render/graphics.js');
+  const {begin,later,settled,oneColor}=await import('/src/shared/later.js');
+  const rooms=later('/shopBehind.webp',oneColor(0,0,0),0,true);
+  begin(r);
+  await settled();
+  if((r.hasFeature('texture-compression-bc') || r.hasFeature('texture-compression-etc2')) && !rooms.isCompressedTexture)
+    throw Error('Expected packed room texture');
+  own.map=rooms;
+  own.needsUpdate=true;
+  const queue=r.backend.device.queue;
+  await new Promise((resolve,reject)=>{
+    let count=0;
+    const next=gpuFrames(queue,()=>{
+      if(++count===6) return resolve();
+      cam.position.x+=.1;
+      r.render(scene,cam);
+      next();
+    },reject);
+    next();
+  });
+  await queue.onSubmittedWorkDone();
 
  });
  await t.waitForTimeout(500);
