@@ -43,3 +43,11 @@ export async function leaving($, go) {
   await wait.painted();
   go();
 }
+
+/** Covers the game with why it stopped. */
+export function stuck($, why) {
+  const box = $('#jumping');
+  box.querySelector('span').textContent = why;
+  $('#jumpBar').hidden = true;
+  box.hidden = false;
+}

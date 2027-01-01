@@ -1,6 +1,6 @@
 import { RETRO } from '../render/retro.js';
 import { graphicsURL } from '../render/graphics.js';
-import { DETAIL, MOBILE } from '../shared/detail.js';
+import { DETAIL, MOBILE, SPARED } from '../shared/detail.js';
 import { keepRide } from '../shared/store.js';
 import { leaving } from './wait.js';
 
@@ -21,6 +21,7 @@ export function wirePictureSettings({ $, store, native, lighter, ride }) {
     quality.prepend(new Option('Mobile, lighter', ''));
     $('#qualityHelp').textContent = `${WHY[lighter]} Pick Mobile to see more anyway.`;
   }
+  if (SPARED) $('#qualityHelp').textContent = 'The browser took the 3D picture away last time, so this ride draws as Lighter. Pick Full to see more anyway.';
   const now = quality.value = !lighter ? DETAIL : MOBILE ? '' : 'low';
   looks.value = look;
   if (RETRO || !navigator.gpu || (asked && !native)) {
