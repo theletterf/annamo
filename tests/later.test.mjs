@@ -45,7 +45,8 @@ test('a picture that cannot come packed comes as it was',async()=>{
   begin({}); const u=later('big2.webp',oneColor(1,2,3),0,true);
   for(let n=0;n<200 && asked.at(-1)!=='big2.ktx2';n++) await tick();
   assert.equal(asked.at(-1),'big2.ktx2'); answers.get('big2.ktx2')(false); await tick();
-  assert.equal(asked.at(-1),'big2.webp'); answers.get('big2.webp')(true); await tick();
+  assert.equal(asked.at(-1),'big2.webp'); answers.get('big2.webp')(true);
+  for(let n=0;n<200 && u.image.width!==64;n++) await tick();
   assert.equal(u.image.width,64); assert.equal(said.length,1); console.warn=warn;
 });
 
