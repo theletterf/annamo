@@ -3,6 +3,8 @@ import { bend } from './poses.js';
 /* How people cheer: arms and knees of any body of the crowd, for the table on the graphics card (see crowd.js). Only the marathon needs it. */
 const V = (...a) => new Vector3(...a), X = V(1, 0, 0), Y = V(0, 1, 0);
 export const CLAP = 0, WAVE = 1, PUMP = 2, SHOUT = 3, MOODS = 4;
+/** Holding out a cup of water, which is no way to cheer. */
+export const OFFER = 4, POSES = 5;
 /** How often the hands meet in one round of the poses: each time in the middle between two of these steps. */
 export const CLAPS = 5;
 /** Where a hand is, seen from its shoulder. `s` is -1 on the left and 1 on the right, `p` the moment (0 to 2π), `w` the body. */
@@ -10,14 +12,20 @@ const HANDS = [
   (s, p, w, shoulder) => { const open = (.5 + .5 * Math.cos(p * CLAPS)) ** 1.5; return V(s * (.03 + .17 * open) - shoulder.x, w % 3 ? -.1 : .2, -.34); },
   (s, p) => V(s * .1 + .16 * Math.sin(p * 3), .5, -.07),
   (s, p) => s > 0 ? V(.06, .24 + .25 * Math.max(0, Math.sin(p * 4)), -.16) : V(-.1, -.3, -.2),
-  (s, p, w, shoulder, mouth) => V(s * .075, .03 + .01 * Math.sin(p * 4), -.17).add(mouth).sub(shoulder)
+  (s, p, w, shoulder, mouth) => V(s * .075, .03 + .01 * Math.sin(p * 4), -.17).add(mouth).sub(shoulder),
+  (s, p) => s > 0 ? V(-.06, -.02 + .03 * Math.sin(p), -.6) : V(-.04, -.38, -.16)
 ];
 /** How far the knees give: they bounce. */
-const BOUNCE = [.012, .05, .04, .015];
-/** Three rows of four numbers for each of the 22 bones, for `frames` moments of each mood of each body. */
+const BOUNCE = [.012, .05, .04, .015, .006];
+/** Where the cup is that a body holds out, seen from its feet. */
+export function cupOf({ joints }) {
+  const J = j => V(...joints[j]), arm = J(15).distanceTo(J(16)) + J(16).distanceTo(J(17)) - .001;
+  return HANDS[OFFER](1, 0, 0).clampLength(0, arm).add(J(15)).add(V(-.02, .05, -.07));
+}
+/** Three rows of four numbers for each of the 22 bones, for `frames` moments of each pose of each body. */
 export function cheerPoses(people, frames) {
-  const data = new Float32Array(MOODS * people.length * frames * 22 * 12), m = new Matrix4();
-  for (let mood = 0; mood < MOODS; mood++) people.forEach(({ joints }, w) => {
+  const data = new Float32Array(POSES * people.length * frames * 22 * 12), m = new Matrix4();
+  for (let mood = 0; mood < POSES; mood++) people.forEach(({ joints }, w) => {
     const J = joints.map(j => V(...j));
     for (let i = 0; i < frames; i++) {
       const p = i * Math.PI * 2 / frames, start = ((mood * people.length + w) * frames + i) * 22 * 12;
