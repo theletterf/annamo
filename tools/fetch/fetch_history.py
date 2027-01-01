@@ -63,37 +63,43 @@ def within(a,b,period):
     lo,hi=max(a,period['from']),min(b,period['to'])
     return hi-lo>=EDGE or (period['from']<=a and b<period['to'])
 
+def drawable(told,p,kind):
+    """Whether a record has a date, a shape and a kind that belongs on the ground."""
+    if p['anno_da'] is None or p['anno_a'] is None or p['rappresentazione']=='simbolico': return False
+    if p['def_oggettiva'] not in SHAPED or kind in told['below'] or 'CONTEMPORANEA' in p['categoria']: return False
+    return kind not in told['christian'] or p['anno_da']>=CHRISTIAN   # else a wide guess at the date, not a church of the kings
+
+def find(told,f,place,frame):
+    """A record of the survey as the game wants it, or None."""
+    p=f['properties']; kind=(p['definizione_specifica1'] or '').strip()
+    if not drawable(told,p,kind): return None
+    shape=polygons(shapely.make_valid(G.geom(f)).intersection(frame))
+    if shape.is_empty: return None
+    rebuilt='ricostruttiva' in p['tipo_pa']; guess=rebuilt or p['georef']=='ricostruito' or p['rappresentazione']=='schematico'
+    return {'place':-1 if place is None else place,'kind':told['kinds'].get(kind,told['unknown']),'from':p['anno_da'],'to':max(p['anno_da'],p['anno_a']),'shape':shape,
+        'guess':rebuilt,'drawn':ROAD if kind in told['roads'] else SUPPOSED if guess else SURVEYED}
+
+def replaced(f,guesses):
+    """Whether a later reconstruction covers this one."""
+    hull=f['shape'].convex_hull; later=(g for g in guesses if (g['from'],g['to'])>(f['from'],f['to']))
+    return any(g['shape'].convex_hull.intersection(hull).area>SAME*hull.area for g in later)
+
 class Finds:
     """What the survey has, with the names of the city's list."""
     def __init__(self,told,features):
-        self.told=told; self.all=[]; known={}
-        for i,p in enumerate(told['places']):
-            for key in (*p.get('found',()),*p.get('records',())): known[key]=i
-        seen=set(); frame=shapely.MultiPoint([G.ll(x,y) for x in told['box'][::2] for y in told['box'][1::2]]).envelope
-        for f in features:
-            p=f['properties']; kind=(p['definizione_specifica1'] or '').strip()
-            place=known.get(p['pa_sys_id'],known.get((p['def_interpretativa'] or '').strip()))
-            if p['anno_da'] is None or p['anno_a'] is None or p['def_oggettiva'] not in SHAPED or p['rappresentazione']=='simbolico' or kind in told['below'] or 'CONTEMPORANEA' in p['categoria']: continue
-            if kind in told['christian'] and p['anno_da']<CHRISTIAN: continue   # a wide guess at the date, not a church of the kings
-            shape=polygons(G.geom(f).intersection(frame) if G.geom(f).is_valid else shapely.make_valid(G.geom(f)).intersection(frame))
-            if shape.is_empty: continue
-            if place is not None: seen.add(place)
-            guess='ricostruttiva' in p['tipo_pa'] or p['georef']=='ricostruito' or p['rappresentazione']=='schematico'
-            self.all.append({'place':-1 if place is None else place,'kind':told['kinds'].get(kind,told['unknown']),'from':p['anno_da'],'to':max(p['anno_da'],p['anno_a']),'shape':shape,
-                'guess':'ricostruttiva' in p['tipo_pa'],'drawn':ROAD if kind in told['roads'] else SUPPOSED if guess else SURVEYED})
-        for i,p in enumerate(told['places']):
-            if i not in seen: sys.exit(f"the survey has nothing that can be drawn for {p['name']}")
+        self.told=told; known={key:i for i,p in enumerate(told['places']) for key in (*p.get('found',()),*p.get('records',()))}
+        frame=shapely.MultiPoint([G.ll(x,y) for x in told['box'][::2] for y in told['box'][1::2]]).envelope
+        def place(p): return known.get(p['pa_sys_id'],known.get((p['def_interpretativa'] or '').strip()))
+        self.all=[found for f in features if (found:=find(told,f,place(f['properties']),frame))]
+        for i in {*range(len(told['places']))}-{f['place'] for f in self.all}: sys.exit(f"the survey has nothing that can be drawn for {told['places'][i]['name']}")
 
     def of(self,period):
         """The finds of a period, without the reconstructions that a later one replaces."""
         def fits(f):
             only=self.told['places'][f['place']].get('periods') if f['place']>=0 else None
             return within(f['from'],f['to'],period) and (not only or period['id'] in only)
-        now=[f for f in self.all if fits(f)]; guesses=[f for f in now if f['guess'] and f['drawn']!=ROAD]; old=set()
-        for f in guesses:
-            hull=f['shape'].convex_hull
-            if any(g is not f and (g['from'],g['to'])>(f['from'],f['to']) and g['shape'].convex_hull.intersection(hull).area>SAME*hull.area for g in guesses): old.add(id(f))
-        return [f for f in now if id(f) not in old]
+        now=[f for f in self.all if fits(f)]; guesses=[f for f in now if f['guess'] and f['drawn']!=ROAD]
+        return [f for f in now if not (f['guess'] and f['drawn']!=ROAD and replaced(f,guesses))]
 
 def ring(line,origin):
     """A ring in decimetres, each point counted from the one before."""
@@ -102,22 +108,27 @@ def ring(line,origin):
     return out
 def rings(shape,origin): return [[ring(r,origin) for r in (p.exterior,*p.interiors)] for p in shape.geoms]
 
+def years(told,group):
+    """From when to when a place is dated, or nothing where the survey gives no closer date."""
+    dated=[f for f in group if (f['from'],f['to'])!=tuple(told['undated'])]
+    return {'from':min(f['from'] for f in dated),'to':max(f['to'] for f in dated)} if dated else {}
+
+def named(told,p,group):
+    """The row of a place: what is told of it, its years, where its name hangs and the ground it covers."""
+    whole=shapely.union_all([f['shape'] for f in group]).convex_hull; at=whole.centroid
+    long=any(f['drawn']==ROAD or f['kind']=='City wall' for f in group)
+    # a road or a long wall is named where something of it stands
+    if long: at=max((q for f in group for q in f['shape'].geoms),key=lambda q:q.area).representative_point()
+    row={'name':p['name'],'about':p['about'],**years(told,group),'x':round(at.x),'z':round(at.y),'sure':any(f['drawn']==SURVEYED for f in group),'guess':any(f['drawn']==SUPPOSED for f in group)}
+    if not long: row['hull']=[round(v) for q in whole.buffer(4).simplify(2).exterior.coords[:-1] for v in q]
+    return row
+
 def sheet(told,finds,period,marble,origin):
     """The file of one period."""
-    kinds=sorted({f['kind'] for f in finds}); groups=defaultdict(list); order={}
-    for f in finds:
-        if f['place']>=0: groups[f['place']].append(f)
-    places=[]
-    for i,group in sorted(groups.items()):
-        order[i]=len(places); p=told['places'][i]; whole=shapely.union_all([f['shape'] for f in group]).convex_hull; at=whole.centroid; row={'name':p['name'],'about':p['about']}
-        long=any(f['drawn']==ROAD or f['kind']=='City wall' for f in group)
-        # a road or a long wall is named where something of it stands
-        if long: at=max((q for f in group for q in f['shape'].geoms),key=lambda q:q.area).representative_point()
-        dated=[f for f in group if (f['from'],f['to'])!=tuple(told['undated'])]
-        if dated: row|={'from':min(f['from'] for f in dated),'to':max(f['to'] for f in dated)}
-        row|={'x':round(at.x),'z':round(at.y),'sure':any(f['drawn']==SURVEYED for f in group),'guess':any(f['drawn']==SUPPOSED for f in group)}
-        if not long: row['hull']=[round(v) for q in whole.buffer(4).simplify(2).exterior.coords[:-1] for v in q]
-        places.append(row)
+    kinds=sorted({f['kind'] for f in finds}); groups=defaultdict(list)
+    for f in finds: groups[f['place']].append(f)
+    groups.pop(-1,None); shown=sorted(groups); order={i:n for n,i in enumerate(shown)}
+    places=[named(told,told['places'][i],groups[i]) for i in shown]
     plans=[[order.get(f['place'],-1),kinds.index(f['kind']),f['from'],f['to'],f['drawn'],rings(part,origin)] for f in finds for part in pieces(f['shape'])]
     out={'origin':origin,'kinds':kinds,'places':places,'plans':plans}
     if period.get('marble'): out['marble']=[r for s in marble for r in rings(s,origin)]

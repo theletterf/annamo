@@ -25,17 +25,27 @@ export function readPlans(d) {
   for (const s of d.marble ?? []) put({ place: null, kind: '', drawn: MARBLE, shapes: [shape(s)] });
   return { places: d.places, squares };
 }
-/** What of a period one stands on: a place with a name, else a find by its kind, else null. */
-export function standingOn({ places, squares }, x, z) {
-  // where one lies within another, the smaller one is meant
+/** The place whose ground one stands on. Where one lies within another, the smaller one is meant. */
+function placeAt(places, x, z) {
   let best = null, size = Infinity;
-  for (const p of places) if (p.hull && inside(p.hull, x, z)) { const m = span(p); if (m < size) { best = p; size = m; } }
-  if (best) return best;
-  const i = Math.floor(x / CELL), j = Math.floor(z / CELL);
-  for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (const q of squares.get(a + ',' + b)?.plans ?? []) {
-    if (q.drawn !== MARBLE && q.shapes.some(rings => within(rings, x, z))) { if (q.place) return q.place; best ??= q; }
+  for (const p of places) {
+    const m = p.hull && inside(p.hull, x, z) ? span(p) : Infinity;
+    if (m < size) { best = p; size = m; }
   }
   return best;
+}
+/** The plans of a square and of those around it. */
+function plansRound(squares, x, z) {
+  const i = Math.floor(x / CELL), j = Math.floor(z / CELL), out = [];
+  for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) out.push(...squares.get(a + ',' + b)?.plans ?? []);
+  return out;
+}
+/** What of a period one stands on: a place with a name, else a find by its kind, else null. */
+export function standingOn({ places, squares }, x, z) {
+  const place = placeAt(places, x, z);
+  if (place) return place;
+  const under = plansRound(squares, x, z).filter(q => q.drawn !== MARBLE && q.shapes.some(rings => within(rings, x, z)));
+  return under.find(q => q.place)?.place ?? under[0] ?? null;
 }
 const span = p => { let m = 0; for (let i = 0; i < p.hull.length; i += 2) m = Math.max(m, Math.hypot(p.hull[i] - p.x, p.hull[i + 1] - p.z)); return m; };
 const year = y => y < 0 ? `${-y} BC` : y < 1000 ? `AD ${y}` : `${y}`;

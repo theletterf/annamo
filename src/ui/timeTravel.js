@@ -3,39 +3,64 @@ import { formatDistance } from './mapSearch.js';
 
 const EVERY = .3; // seconds between two looks at where one stands
 
+const part = (tag, text, into) => { const e = document.createElement(tag); e.textContent = text; into.append(e); return e; };
+function link(text, url, into) { const a = part('a', text, into); a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
+function creditTo({ name, link: url, license, terms }, into) {
+  into.append('Plans: '); link(name, url, into); into.append(', '); link(license, terms, into); into.append(', adapted.');
+}
+const away = (p, at) => Math.hypot(p.x - at.x, p.z - at.z);
+const byDistance = (places, at) => [...places].sort((a, b) => away(a, at) - away(b, at));
+/** The places of the period, nearest first. */
+function listPlaces(list, places, at, go) {
+  list.textContent = '';
+  for (const p of byDistance(places, at)) {
+    const b = part('button', '', list); b.type = 'button'; b.className = 'job';
+    part('b', p.name, b); part('span', `${dates(p)} · ${basis(p)} · ${formatDistance(away(p, at))} from here`, b); part('span', p.about, b);
+    b.addEventListener('click', () => go(p));
+  }
+}
+/** The two lines on screen: what one stands on, or else the time and the nearest place. */
+function lines(at, period, places, me) {
+  if (at?.name) return [at.name, `${dates(at)} · ${basis(at)}`];
+  if (at) return [at.kind, `${dates(at)} · ${['surveyed', 'supposed', 'a road'][at.drawn]}`];
+  const [near] = byDistance(places, me);
+  return [period.name, near ? `${near.name} ${formatDistance(away(near, me))}` : ''];
+}
+/** Tells the story of a place, once in each period. */
+function makeTeller(say) {
+  const told = new Set();
+  return (period, at) => {
+    if (!at?.name || told.has(period.id + at.name)) return;
+    told.add(period.id + at.name); say(at.name, at.about, 5200);
+  };
+}
+function noteOf(failed, history, period) {
+  if (failed) return 'The plans did not load. Choose a time to try again.';
+  return history.on ? period.about : 'Fetching the plans…';
+}
+
 /** The mode Time travel: its page in the menu with the periods and their places, what is told in the street, and the line on screen. `known` is the city's history.json, or null. */
 export function makeTimeTravel({ $, history, known, store, me, here, go, say }) {
   const box = $('#past'), times = $('#pastTimes'), note = $('#pastNote'), list = $('#pastList'), credit = $('#pastCredit'), chip = $('#when'), head = $('#whenPlace'), sub = $('#whenNote');
-  const told = new Set();
-  let on = false, period = null, failed = false, left = 0, last = null;
-  const part = (tag, text, into) => { const e = document.createElement(tag); e.textContent = text; into.append(e); return e; };
-  function link(text, url, into) { const a = part('a', text, into); a.href = url; a.target = '_blank'; a.rel = 'noopener'; }
+  const tale = makeTeller(say);
+  let on = false, period = null, failed = false, left = 0;
 
   const buttons = (known?.periods ?? []).map(p => {
     const b = part('button', p.name, times); b.type = 'button';
     b.addEventListener('click', () => pick(p)); return [b, p];
   });
-  if (known) { const { name, link: url, license, terms } = known.source; credit.append('Plans: '); link(name, url, credit); credit.append(', '); link(license, terms, credit); credit.append(', adapted.'); }
+  if (known) creditTo(known.source, credit);
 
-  function places() {
-    const at = here(), far = p => Math.hypot(p.x - at.x, p.z - at.z);
-    list.textContent = '';
-    for (const p of [...history.places].sort((a, b) => far(a) - far(b))) {
-      const b = part('button', '', list); b.type = 'button'; b.className = 'job';
-      part('b', p.name, b); part('span', `${dates(p)} · ${basis(p)} · ${formatDistance(far(p))} from here`, b); part('span', p.about, b);
-      b.addEventListener('click', () => go(p));
-    }
-  }
   function draw() {
     box.hidden = !on;
     if (!on) return;
     for (const [b, p] of buttons) b.setAttribute('aria-pressed', p === period);
-    note.textContent = failed ? 'The plans did not load. Choose a time to try again.' : history.on ? period.about : 'Fetching the plans…';
+    note.textContent = noteOf(failed, history, period);
     $('#pastMarble').hidden = !period.marble;
-    places();
+    listPlaces(list, history.places, here(), go);
   }
   async function pick(p) {
-    period = p; last = null; failed = false; chip.hidden = true;
+    period = p; failed = false; chip.hidden = true;
     store.set('period', p.id);
     const coming = history.show(p.id).catch(() => { if (period === p) failed = true; return false; });
     draw();
@@ -43,16 +68,8 @@ export function makeTimeTravel({ $, history, known, store, me, here, go, say }) 
     draw();
   }
   function tell(at) {
-    const name = at?.name ?? at?.kind;
-    chip.hidden = false; head.textContent = name ?? period.name;
-    sub.textContent = at ? `${dates(at)} · ${at.name ? basis(at) : ['surveyed', 'supposed', 'a road'][at.drawn]}` : nearest();
-    if (at?.name && at !== last && !told.has(period.id + at.name)) { told.add(period.id + at.name); say(at.name, at.about, 5200); }
-    last = at;
-  }
-  function nearest() {
-    let best = null, d = Infinity;
-    for (const p of history.places) { const q = Math.hypot(p.x - me.x, p.z - me.z); if (q < d) { d = q; best = p; } }
-    return best ? `${best.name} ${formatDistance(d)}` : '';
+    chip.hidden = false; [head.textContent, sub.textContent] = lines(at, period, history.places, me);
+    tale(period, at);
   }
   return {
     draw,
@@ -66,7 +83,6 @@ export function makeTimeTravel({ $, history, known, store, me, here, go, say }) 
       left -= dt;
       if (left > 0) return;
       left = EVERY; tell(history.at(me.x, me.z));
-    },
-    hide() { chip.hidden = true; }
+    }
   };
 }

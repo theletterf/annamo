@@ -8,6 +8,12 @@ import { CELL, readPlans, standingOn } from './plans.js';
 import { raise } from './raise.js';
 /* The city of another time over today's: the ground plans of a period as low walls in the streets, faint where a house of today hides them, and the names of places. */
 const REACH = MOBILE ? 260 : 420, FAINT = .2, CLEAR = 1;
+/** The square to raise next: the nearest one that is not up yet, or null. */
+function nextSquare(squares, up, far, reach) {
+  let next = null, least = reach;
+  for (const [key, s] of squares) if (!up.has(key) && far(s) < least) { least = far(s); next = key; }
+  return next;
+}
 /** `load(id)` brings the file of a period. */
 export function makeHistory({ scene, load }) {
   const plain = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -43,8 +49,7 @@ export function makeHistory({ scene, load }) {
       if (!plans) return;
       const reach = REACH + Math.min(900, Math.max(0, height - 10) * 5), far = s => fromSquare(eye.x, eye.z, s.x, s.z, CELL);
       for (const key of [...up.keys()]) if (far(plans.squares.get(key)) > reach + CELL) down(key);
-      let next = null, least = reach;
-      for (const [key, s] of plans.squares) if (!up.has(key)) { const d = far(s); if (d < least) { least = d; next = key; } }
+      const next = nextSquare(plans.squares, up, far, reach);
       if (next) up.set(next, stand(plans.squares.get(next)));
       through.opacity = FAINT + (CLEAR - FAINT) * clamp((height - 12) / 50); // from above the roofs hide nearly all, and the plan is what one looks for
       const bright = 1 - .6 * night.value; // they make no light of their own, but can still be read in the dark
