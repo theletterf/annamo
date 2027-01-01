@@ -52,9 +52,9 @@ The photograph and the photographed rooms come as KTX2 (`src/shared/ktx2.js`), w
 
 The city is cut into 400 m tiles that are fetched and built round the rider (`src/street/tiles.js`); beyond them stands a plain skyline under the city's aerial photograph (`src/buildings/far.js`). `public/world/` holds the data: one file for every 800 m square, and those that `build_far.py` makes for the city as a whole.
 
-Light: two photographed skies turned to where the sun stands (`src/sky/sky.js`), the street itself photographed now and then to light the shade, and the finish of the picture, from shaded corners to film tones (`src/render/post.js`). The road is worn in `src/street/ground.js`.
+Light: two photographed skies turned to where the sun stands (`src/sky/sky.js`; Rome has a day's sky, plaster and roof tiles of its own, made by `cities/roma/tools/surfaces.py`), the street itself photographed now and then to light the shade, and the finish of the picture, from shaded corners to film tones (`src/render/post.js`). The road is worn in `src/street/ground.js`.
 
-Windows use [interior mapping](https://www.gamedeveloper.com/programming/interior-mapping-rendering-real-rooms-without-geometry). Homes and offices draw from 20 panoramic views and 16 generated apartment layouts, each with a depth map (`src/buildings/homeRooms.js`), and one house keeps to one tone of curtains. If those pictures do not load, the rooms stay plain. Procedural windows have explicit glass masks. On photographed façades, only likely panes detected offline in the image sheets get the effect. All room layouts are illustrative.
+Windows use [interior mapping](https://www.gamedeveloper.com/programming/interior-mapping-rendering-real-rooms-without-geometry). Homes and offices draw from 20 panoramic views and 16 generated apartment layouts, each with a depth map (`src/buildings/homeRooms.js`), and one house keeps to one tone of curtains. If those pictures do not load, the rooms stay plain. Procedural windows have explicit glass masks. All room layouts are illustrative.
 
 The 48 shop interiors include 16 alternate layouts. Each occupied storefront picks a layout for its trade from its stable seed. The shader traces the view across 0.75 to 1.10 m of clear floor first. Rays that meet the sides, floor or ceiling stop there. In every city, WebGL 2 draws furnished shops, homes and offices at full detail up to 80 metres from the glass. Between 80 and 88 metres it blends into the two-layer depth photographs. Add `?roomInteriors=photo` to compare the photographic version. The entrance is a visual effect and shops cannot be entered.
 
@@ -62,13 +62,11 @@ The 48 shop interiors include 16 alternate layouts. Each occupied storefront pic
 
 The browser chooses a season from the calendar month. Append `?season=autumn` to preview leaf clusters and autumn colours, or use `winter`, `spring` or `summer`. The game varies crown tint by tree group. Winter retains foliage. Leaves are static, with denser groups on the road side of nearby kerbs in autumn and winter.
 
-Run `python tools/assets/skin/panes.py` from the repository root to regenerate `src/buildings/panes.json`. A second pass accepts lighter windows in repeating rows or columns. Repeated tall openings can suggest balconies on residential photos. The hand-traced railings in `src/buildings/recess.js` take priority. Treat inferred details and neighbourhood palettes as visual approximations. The market arch trim follows the existing fanlight artwork. Café furniture reuses the credited CC0 derivatives below.
+Treat inferred details and neighbourhood palettes as visual approximations. The market arch trim follows the existing fanlight artwork. Café furniture reuses the credited CC0 derivatives below.
 
-Photographed fronts are not flat. `tools/assets/skin/balconies.py` finds the balconies in the sheets and `src/buildings/skin.js` brings each forward by up to 78 cm as its own piece of the photograph; add `--look DIR` to draw what it found, and correct it in its `LEAST` list. `src/render/photoRelief.js` works out the relief of the walls from the light and shade of the photograph, on the graphics card, when a sheet arrives. Both are estimates.
+## Fronts read from photographs
 
-## Photographed façades
-
-The material uses a filtered brightness difference for small-scale bump detail. Fully contained window detections cut real recesses into the photo quad, up to 15.5 cm for windows and 24 cm for shops. Their sides and sills use the surrounding photographic texture. Clipped and conflicting detections retain the original geometry. Recess depths are visual estimates.
+Some house fronts were read by eye from street photographs into `public/world/fronts.json` and are built in 3D like any other house (`src/buildings/readFronts.js`). No photograph of a front is drawn.
 
 ## Checking the first-person view
 
@@ -148,13 +146,25 @@ A ride announces the next stop (a voice from ElevenLabs): "Pròxima parada…" o
 
 ## Modes
 
-The pause menu has a page **Modes** (also **J**): **Free ride**, **Courier**, **The last van** and **Zombies**, one at a time.
+The pause menu has a page **Modes** (also **J**): **Free ride**, **Courier**, **Marathon** (where the city has one), **The last van** and **Zombies**, one at a time.
 
 ### Courier
 
 Choose a random short, medium or long delivery from pickups near you. Select **Other parcels** to see a fresh set. New offers also appear after each delivery or when you move to another area. Pick up the parcel at the door with the yellow ring, then stop at the other door before the time runs out. `?courier` opens the game in this mode. The time comes from the way along the streets, one-way streets respected, at the pace of a real courier: 20 km/h by bicycle, 27 by scooter or car, 10 on foot, and half a minute for the door. On foot the metro counts as walking, and the clock runs on below. With the parcel the map shows the way but takes nobody anywhere, and the vehicle cannot be changed, except for going on foot. Before the pickup, jumping is allowed. A quick delivery earns a tip, a late one a third of the fee. The best time for each route and vehicle stays in the browser; a reload gives up the parcel.
 
 `src/player/courier.js` has the rules, `src/ui/modes.js` the page, `src/player/parcel.js` what stands in the street. The doors are public buildings named in `COURIER` in the city's `facts.js` (`null` for a city without the mode). `node tools/world/courier.mjs --write` (with `CITY=<name>` for another city) finds the ways between them and refuses a door within 80 m of a highway; routes never use one. Run it again after streets or public buildings change.
+
+### Marathon
+
+The city's own marathon on foot, 42.195 km in stages of one length, on streets without traffic and without parked cars. `?marathon` opens the game in this mode. Choose a stage in the menu and the game takes you to its start. The course is on both maps, and more than 25 m off it no distance counts. An even pace is 3.8 m/s; a sprint is 5 m/s and uses up strength in about a minute and a quarter, which comes back at an even pace and at the water tables. The best time of each stage is kept, and all of them together are the time of the marathon. The **Autopilot** button, or **P**, lets the game run to the finish at an even pace; steering or braking takes over again. The time of a stage it helped with is not kept.
+
+A stage starts with the view from above, and the view from before comes back with another mode. The player wears a violet vest with a number, shorts and running shoes, on foot, as long as the mode lasts. Some 60 others run too, 28 on a phone: all wait for the start, some are faster and some slower, and whoever falls far behind or gets far ahead comes in again at the other end.
+
+Steel barriers close every street that meets the course, with a police car behind many of the wider ones, its blue lights flashing, and barriers line both sides where a stage starts or ends. They are made when the mode starts, stop whoever walks into them, and go with the mode. While a stage is run, the curtain of light that marks the edge of the map also hangs 21 m to both sides of the course and holds the runner in, where a street was left open too (`keep` in `src/buildings/limit.js`). `build_marathon.py` works out where they stand and writes them to `world/marathon.json`: `fences` as [x, z, heading, how many barriers] `cars` as [x, z, heading], in metres and degrees, and `shield` as the lines of the curtain. `src/traffic/closed.js` reads them and `closures.js` draws them.
+
+Nobody walks about, has a dog or sits at a café table while the mode is on. People stand along the course and cheer instead: behind the barriers, and on the pavements in between, packed where a stage starts or ends. `src/people/fans.js` says who stands where, 24 m of the course at a time, `cheer.js` has the poses (clapping, both arms up, a fist, hands at the mouth), and `spectators.js` draws them, at most 120 on a phone and 260 on a computer. They face the runners who come, turn to the player. One hears each clap from the hands that make it, and pieces of a real crowd from where others stand (`src/sound/cheering.js`).
+
+`src/player/marathon.js` has the rules, `src/ui/marathon.js` the race, `src/ui/racePanel.js` its page and what stands on the screen. `src/people/field.js` says where the others run, `runners.js` draws them, and `kit.js` paints the running clothes onto two bodies of the crowd: the colors are in `KITS`. The places the course passes are in `cities/<city>/marathon.json`, and the city says `MARATHON` in its `facts.js`. `CITY=<city> python tools/world/build_marathon.py OVERTURE_DIR` joins them along the streets into `world/marathon.json`. Run it, and then `node tools/checks/marathon_check.mjs`, again after streets change. The check lets the autopilot run the whole course and lists where it gets stuck. Where the map has something in the way, `shut` in the city's file names a street no way passes, and `open` a place where a bridge ends in a wall across the street, which the tool then opens in the map's squares. Rome's course is put together from the street lists published for the race of 2026, not from a surveyed line.
 
 ### The last van
 

@@ -37,7 +37,6 @@ try {
   const wall=std();wall.fronts={s:{n:2,col:arr,mat:arr},layout:{store:1,plain:2},night,kinds:[0,1],roomPhotos};
   wall.lamps={tex,wall:true,TILE:400,lampLevel:night,wet:{uWet:night}};
   put({fl:4,fuv:2,by:1},wall);
-  const photo=std();photo.map=tex;photo.panes={mask:tex,night,roomPhotos};put({},photo);
   const m=std();m.map=tex;m.signLight={night,cityHour:night,letters:true};put({glow:1,hours:1},m);
   const plate=std();plate.map=tex;plate.plate={night};put({cell:4},plate);
   for(const kind of ['dog','bird','lead']){const m=std();m.creature=kind;m.wag=night;put({aRig:4,iD:4,iA:3,iB:3,iS:1},m);}

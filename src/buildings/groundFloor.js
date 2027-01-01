@@ -5,7 +5,6 @@ import { hasDisplays } from './displays.js';
 import { storeys, bayOf } from './footing.js';
 import { H } from '../shared/land.js';
 import PARTS from './parts.json';
-import { showPhoto } from './photoFront.js';
 import { INDUSTRY } from './places.js';
 import { displayRoom, variantRoom, roomSeed } from './shopRooms.js';
 import { doorCentre } from './shops.js';
@@ -14,18 +13,17 @@ import { GROUND, LAY, shutterPart } from './facadeSheets.js';
 import { KINDS, VACANT, unknown } from './trades.js';
 import { THREE, hash, pick } from '../shared/util.js';
 import { WHITE } from './wall.js';
-/* The ground floor of a wall: a photograph of it, or shops, doors and gates side by side, or a plain wall. */
+/* The ground floor of a wall: shops, doors and gates side by side, or a plain wall. */
 const AWNINGS = ['#89483e', '#365448', '#b29968', '#3d5061', '#d3c7b1', '#673c3e'];
 /** Shopfronts known from photographs of the street, by where they are. */
 const REAL = {};
 const SHOPFRONTS = FACTS.SHOPFRONTS;
 if (SHOPFRONTS) for (const [n, p] of Object.entries(PARTS)) if (GROUND.includes(n)) { const x = p.x + SHOPFRONTS[0], z = p.z + SHOPFRONTS[1]; (REAL[Math.round(x / 30) + ',' + Math.round(z / 30)] ??= []).push([GROUND.indexOf(n), x, z]); }
 const realAt = (x, z) => { const o = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) o.push(...REAL[Math.round(x / 30) + i + ',' + (Math.round(z / 30) + j)] ?? []); return o.filter(p => Math.hypot(p[1] - x, p[2] - z) < 4); };
-/** Draws it, and says how high the floors above begin and how many there are. `photo` shows the foot of the wall. */
-export function groundFloor(w, photo) {
+/** Draws it, and says how high the floors above begin and how many there are. */
+export function groundFloor(w) {
   const { hi, len, look, footed } = w, { base, floors } = storeys(hi, footed ? (w.ground(len * .15) + w.ground(len / 2) + w.ground(len * .85)) / 3 : 0, STOREY);
-  if (photo) underPhoto(w, photo, base);
-  else if (w.street) row(w, base);
+  if (w.street) row(w, base);
   else if (w.house.alone && len > 2.6) {
     const y = footed ? Math.min(w.ground(len / 2), base - 2.2) : 0; if (footed) w.plinth(0, len, y);
     w.quad(0, len, y, base, 0, 0, Math.max(1, Math.round(len / look.bay)), 1, LAY.open(look.open), 3);
@@ -34,15 +32,6 @@ export function groundFloor(w, photo) {
     if (base > 0) w.quad(0, len, 0, base, 0, 0, len / 3.4, 1, LAY.plain);
   }
   return { base, floors };
-}
-function underPhoto(w, photo, base) {
-  const { len } = w, top = Math.min(base, photo[0].cut); showPhoto(w, photo, 0, top);
-  if (top >= base - .05) return;
-  // a plain band over the shops, with the ledge the balconies stand on
-  const pale = w.color.clone().lerp(WHITE, .25), out = .16, low = base - .24;
-  w.quad(0, len, top, base, 0, top / 3, len / 3, base / 3, LAY.plain);
-  w.quad(0, len, low, base, 0, 0, len / 3, .08, LAY.plain, 1, pale, out);
-  w.soffit(out, low, .1, pale); w.shelf(out, base, .1, pale);
 }
 /** Shops, doors and gates along the street, each some 4 m wide. */
 function row(w, base) {

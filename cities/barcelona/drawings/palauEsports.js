@@ -20,38 +20,80 @@ const metal = once(() => { const s = new Sheet(6, 12, 40).r(0, 0, 6, 12, CREAM);
 const riser = once(() => { const s = new Sheet(6, 3.4, 40).r(0, 0, 6, 3.4, '#cfd2cf'); for (let x = 0; x < 6; x += 1.5) s.r(x + .08, .5, 1.34, 2.2, '#8fa0a6'); return s; });
 const doors = once(() => { const s = new Sheet(12, 9, 50).r(0, 0, 12, 9, DARK); for (let i = 0; i < 6; i++) { s.r(i * 2 + .1, .1, 1.8, 2.7, GLASS); s.r(i * 2 + .1, 3, 1.8, 2.6, GLASS); s.r(i * 2 + .1, 5.8, 1.8, 3, GLASS); s.r(i * 2 + .97, .1, .06, 2.7, '#8b8e8c'); } return s; });
 
-export function palauEsports(w) {
-  const y = GROUND - w.base, up = v => y + v, p3 = ([u, v], h) => { const [x, z] = at(u, v); return [x, up(h), z]; };
-  /** A sheet on the wall from a to b, whose top may slope. It looks away from the hall, or with `inward` towards it. */
-  const hang = (a, b, sheet, lo, ha, hb = ha, run = 0, inward = false) => {
-    const A = at(...a), B = at(...b), l = Math.hypot(B[0] - A[0], B[1] - A[1]), m = at(5, 0); if (l < .05) return run; let n = [(B[1] - A[1]) / l, -(B[0] - A[0]) / l];
-    if (n[0] * ((A[0] + B[0]) / 2 - m[0]) + n[1] * ((A[1] + B[1]) / 2 - m[1]) < 0 !== inward) n = [-n[0], -n[1]];
-    const s = sheet.W, right = n[1] * (B[0] - A[0]) - n[0] * (B[1] - A[1]) > 0 ? 1 : -1, q = [p3(a, lo), p3(b, lo), p3(b, hb), p3(a, ha)], uv = [[run / s, 0], [run / s - right * l / s, 0], [run / s - right * l / s, (hb - lo) / sheet.H], [run / s, (ha - lo) / sheet.H]];
-    w.tri(sheet, right > 0 ? q : q.toReversed(), right > 0 ? uv : uv.toReversed(), [n[0], 0, n[1]]); return run - right * l;
-  };
-  const level = (pts, h, color, side = 1) => { // a face seen from above, or with side -1 from below; h gives its height at each point
-    const q = pts.map((p, i) => p3(p, typeof h === 'function' ? h(p, i) : h)), [a, b, c] = [0, 1, 2].map(k => q[Math.floor(k * q.length / 3)]), e = b.map((v, i) => v - a[i]), f = c.map((v, i) => v - a[i]);
-    let n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; const l = Math.hypot(...n), turn = n[1] * side < 0; if (l < .01) return; n = n.map(v => v / l * (turn ? -1 : 1)); w.add(flat(turn ? q.reverse() : q, n, color)); };
-  // the wall of stone with its band of glass, higher towards the two points beside the door
-  const lift = u => u < 58 ? 0 : (u - 58) / 27 * 2.3; let run = 0, glass = 0;
+const TRIANGLES = [[0, 1, 2], [0, 2, 3]]; // the two triangles of a face with four corners
+/** The tools for one drawing `w`: points and faces in the hall's own axes, heights counted from the ground under the hall. */
+function tools(w) {
+  const y = GROUND - w.base, p3 = ([u, v], h) => { const [x, z] = at(u, v); return [x, y + h, z]; };
+  return { w, y, p3, hang: (...a) => hang(w, p3, ...a), level: (...a) => level(w, p3, ...a) };
+}
+/** Which way the wall A → B looks: away from the hall, or with `inward` towards it. */
+function facing(A, B, l, inward) {
+  const m = at(5, 0), n = [(B[1] - A[1]) / l, -(B[0] - A[0]) / l], away = n[0] * ((A[0] + B[0]) / 2 - m[0]) + n[1] * ((A[1] + B[1]) / 2 - m[1]) >= 0;
+  return away === inward ? [-n[0], -n[1]] : n;
+}
+/** A sheet on the wall from a to b, whose top may slope. Gives how far along the sheet the next wall begins. */
+function hang(w, p3, a, b, sheet, lo, ha, hb = ha, run = 0, inward = false) {
+  const A = at(...a), B = at(...b), l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < .05) return run;
+  const n = facing(A, B, l, inward), s = sheet.W, right = n[1] * (B[0] - A[0]) - n[0] * (B[1] - A[1]) > 0 ? 1 : -1, end = run / s - right * l / s;
+  const q = [p3(a, lo), p3(b, lo), p3(b, hb), p3(a, ha)], uv = [[run / s, 0], [end, 0], [end, (hb - lo) / sheet.H], [run / s, (ha - lo) / sheet.H]];
+  w.tri(sheet, right > 0 ? q : q.toReversed(), right > 0 ? uv : uv.toReversed(), [n[0], 0, n[1]]); return run - right * l;
+}
+/** A face seen from above, or with side -1 from below; h gives its height at each point. */
+function level(w, p3, pts, h, color, side = 1) {
+  const q = pts.map((p, i) => p3(p, typeof h === 'function' ? h(p, i) : h)), [a, b, c] = [0, 1, 2].map(k => q[Math.floor(k * q.length / 3)]), e = b.map((v, i) => v - a[i]), f = c.map((v, i) => v - a[i]);
+  const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n), turn = n[1] * side < 0; if (l < .01) return;
+  w.add(flat(turn ? q.reverse() : q, n.map(v => v / l * (turn ? -1 : 1)), color));
+}
+/** How much higher the wall gets towards the two points beside the door. */
+const lift = u => u < 58 ? 0 : (u - 58) / 27 * 2.3;
+/** The wall of stone with its band of glass. */
+function outerWall({ hang }) {
+  let run = 0, glass = 0;
   for (let i = 1; i < WALL.length; i++) { const a = WALL[i - 1], b = WALL[i]; run = hang(a, b, slabs(), -4, 9.4, 9.4, run); glass = hang(a, b, band(), 9.4, 14.4 + lift(a[0]), 14.4 + lift(b[0]), glass); }
-  // the eave: a ring that leans inwards, from the drum to well beyond the wall
-  const inner = RIM.map(([u, v]) => u < 52 ? [3.5 + (u - 5) / 69 * 57.5, v / 55 * 45] : [Math.min(63, 52 + (u - 52) * .4), Math.sign(v) * (u > 70 ? 11.5 : Math.max(11.5, drum(Math.min(60.5, 48 + (u - 52) * .7))))]);
-  for (let i = 1; i < RIM.length; i++) { const q = [RIM[i - 1], RIM[i], inner[i], inner[i - 1]], h = d => (p, k) => (k < 2 ? 15.7 + lift(p[0]) : 14.9 + lift(p[0]) * .3) - d; for (const [d, s] of [[0, 1], [.35, -1]]) { const t = [[0, 1, 2], [0, 2, 3]]; for (const f of t) level(f.map(j => q[j]), (p, k) => h(d)(p, f[k]), s > 0 ? EAVE : '#a9a48c', s); }
-    const [a, b] = q, A = at(...a), B = at(...b), F = front(...A, ...B), l = F.w; if (l > .05) { const n = [Math.sin(F.yaw), 0, Math.cos(F.yaw)], out = n[0] * (F.x - C[0]) + n[2] * (F.z - C[1]) > 0 ? 1 : -1, r = [p3(a, h(.35)(a, 0)), p3(b, h(.35)(b, 0)), p3(b, h(0)(b, 0)), p3(a, h(0)(a, 0))]; for (const k of [1, -1]) w.add(flat(k > 0 ? r : r.toReversed(), n.map(v => v * out), EAVE)); } }
-  // the drum and its roof: seven teeth, each upright side with its lights looking back
-  for (let i = 0; i < TEETH.length - 1; i++) {
-    const [u0, hi, lo] = TEETH[i], u1 = TEETH[i + 1][0], top = u => hi + (lo - hi) * (u - u0) / (u1 - u0), U_ = Array.from({ length: 13 }, (_, k) => u0 + (u1 - u0) * k / 12);
-    for (const s of [-1, 1]) { let r = 0; for (let k = 1; k < U_.length; k++) r = hang([U_[k - 1], s * drum(U_[k - 1])], [U_[k], s * drum(U_[k])], metal(), 13.5, top(U_[k - 1]), top(U_[k]), r); }
-    level([...U_.map(u => [u, drum(u)]), ...U_.toReversed().map(u => [u, -drum(u)])].filter(([u, v], k, l) => !k || Math.hypot(u - l[k - 1][0], v - l[k - 1][1]) > .05), p => top(p[0]), ROOF);
-    const below = i ? TEETH[i - 1][2] : 13.5; if (drum(u0) > .5) hang([u0, -drum(u0)], [u0, drum(u0)], i ? riser() : metal(), below, hi);
+}
+/** The height of the eave at a corner of one of its pieces: the corners 0 and 1 are on the rim, 2 and 3 on the drum. */
+const eaveAt = (p, k) => k < 2 ? 15.7 + lift(p[0]) : 14.9 + lift(p[0]) * .3;
+/** The edge of the eave from a to b, seen from both sides. */
+function fascia({ w, p3 }, a, b) {
+  const F = front(...at(...a), ...at(...b)); if (F.w <= .05) return;
+  const n = [Math.sin(F.yaw), 0, Math.cos(F.yaw)], out = n[0] * (F.x - C[0]) + n[2] * (F.z - C[1]) > 0 ? 1 : -1, r = [p3(a, eaveAt(a, 0) - .35), p3(b, eaveAt(b, 0) - .35), p3(b, eaveAt(b, 0)), p3(a, eaveAt(a, 0))];
+  for (const q of [r, r.toReversed()]) w.add(flat(q, n.map(v => v * out), EAVE));
+}
+/** Where the eave meets the drum, for a point of its rim. */
+const atDrum = ([u, v]) => u < 52 ? [3.5 + (u - 5) / 69 * 57.5, v / 55 * 45] : [Math.min(63, 52 + (u - 52) * .4), Math.sign(v) * (u > 70 ? 11.5 : Math.max(11.5, drum(Math.min(60.5, 48 + (u - 52) * .7))))];
+/** The eave: a ring that leans inwards, from the drum to well beyond the wall. */
+function eave(T) {
+  const inner = RIM.map(atDrum);
+  for (let i = 1; i < RIM.length; i++) {
+    const q = [RIM[i - 1], RIM[i], inner[i], inner[i - 1]];
+    for (const [thick, side, color] of [[0, 1, EAVE], [.35, -1, '#a9a48c']]) for (const f of TRIANGLES) T.level(f.map(j => q[j]), (p, k) => eaveAt(p, f[k]) - thick, color, side);
+    fascia(T, q[0], q[1]);
   }
-  // the door between the two points, under a concrete roof on one round column
+}
+/** One tooth of the roof and the drum under it; its upright side has lights that look back. */
+function tooth({ hang, level }, i) {
+  const [u0, hi, lo] = TEETH[i], u1 = TEETH[i + 1][0], top = u => hi + (lo - hi) * (u - u0) / (u1 - u0), us = Array.from({ length: 13 }, (_, k) => u0 + (u1 - u0) * k / 12);
+  for (const s of [-1, 1]) { let r = 0; for (let k = 1; k < us.length; k++) r = hang([us[k - 1], s * drum(us[k - 1])], [us[k], s * drum(us[k])], metal(), 13.5, top(us[k - 1]), top(us[k]), r); }
+  level([...us.map(u => [u, drum(u)]), ...us.toReversed().map(u => [u, -drum(u)])].filter(([u, v], k, l) => !k || Math.hypot(u - l[k - 1][0], v - l[k - 1][1]) > .05), p => top(p[0]), ROOF);
+  if (drum(u0) > .5) hang([u0, -drum(u0)], [u0, drum(u0)], i ? riser() : metal(), i ? TEETH[i - 1][2] : 13.5, hi);
+}
+/** The door between the two points, under a concrete roof on one round column. */
+function mainDoor({ w, y, p3, hang }) {
   for (const s of [-1, 1]) hang([63, s * 11.5], [85, s * 16.5], wedge[+(s < 0)](), -2, 14.9, 18, 0, true);
   hang([62.5, -11.5], [62.5, 11.5], doors(), -1, 11.6);
-  const F = { x: at(67.5, 0)[0], z: at(67.5, 0)[1], yaw: Math.atan2(U[0], U[1]) }; w.put(F, [box(24.4, .5, 11, 0, 11.9, 0, '#b1ad9f')], y);
+  w.put({ x: at(67.5, 0)[0], z: at(67.5, 0)[1], yaw: Math.atan2(U[0], U[1]) }, [box(24.4, .5, 11, 0, 11.9, 0, '#b1ad9f')], y);
   w.add(rod(p3([71, 0], -2), p3([71, 0], 11.7), .35, DARK, .35, 14));
   for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { const u = 71 + k * 2.4, v = s * (13 + (u - 63) * .227 - 1.7); w.add(rod(p3([u, v], 3.4), p3([u, v], 13.5), .06, '#6d6f6d', .05, 6)); }
-  // the side doors, each under a slab of its own
-  for (const t of [.42, .95, 1.5]) for (const s of [-1, 1]) { const [u, v] = oval(65, 51, t), a = at(u, s * v), b = oval(65, 51, t + .01), e = at(b[0], s * b[1]); let G = front(...a, ...e); if (Math.sin(G.yaw) * (a[0] - C[0]) + Math.cos(G.yaw) * (a[1] - C[1]) < 0) G = { ...G, yaw: G.yaw + Math.PI }; w.put(G, [box(5, 3, .3, 0, 1.6, .1, DARK), box(6.5, .25, 5, 0, 3.6, 2.4, EAVE)], y); }
+}
+/** A side door under a slab of its own, at the angle t of the wall. */
+function sideDoor({ w, y }, t, s) {
+  const [[u, v], [u1, v1]] = [t, t + .01].map(t => oval(65, 51, t)), a = at(u, s * v), F = front(...a, ...at(u1, s * v1)), inwards = Math.sin(F.yaw) * (a[0] - C[0]) + Math.cos(F.yaw) * (a[1] - C[1]) < 0;
+  w.put(inwards ? { ...F, yaw: F.yaw + Math.PI } : F, [box(5, 3, .3, 0, 1.6, .1, DARK), box(6.5, .25, 5, 0, 3.6, 2.4, EAVE)], y);
+}
+export function palauEsports(w) {
+  const T = tools(w);
+  outerWall(T); eave(T);
+  for (let i = 0; i < TEETH.length - 1; i++) tooth(T, i);
+  mainDoor(T);
+  for (const t of [.42, .95, 1.5]) for (const s of [-1, 1]) sideDoor(T, t, s);
 }

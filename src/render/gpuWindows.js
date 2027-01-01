@@ -41,17 +41,6 @@ export function facades(m,{s,layout,night,kinds,roomPhotos}){
   rooms(m,roomPhotos,uniform(night.value).onRenderUpdate(()=>night.value),f.fract(),id,shop,kind,pane,l.y);
 }
 
-export function photos(m,{mask,night,roomPhotos,picturedHours}){
-  const pane=texture(mask,uv()), image=materialColor.rgb;
-  const bright=image.dot(vec3(.3,.59,.11));
-  const confidence=step(.25,pane.a).mul(smoothstep(.13,.34,bright).oneMinus());
-  m.colorNode=image.div(bright.mul(.6).add(1));
-  m.roughnessNode=mix(.88,.08,confidence);
-  const kind=pane.b.mul(255).mod(12).floor().mul(4).add(pane.b.mul(97).mod(4).floor());
-  const code=uniformArray(picturedHours,'float').element(kind.toInt());
-  rooms(m,roomPhotos,uniform(night.value).onRenderUpdate(()=>night.value),pane.rg,pane.b.min(.999),step(.8,pane.a),kind,confidence,code);
-}
-
 // The business schedule is packed into a signed integer on each fascia.
 const live = value => uniform(value.value).onRenderUpdate(() => value.value);
 function openFor(code,hour,restDay){

@@ -56,9 +56,9 @@ export const IMG = {};
 const nameOf = k => k.slice(k.lastIndexOf('/') + 1, -5), shared = k => /^(\.|\/src)\/tex\//.test(k); // the city's folder makes Vite write every path from the root
 const all = Object.entries(import.meta.glob(['../tex/*.webp', '#city/tex/*.webp'], { eager: true, query: '?url', import: 'default' }));
 // A picture in the city's own tex/ takes the place of the shared one with its name.
-const small = Object.fromEntries(Object.entries(import.meta.glob('../tex/small/*.webp', { eager: true, query: '?url', import: 'default' })).map(([k, u]) => [nameOf(k), u]));
+const small = Object.fromEntries(Object.entries(import.meta.glob(['../tex/small/*.webp', '#city/tex/small/*.webp'], { eager: true, query: '?url', import: 'default' })).map(([k, u]) => [k.replace('/small/', '/'), u]));
 /** Half the size: on every phone what it would shrink anyway, the pieces of the house fronts, and the rest where the start has to be lean. */
-const fit = (k, u) => shared(k) && (LEAN || SPARE && nameOf(k) === 'parts') ? small[nameOf(k)] ?? u : u;
+const fit = (k, u) => LEAN || SPARE && nameOf(k) === 'parts' ? small[k] ?? u : u;
 const urls = all.filter(([k]) => !shared(k) || !all.some(([o]) => !shared(o) && nameOf(o) === nameOf(k))).map(([k, u]) => [k, fit(k, u)]);
 /** Relief and the like is not waited for: `late` brings it once something asks for it (later.js). The plaster's is: the house fronts have
     it in one picture with the grain (plasterBoth in textures.js). */
