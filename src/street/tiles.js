@@ -5,6 +5,7 @@ import {crossings} from '../shared/streets.js';
 import {pieces} from '../traffic/cycling.js';
 import { borders } from './lamps.js';
 import { planTiles } from './stream.js';
+import { abs, readUnit } from './readUnit.js';
 import { warm } from '../render/warm.js';
 import { makeBin } from '../shared/bin.js';
 import { Shelf } from '../shared/shelf.js';
@@ -19,7 +20,7 @@ import { pave, F, SIDE } from './ground.js';
 import { raise } from '../buildings/city.js';
 import { SCHOOL } from '../buildings/places.js';
 import { plant, furnish, lit, thin } from '../nature/nature.js';
-import { growForest } from '../nature/forest.js';
+import { growForest, hasWoods } from '../nature/forest.js';
 import { dressParks } from '../nature/greenery.js';
 import { hangRoadSigns } from './signs.js';
 import { setStops } from '../transit/busPosts.js';
@@ -38,12 +39,11 @@ import { dressPlaces } from '../landmarks/common.js';
 import { drawTile } from '../ui/ui.js';
 /* The city comes in squares of 400 m. Those round the rider are built a little at a time, a few milliseconds a frame, and taken down again
    once they are well behind. A file holds four of them. */
-const abs = (r, k = .1) => { const o = new Array(r.length); let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; o[i] = x * k; o[i + 1] = z * k; } return o; }, m = r => r.map(v => v * .1);
 const KINDS = ['signal', 'metro', 'bus', 'flag', 'dock', 'bins', 'rack', 'bench', 'fount', 'basket', 'table', 'kiosk'];
 /** From the file's short whole numbers to metres from the tile's corner. */
 function* read(R) {
   const L = k => R[k] ?? [], W = { roofs: R.roofs, units: [], things: {}, park: {} }; let n = 0;
-  for (const [h, fl, b, pub, base, hd, rings, chain] of L('units')) { if (++n % 48 === 0) yield; const walls = []; let x = chain[0], z = chain[1]; for (let i = 2; i < chain.length;) { if (chain[i] === 9999) { x = chain[i + 1]; z = chain[i + 2]; i += 3; continue; } const X = x + chain[i], Z = z + chain[i + 1]; walls.push([x * .1, z * .1, X * .1, Z * .1, chain[i + 2] * .1, chain[i + 3]]); x = X; z = Z; i += 4; } W.units.push({ setback:R.setbacks?.[W.units.length], h: h * .1, n: fl, b, pub, base: base * .1, hood: R.hoods[hd] ?? '', rings: rings.map(r => abs(r)), walls }); }
+  for (const row of L('units')) { if (++n % 48 === 0) yield; W.units.push(readUnit(row, R.setbacks?.[W.units.length], R.hoods)); }
   yield; const P = p => p.map(r => abs(r)); W.raised = L('raised').map(P); W.floor = R.floor?.map(P) ?? null; W.cut = R.cut ? [R.cut[0].map(P), R.cut[1] ? R.cut[1].map(P) : null] : null; W.road = R.road ?? null; W.green = L('green').map(([c, p]) => [c, P(p)]); W.pond = L('pond').map(([p, y]) => [P(p), y * .1]); W.blocks = L('blocks').map(r => abs(r)); yield;
   // Give step() a chance to check its deadline between dense street layers.
   W.marks = L('marks').map(l => [l[0], abs(l.slice(1))]); for (const k of ['stop', 'bars', 'cycle']) W[k] = L(k).map(r => abs(r));
@@ -73,10 +73,11 @@ class Tile {
     const pitch = pitchesOf(this.i, this.j), offPitch = (x, z, margin = 1) => !pitch.near.some(p => onPitch(p, x, z, margin));
     for (const k of ['trees', 'lamps']) this.W[k] = this.W[k].filter(r => offPitch(r[0] + this.ox, r[1] + this.oz, 0));
     if (this.W.road) this.deck = new Decks(this.W.road); yield; while(prep?.pending) yield 1;
+    this.ahead = prep; // what the worker works out besides the pavements, once it is here
     yield* pave(this, hi, prep?.data);
-    prep=null;
+    prep=null; if (this.ahead) this.ahead.data=null;
     if (this.deck) yield* layRoads(this, this.W.road, this.deck, lit.bulb);
-    yield; yield* raise(this); yield* plant(this, hi); yield* growForest(this, hi, (x, z) => !taken(x + this.ox, z + this.oz) && !inBed(x + this.ox, z + this.oz)); yield* dressParks(this, (x, z) => !taken(x + this.ox, z + this.oz) && offPitch(x + this.ox, z + this.oz)); yield* park(this); yield* furnish(this); yield* playFountains(this, this.W.things.fount, falls); yield* hangRoadSigns(this, hi); yield* hangPlaques(this); yield* setStops(this, hi); yield* setPosts(this); yield* setPlay(this, (x, z) => !taken(x, z)); yield* layPitches(this, pitch.own); setKiosks(this); yield* strew(this); metroEntrances(this,world.metro); traffic.add(this); yield;
+    yield; yield* raise(this); yield* plant(this, hi); yield* growForest(this, hi, (x, z) => !taken(x + this.ox, z + this.oz) && !inBed(x + this.ox, z + this.oz)); this.ahead = null; yield* dressParks(this, (x, z) => !taken(x + this.ox, z + this.oz) && offPitch(x + this.ox, z + this.oz)); yield* park(this); yield* furnish(this); yield* playFountains(this, this.W.things.fount, falls); yield* hangRoadSigns(this, hi); yield* hangPlaques(this); yield* setStops(this, hi); yield* setPosts(this); yield* setPlay(this, (x, z) => !taken(x, z)); yield* layPitches(this, pitch.own); setKiosks(this); yield* strew(this); metroEntrances(this,world.metro); traffic.add(this); yield;
     for (const s of SPOTS) if (Math.floor(s.x / TILE) === this.i && Math.floor(s.z / TILE) === this.j) { const g = new THREE.Group(); s.mapped ? s.build(g, this.W.units.filter(u => u.rings[0].some((v, k) => !(k % 2) && Math.hypot(v + this.ox - s.x, u.rings[0][k + 1] + this.oz - s.z) < 62))) : s.build(g); g.position.set(s.mapped ? 0 : -this.ox, H(s.x, s.z), s.mapped ? 0 : -this.oz); this.group.add(g); this.spots.push(g); g.updateMatrixWorld(true); yield 1; }
     const stand = base => { const g = new THREE.Group(); g.position.set(-this.ox, base, -this.oz); this.group.add(g); return g; }; this.hand = []; yield* erect(this.claims, base => { const g = stand(base); this.hand.push(g); return g; });
     { const g = stand(0); this.schools = this.places.signs.filter((s,i,all) => s[4] === SCHOOL && !all.slice(0,i).some(a => a[4] === SCHOOL && Math.hypot(s[0]-a[0],s[1]-a[1]) < 8)); dressPlaces(g, this.places.signs, this.claims, H); g.updateMatrixWorld(true); this.claims = this.places = null; yield; }
@@ -150,7 +151,7 @@ export class Tiles {
         worker.postMessage({terrain:{h:land.h,nx:land.nx,nz:land.nz,x0:land.x0,z0:land.z0,under:land.under,zone:land.zone,rings:land.rings,wall:land.wall}});
       }
       // Only one tile builds at a time. Decode the rest of it during triangulation.
-      const state={pending:true}, worker=this.worker;
+      const state={pending:true}, worker=this.worker, id=this.asked=(this.asked??0)+1;
       const fail=(permanent=true)=>{
         if(!state.pending) return;
         clearTimeout(timer);
@@ -161,14 +162,23 @@ export class Tiles {
       };
       const timer=setTimeout(()=>fail(false),4000);
       worker.onerror=worker.onmessageerror=()=>fail(true);
-      worker.onmessage=e=>{
+      // Two answers: the pavement, which the tile waits for, then what it can also work out for itself if it gets there first.
+      worker.onmessage=({data})=>{
+        if(data.id!==id) return;
+        if(data.extra) {
+          const {roofs,land}=data.extra, extra=state.extra??={roofs:new Map()};
+          for(const [house,plan] of roofs??[]) extra.roofs.set(house,plan);
+          if(land) extra.land=land;
+          return;
+        }
         clearTimeout(timer);
-        worker.onmessage=worker.onerror=worker.onmessageerror=null;
         this.workerFails=0;
-        state.data=e.data;
+        state.data=data;
         state.pending=false;
       };
-      worker.postMessage({ox:i*TILE,oz:j*TILE,raised:raw.raised,high:this.world.hi,
+      worker.postMessage({id,ox:i*TILE,oz:j*TILE,raised:raw.raised,high:this.world.hi,
+        units:raw.units,setbacks:raw.setbacks,hoods:raw.hoods,
+        land:hasWoods(i,j) ? {edges:raw.edges,pond:raw.pond,green:raw.green,floor:raw.floor,slabs:plan.slabs[i+'_'+j]} : null,
         edges:(raw.edges??[]).filter(e=>!e[8]),lamps:(raw.lamps??[]).concat((raw.road?.lamps??[]).map(([x,z,,a])=>[x*.1,z*.1,a,0])),border:borders(i,j)});
       return state;
     } catch {

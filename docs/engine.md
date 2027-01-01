@@ -127,7 +127,9 @@ Nothing is drawn, as most of GitHub's machines have no graphics card. Frames per
 
 `npm run check:fps` needs a graphics card and Google Chrome. It draws 300 frames of the same ride, each to its end before the next, eight times, and tells frames per second and how long the graphics card works on a frame. `--base` compares two builds: both are open at once and take turns every 25 frames. GitHub does that on Macs with an Apple M1, which takes about a quarter of an hour, and adds the result to the same comment. Those machines are shared, and the same build gets anything from 20 to 45 frames per second there, so compare only the two columns of one report. Identical builds came out within 4% of each other, and drawing what houses hide, about a sixth more work for the graphics card, showed as 13 and 15% fewer frames. A change shows from 6% on.
 
-The streaming check starts near Verdaguer, toggles traffic twice, crosses a tile boundary and samples rendered frames during resolution changes. A worker prepares pavement meshes, collision masks, light pools and lane wear. The main thread can build those resources independently if workers or canvas APIs are unavailable.
+The streaming check starts near Verdaguer, toggles traffic twice, crosses a tile boundary and samples rendered frames during resolution changes. A worker prepares pavement meshes, collision masks, light pools and lane wear, and then plans the flat roofs of the tile and works out where its woods may grow (`src/street/ahead.js`). The main thread can build those resources independently if workers or canvas APIs are unavailable, and does so for whatever has not arrived in time.
+
+On a line of 10 Mbit/s or more that is not mobile data, the game also fetches the tiles within 2.4 km (1.2 km on a phone) and the house photographs within half that, one file at a time, while no nearer file is on its way (`src/street/preload.js`). The files are only read to the end and left to the browser's cache.
 
 ## Riding buses and trams
 

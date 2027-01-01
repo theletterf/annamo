@@ -24,10 +24,11 @@ export function spots(cells, ti, tj) {
   return out;
 }
 /** A raster of 2 m over one tile, or of `d` metres. */
-export function raster(d = 2) {
-  const S = TILE / d, m = new Uint8Array(S * S);
+export function raster(d = 2, m = new Uint8Array((TILE / d) ** 2)) {
+  const S = TILE / d;
   const set = (i, j) => { if (i >= 0 && j >= 0 && i < S && j < S) m[j * S + i] = 1; };
   return {
+    m,
     at: (x, z) => x >= 0 && z >= 0 && x < TILE && z < TILE && m[Math.floor(z / d) * S + Math.floor(x / d)] === 1,
     /** All within r of the line from a to b. */
     line(ax, az, bx, bz, r) {
@@ -40,7 +41,10 @@ export function raster(d = 2) {
     },
     /** A polygon of flat rings, its holes left out. */
     area(rings) {
-      for (let j = 0; j < S; j++) {
+      // only the rows it reaches: a tile has a thousand houses, and most are a few rows high
+      let lo = Infinity, hi = -Infinity;
+      for (const r of rings) for (let k = 1; k < r.length; k += 2) { lo = Math.min(lo, r[k]); hi = Math.max(hi, r[k]); }
+      for (let j = Math.max(0, Math.floor(lo / d)), end = Math.min(S - 1, Math.ceil(hi / d)); j <= end; j++) {
         const z = (j + .5) * d, xs = [];
         for (const r of rings) for (let k = 0, p = r.length - 2; k < r.length; p = k, k += 2)
           if ((r[k + 1] > z) !== (r[p + 1] > z)) xs.push(r[k] + (z - r[k + 1]) / (r[p + 1] - r[k + 1]) * (r[p] - r[k]));
@@ -50,9 +54,8 @@ export function raster(d = 2) {
     }
   };
 }
-/** What a built tile says about its ground, all from its corner. `paved(x, z)` is the raised ground: all that is not roadway.
-    Gives back where a trunk may stand and where bare paving wants a forest floor under it. */
-export function ground({ edges = [], units = [], pond = [], green = [], trees = [], slabs, floor: city }, paved, free = () => true) {
+/** Roadway, houses, water and green of a tile as rasters, all from its corner. The slow part of ground(), which a worker can do. */
+export function landUse({ edges = [], units = [], pond = [], green = [], slabs, floor: city }) {
   const no = raster(), close = raster(), veg = raster(), inside = city && raster();
   for (const p of city ?? []) inside.area(p);
   for (const e of edges) { const w = e[3], p = e[5]; for (let i = 2; i < p.length; i += 2) { no.line(p[i - 2], p[i - 1], p[i], p[i + 1], w / 2 + 2.5); close.line(p[i - 2], p[i - 1], p[i], p[i + 1], w / 2 + 8); } }
@@ -60,6 +63,12 @@ export function ground({ edges = [], units = [], pond = [], green = [], trees = 
   for (const [p] of pond) no.area(p);
   for (const [c, p] of green) if (GREEN.has(c)) veg.area(p); else no.area(p); // courts, sand, playgrounds
   for (const p of slabs ?? []) no.area(p);
+  return { no: no.m, close: close.m, veg: veg.m, inside: inside?.m };
+}
+/** What a built tile says about its ground, all from its corner. `paved(x, z)` is the raised ground: all that is not roadway.
+    Gives back where a trunk may stand and where bare paving wants a forest floor under it. `use` is landUse(W), if it is at hand. */
+export function ground(W, paved, free = () => true, use = landUse(W)) {
+  const { trees = [] } = W, no = raster(2, use.no), close = raster(2, use.close), veg = raster(2, use.veg), inside = use.inside && raster(2, use.inside);
   // Keep new trunks clear of surveyed trees while letting grass grow underneath.
   const trunks = raster();
   for (const [x, z] of trees) trunks.line(x, z, x, z, 4); // the city's own trees stand as they were surveyed

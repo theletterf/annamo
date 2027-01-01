@@ -153,6 +153,8 @@ export function skinStep(x, z) {
   }
   if (best && busy < (PHONE ? 2 : 4)) { load(...best); return true; } return busy > 0;
 }
+/** The sheets with a front within r of a place, nearest first, for preload.js. */
+export const skinsNear = (x, z, r) => Object.entries(DATA?.at ?? {}).map(([n, [a, b, c]]) => [Math.hypot(a - x, b - z) - c, n]).filter(([d]) => d < r).sort((p, q) => p[0] - q[0]).map(([, n]) => n);
 /** Waits a little for the pictures round a place, so that nobody arrives before the houses have faces. */
 export async function skinSettle(x, z, ms = 6000) { const end = performance.now() + ms; while (performance.now() < end) { skinStep(x, z); if (![...sheets.values()].some(s => s.users && !s.size && Math.hypot(s.at[0] - x, s.at[1] - z) - s.at[2] < 220)) return; await new Promise(q => setTimeout(q, 40)); } }
 /** The photographed fronts of one tile, gathered by sheet. */
