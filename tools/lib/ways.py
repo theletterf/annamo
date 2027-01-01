@@ -47,39 +47,62 @@ def reach(s,g):
             if n not in seen: seen.add(n); q.append(n)
     return seen
 
+def open_to(r,cost):
+    """Whether a segment of Overture is a street one can go along, of a kind in `cost`."""
+    if r.get('subtype')!='road' or r.get('class') not in cost or way_of(r) is None or r.get('subclass') in('parking_aisle','driveway','sidewalk'): return False
+    return not any({'is_tunnel','is_under_construction','is_indoor'}&set(f['values']) and not f.get('between') for f in r.get('road_flags') or [])
+def pieces(r,xy,back):
+    """A street split where others meet it: the two corners and the line. `back`: it is drawn against its direction."""
+    whole=length(xy); joins=sorted((1-j['at'] if back else j['at'],j['connector_id']) for j in r.get('connectors') or [])
+    for (a,u),(b,v) in zip(joins,joins[1:]):
+        P=along(xy,a*whole,b*whole)
+        if len(P)>=2: yield u,v,P
+def core_of(out):
+    """From everywhere to everywhere: the largest set of corners that all reach each other."""
+    back=collections.defaultdict(list)
+    for a,l in out.items():
+        for b,*_ in l: back[b].append(a)
+    ahead=lambda n:[e[0] for e in out.get(n,[])]; behind=lambda n:back.get(n,[])
+    core=set(); known=set()
+    for k in list(out)[::40]:
+        if k in known: continue
+        one=reach(k,ahead)&reach(k,behind); known|=one
+        if len(one)>len(core): core=one
+    return core
+def shortest(out,start,end):
+    """From one of `start` (metres, corner, line) to the corner of `end` (corner: metres beyond it, ...) with the shortest way: that corner, and from where each corner was reached."""
+    q=[]; far={}; came={}
+    for d,n,r in start:
+        if d<far.get(n,1e9): far[n]=d; came[n]=(None,r); heapq.heappush(q,(d,n))
+    goal=(1e9,None)
+    while q:
+        d,n=heapq.heappop(q)
+        if d>goal[0]: break
+        if d>far[n]: continue
+        if n in end and d+end[n][0]<goal[0]: goal=(d+end[n][0],n)
+        for m,c,k,way in out.get(n,[]):
+            if d+c<far.get(m,1e9): far[m]=d+c; came[m]=(n,(k,way)); heapq.heappush(q,(d+c,m))
+    return goal[1],came
+
 class Streets:
     """The streets on the open squares of `world`. `shut`: places [longitude, latitude] no way passes. `closed`: they are closed to
     traffic, so that one may run either way, in the middle of the road. `cost`: how much a metre of each kind counts."""
     def __init__(self,overture,world,shut=(),closed=False,cost=COST):
-        SHUT=[frame.ll(*p) for p in shut]; OPEN={tuple(t) for t in json.loads(Path(world,'city.json').read_text())['tiles']}
-        self.closed=closed; out=self.out=collections.defaultdict(list); lines=self.lines=[]
+        self.shut=[frame.ll(*p) for p in shut]; self.open={tuple(t) for t in json.loads(Path(world,'city.json').read_text())['tiles']}
+        self.closed=closed; self.cost=cost; self.out=collections.defaultdict(list); self.lines=[]
         for r in rows(overture,'segment'):
-            k=r.get('class'); one=way_of(r)
-            if r.get('subtype')!='road' or k not in cost or one is None or r.get('subclass') in('parking_aisle','driveway','sidewalk'): continue
-            if any({'is_tunnel','is_under_construction','is_indoor'}&set(f['values']) and not f.get('between') for f in r.get('road_flags') or []): continue
-            c=np.array(r['geometry']['coordinates'],float)[:,:2]; xy=[tuple(map(float,p)) for p in frame.many(c[:,0],c[:,1])]
-            if len(xy)<2 or not all((int(x//frame.TILE),int(z//frame.TILE)) in OPEN for x,z in xy): continue
-            if closed: one=0
-            keep=0 if one or closed else SIDE.get(k,0)
-            if one<0: xy=xy[::-1]
-            whole=length(xy)
-            joins=sorted((1-j['at'] if one<0 else j['at'],j['connector_id']) for j in r.get('connectors') or [])
-            for (a,u),(b,v) in zip(joins,joins[1:]):   # split where streets meet
-                P=along(xy,a*whole,b*whole)
-                if len(P)<2 or any(off(s,p,q)<4 for s in SHUT for p,q in zip(P,P[1:])): continue
-                L=length(P); n=len(lines); lines.append((u,v,bool(one),P,L,k,keep)); out[u].append((v,L*cost[k],n,1))
-                if not one: out[v].append((u,L*cost[k],n,-1))
-        self.boxes=[(*map(min,zip(*l[3])),*map(max,zip(*l[3]))) for l in lines]
-        back=collections.defaultdict(list)
-        for a,l in out.items():
-            for b,*_ in l: back[b].append(a)
-        ahead=lambda n:[e[0] for e in out.get(n,[])]; behind=lambda n:back.get(n,[])
-        self.core=set(); known=set()   # from everywhere to everywhere: the largest set of corners that all reach each other
-        for k in list(out)[::40]:
-            if k in known: continue
-            one=reach(k,ahead)&reach(k,behind); known|=one
-            if len(one)>len(self.core): self.core=one
-        print(len(lines),'stretches,',len(self.core),'of',len(out),'corners joined both ways')
+            if open_to(r,cost): self.add(r)
+        self.boxes=[(*map(min,zip(*l[3])),*map(max,zip(*l[3]))) for l in self.lines]; self.core=core_of(self.out)
+        print(len(self.lines),'stretches,',len(self.core),'of',len(self.out),'corners joined both ways')
+    def add(self,r):
+        """Takes in one street, if it lies on open squares."""
+        c=np.array(r['geometry']['coordinates'],float)[:,:2]; xy=[tuple(map(float,p)) for p in frame.many(c[:,0],c[:,1])]
+        if len(xy)<2 or not all((int(x//frame.TILE),int(z//frame.TILE)) in self.open for x,z in xy): return
+        k=r['class']; one=0 if self.closed else way_of(r); keep=0 if one or self.closed else SIDE.get(k,0); out=self.out
+        for u,v,P in pieces(r,xy[::-1] if one<0 else xy,one<0):
+            if any(off(s,p,q)<4 for s in self.shut for p,q in zip(P,P[1:])): continue
+            L=length(P); n=len(self.lines); self.lines.append((u,v,bool(one),P,L,k,keep)); out[u].append((v,L*self.cost[k],n,1))
+            if not one: out[v].append((u,L*self.cost[k],n,-1))
     def snap(self,x,z):
         """The nearest street that can be left again: metres to it, which, how far along, and the place."""
         best=(1e9,)
@@ -102,22 +125,12 @@ class Streets:
         turn=lambda w: 160 if back==(na,-w) else 0
         start=[(L-sa+turn(1),b,right(along(P,sa,L),keep))]+([] if one else [(sa+turn(-1),a,right(along(P,0,sa)[::-1],keep))]); end={a2:(sb,right(along(P2,0,sb),keep2),1)}
         if not one2: end[b2]=(L2-sb,right(along(P2,sb,L2)[::-1],keep2),-1)
-        q=[]; far={}; came={}
-        for d,n,r in start:
-            if d<far.get(n,1e9): far[n]=d; came[n]=(None,r); heapq.heappush(q,(d,n))
-        goal=(1e9,None)
-        while q:
-            d,n=heapq.heappop(q)
-            if d>goal[0]: break
-            if d>far[n]: continue
-            if n in end and d+end[n][0]<goal[0]: goal=(d+end[n][0],n)
-            for m,c,k,way in out.get(n,[]):
-                if d+c<far.get(m,1e9): far[m]=d+c; came[m]=(n,(k,way)); heapq.heappush(q,(d+c,m))
-        n=goal[1]; way=end[n][2]; parts=[end[n][1]]
-        while True:
-            prev,r=came[n]
-            if prev is None: parts.append(r); break
-            P=lines[r[0]][3]; parts.append(right(P if r[1]>0 else P[::-1],lines[r[0]][6])); n=prev
+        n,came=shortest(out,start,end); return self.trace(n,came,end[n][1]),end[n][2]
+    def trace(self,n,came,last):
+        """The line that led to corner n, and then `last`."""
+        parts=[last]
+        while (step:=came[n])[0] is not None:
+            n,(k,way)=step; P=self.lines[k][3]; parts.append(right(P if way>0 else P[::-1],self.lines[k][6]))
         o=[]
-        for p in reversed(parts): o+=[c for c in p if not o or math.dist(c,o[-1])>.5]
-        return o,way
+        for p in [step[1],*reversed(parts)]: o+=[c for c in p if not o or math.dist(c,o[-1])>.5]
+        return o

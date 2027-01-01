@@ -56,53 +56,66 @@ class Course:
         s.near=[(R,w) for R,w in roads(world) if any(s.off(*p)[0]<30 for p in even(R,8))]
         s.room=[[LEAST,LEAST] for _ in P]   # to the left and to the right
         for R,w in s.near:
-            for a,b in zip(E:=even(R,3),E[1:]):
-                d,i=s.off(*b)
-                if d>16 or (l:=math.dist(a,b))<1e-6: continue
-                (ux,uz),h=s.way(i),((b[0]-a[0])/l,(b[1]-a[1])/l)
-                if abs(ux*h[0]+uz*h[1])<.9: continue
-                side=(b[1]-P[i][1])*ux-(b[0]-P[i][0])*uz
-                for k in(0,1): s.room[i][k]=max(s.room[i][k],min(18,w/2+(side if k else -side)))
+            for a,b in zip(E:=even(R,3),E[1:]): s.widen(a,b,w)
         s.room=[[max(q[k] for q in s.room[max(0,i-2):i+3]) for k in(0,1)] for i in range(len(P))]
+    def widen(s,a,b,w):
+        """Takes in the piece a-b of a roadway w metres wide, if it runs along the line."""
+        d,i=s.off(*b); l=math.dist(a,b)
+        if d>16 or l<1e-6: return
+        ux,uz=s.way(i)
+        if abs(ux*(b[0]-a[0])/l+uz*(b[1]-a[1])/l)<.9: return
+        side=(b[1]-s.P[i][1])*ux-(b[0]-s.P[i][0])*uz
+        for k in(0,1): s.room[i][k]=max(s.room[i][k],min(18,w/2+(side if k else -side)))
     def off(s,x,z):
         """How far the line is, and its nearest point. More than 40 m off it does not matter how far."""
         I,J=x//40,z//40
         return min(((math.dist((x,z),s.P[i]),i) for a in(-1,0,1) for b in(-1,0,1) for i in s.cells.get((I+a,J+b),())),default=(99,0))
     def way(s,i):
         a,b=s.P[max(0,i-1)],s.P[min(len(s.P)-1,i+1)]; l=math.dist(a,b) or 1; return (b[0]-a[0])/l,(b[1]-a[1])/l
+def leaving(course,line,put):
+    """Calls put(was,b,heading) where a street has left the room of the course on its way out: at b, `was` is the last place inside. Goes on a
+    little further out until put is content."""
+    was=None
+    for a,b in zip(line,line[1:]):
+        d,i=course.off(*b); (ux,uz),l=course.way(i),math.dist(a,b) or 1; h=((b[0]-a[0])/l,(b[1]-a[1])/l); P=course.P[i]
+        side=(b[1]-P[1])*ux-(b[0]-P[0])*uz
+        if d<=course.room[i][int(side>0)]+GAP: was=b; continue
+        if was is None or abs(ux*h[0]+uz*h[1])>.85: continue
+        if d>25 or put(was,b,h): was=None
+def across(course,R,w,fences,cars):
+    """One row of barriers where a street meets the course, at each of its ends, and a police car behind it."""
+    n=max(1,round((w+.4)/UNIT)); free=lambda x,z,d:course.off(x,z)[0]>d
+    def put(was,b,h):
+        if not all(free(b[0]-h[1]*k*n*UNIT/2,b[1]+h[0]*k*n*UNIT/2,5) for k in(-1,1)): return math.dist(was,b)>=14   # at a slant: by then it is another street
+        if any(math.dist(b,f[:2])<6 for f in fences): return True
+        turn=math.degrees(math.atan2(h[1],h[0]))+90; fences.append((*b,turn,n)); c=(b[0]+h[0]*CAR,b[1]+h[1]*CAR)
+        if w>=5.5 and free(*c,9) and not any(math.dist(c,q[:2])<45 for q in cars): cars.append((*c,turn+18))
+        return True
+    for line in(E:=even(R,1),E[::-1]): leaving(course,line,put)
+def beside(course,at,fences):
+    """Rows along both sides of the course where a stage begins or ends, two barriers for each point of the line."""
+    reach=round(LINED/STEP)
+    for i in range(max(1,at-reach),min(len(course.P)-1,at+reach)):
+        (ux,uz),(x,z)=course.way(i),course.P[i]; turn=math.atan2(uz,ux)
+        for s in(-1,1):
+            r=course.room[i][s>0]+.4; p=(x-uz*r*s,z+ux*r*s)
+            if course.off(*p)[0]<=LEAST-.3: continue
+            if not any(math.dist(p,f[:2])<f[3]*UNIT/2+UNIT+.5 for f in fences if abs(math.sin(math.radians(f[2])-turn))>.5): fences.append((*p,math.degrees(turn),2))
+def apart(c,fence):
+    """Whether a police car stands clear of a row of barriers."""
+    x,z,h,n=fence; a=math.radians(h); dx,dz=c[0]-x,c[1]-z
+    return abs(dx*-math.sin(a)+dz*math.cos(a))>2.4 or abs(dx*math.cos(a)+dz*math.sin(a))>n*UNIT/2+2.4
+def flat(rows,turn):
+    """One list of numbers: places to 10 cm, headings (the third of each) in whole degrees under `turn`, the rest as it is."""
+    return [v if k>2 else round(v)%turn if k==2 else round(v,1) for r in rows for k,v in enumerate(r)]
 def closed(course,stages):
     """What keeps the traffic out: rows of barriers [x, z, heading in degrees, how many] and police cars [x, z, heading]. One row across every
     street that meets the course, and rows along both sides of it where a stage begins or ends."""
-    fences=[]; cars=[]; free=lambda x,z,d:course.off(x,z)[0]>d
-    for R,w in course.near:
-        for line in(E:=even(R,1),E[::-1]):
-            was=None
-            for a,b in zip(line,line[1:]):
-                d,i=course.off(*b); (ux,uz),l=course.way(i),math.dist(a,b) or 1; h=((b[0]-a[0])/l,(b[1]-a[1])/l); P=course.P[i]
-                side=(b[1]-P[1])*ux-(b[0]-P[0])*uz; past=d>course.room[i][int(side>0)]+GAP
-                if not past: was=b; continue
-                if was is None or abs(ux*h[0]+uz*h[1])>.85: continue
-                if d>25: was=None; continue
-                n=max(1,round((w+.4)/UNIT)); ends=[(b[0]-h[1]*k*n*UNIT/2,b[1]+h[0]*k*n*UNIT/2) for k in(-1,1)]
-                if not all(free(*e,5) for e in ends):   # at a slant: a little further out, unless it is another street by then
-                    if math.dist(was,b)<14: continue
-                    was=None; continue
-                was=None
-                if any(math.dist(b,f[:2])<6 for f in fences): continue
-                fences.append((*b,math.degrees(math.atan2(h[1],h[0]))+90,n))
-                c=(b[0]+h[0]*CAR,b[1]+h[1]*CAR)
-                if w>=5.5 and free(*c,9) and not any(math.dist(c,q[:2])<45 for q in cars): cars.append((*c,math.degrees(math.atan2(h[1],h[0]))+90+18))
-    for k in range(stages+1):
-        at=round((len(course.P)-1)*k/stages); reach=round(LINED/STEP)
-        for i in range(max(1,at-reach),min(len(course.P)-1,at+reach)):   # two barriers for each point of the line
-            (ux,uz),(x,z)=course.way(i),course.P[i]
-            for s in(-1,1):
-                r=course.room[i][s>0]+.4; p=(x-uz*r*s,z+ux*r*s)
-                if free(*p,LEAST-.3) and not any(math.dist(p,f[:2])<f[3]*UNIT/2+UNIT+.5 for f in fences if abs(math.sin(math.radians(f[2])-math.atan2(uz,ux)))>.5): fences.append((*p,math.degrees(math.atan2(uz,ux)),2))
-    # not on top of a row that came later
-    cars=[c for c in cars if all(abs((c[0]-x)*-math.sin(a:=math.radians(h))+(c[1]-z)*math.cos(a))>2.4 or abs((c[0]-x)*math.cos(a)+(c[1]-z)*math.sin(a))>n*UNIT/2+2.4 for x,z,h,n in fences)]
-    return dict(fences=[round(v,1) if k%4<2 else round(v)%180 if k%4==2 else v for k,v in enumerate(v for f in fences for v in f)],
-                cars=[round(v,1) if k%3<2 else round(v)%360 for k,v in enumerate(v for c in cars for v in c)])
+    fences=[]; cars=[]
+    for R,w in course.near: across(course,R,w,fences,cars)
+    for k in range(stages+1): beside(course,round((len(course.P)-1)*k/stages),fences)
+    cars=[c for c in cars if all(apart(c,f) for f in fences)]   # not on top of a row that came later
+    return dict(fences=flat(fences,180),cars=flat(cars,360))
 def decks(world):
     """The edges of roads with heights of their own: the file, the list they are in, which one, and its two ends in metres."""
     for f in sorted(Path(world).glob('[-0-9]*_*.json')):
@@ -142,22 +155,31 @@ def shield(P):
     """The lines round the course that nobody crosses during a race, with the course on their left: [x, z, x, z, ...] each. Small islands between two parts of the course are left open."""
     area=LineString(P).buffer(SHIELD).simplify(.7); area=orient(Polygon(area.exterior,[h for h in area.interiors if Polygon(h).area>1500]))
     return [[round(v,1) for p in ring.coords for v in p] for ring in (area.exterior,*area.interiors)]
-def main(overture):
-    if not SOURCE.exists(): return print(f'{frame.CITY} has no marathon')
-    plan=json.loads(SOURCE.read_text()); streets=Streets(overture,world(),plan.get('shut',[]),closed=True,cost=CLOSED)
+def opened(places):
+    """The edges of all bridges, once those at `places` are opened in the files of the squares."""
+    edges=[]
+    for f,pack,es in decks(world()):
+        if n:=unblock(es,places): f.write_text(json.dumps(pack,separators=(',',':'),ensure_ascii=False)); print(f'{n} edges opened in {f.name}')
+        edges+=es
+    return edges
+def passes(P,course,at):
+    """Says where the line passes each place, to compare with the kilometres one knows."""
+    k=0
+    for (name,*_),A in zip(course,at):
+        k=next((j for j in range(k,len(P)) if math.dist(P[j],A[3])<40),k); print(f'  {k*STEP/1000:5.2f} km  {name}')
+def joined(plan,overture):
+    """The course along the streets, at even distances."""
+    streets=Streets(overture,world(),plan.get('shut',[]),closed=True,cost=CLOSED)
     at=[streets.snap(*frame.ll(lon,lat)) for _,lon,lat,*_ in plan['course']]; P=[]
     for (name,*_),A in zip(plan['course'],at):
         if A[0]>45: print(f'{name}: {A[0]:.0f} m from the course')
     for A,B in zip(at,at[1:]): P+=[p for p in streets.route(A,B)[0] if not P or math.dist(p,P[-1])>.3]
     turns=[A[3] for q,A in zip(plan['course'],at) if q[3:]==['turn']]
-    edges=[]
-    for f,pack,es in decks(world()):
-        if n:=unblock(es,plan.get('open',[])): f.write_text(json.dumps(pack,separators=(',',':'),ensure_ascii=False)); print(f'{n} edges opened in {f.name}')
-        edges+=es
-    P=even(clear(even(shorten(even(P),turns)),edges)); whole=length(P); full=plan['km']*1000
-    k=0
-    for (name,*_),A in zip(plan['course'],at):   # where it passes each place, to compare with the kilometres one knows
-        near=next((j for j in range(k,len(P)) if math.dist(P[j],A[3])<40),k); k=near; print(f'  {near*STEP/1000:5.2f} km  {name}')
+    P=even(clear(even(shorten(even(P),turns)),opened(plan.get('open',[])))); passes(P,plan['course'],at)
+    return P
+def main(overture):
+    if not SOURCE.exists(): return print(f'{frame.CITY} has no marathon')
+    plan=json.loads(SOURCE.read_text()); P=joined(plan,overture); whole=length(P); full=plan['km']*1000
     if whole<full: sys.exit(f'The course has only {whole:.0f} m of {full:.0f}')
     line=thin(along(P,0,full),.6); print(f'{whole-full:.0f} m past the finish; {len(line)} points')
     shut=closed(Course(even(line),world()),len(plan['stages'])); print(len(shut['fences'])//4,'rows of barriers,',sum(shut['fences'][3::4]),'in all;',len(shut['cars'])//3,'police cars')

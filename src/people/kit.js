@@ -32,11 +32,14 @@ function hers(x, y, z, bone, hip) {
   if (LEGS.has(bone) && y < .17) return 'sock';
   if (y < hip - .2 || HEAD.has(bone)) return 'skin';
   if (y < hip + .1) return TORSO.has(bone) || LEGS.has(bone) ? 'shorts' : 'skin';
-  const side = Math.abs(x);
-  if (!TORSO.has(bone) && side > .125) return 'skin';
-  if (y < 1.27) return 'vest';
-  if (side > .135) return 'skin';
-  return y < (z < .05 ? 1.32 : 1.35) || (side > .05 && side < .118) ? 'vest' : 'skin';
+  return top(Math.abs(x), y, z, TORSO.has(bone)) ? 'vest' : 'skin';
+}
+/** Whether her vest covers a spot above the shorts, `side` metres from the middle. */
+function top(side, y, z, torso) {
+  if (!torso && side > .125) return false;
+  if (y < 1.27) return true;
+  if (side > .135) return false;
+  return y < (z < .05 ? 1.32 : 1.35) || (side > .05 && side < .118);
 }
 /** The man comes in a blue vest, white shorts and running shoes: they only change colour. */
 function his(x, y, z, bone, hip, [r, g, b]) {
@@ -83,6 +86,19 @@ function hem(parts, W, H, wide) {
   }
   return pairs;
 }
+/** The folds and shadows of the old picture, which stay. On skin, and on her own pink, they are faint. */
+const DARK = { vest: 210, shorts: 560 };
+function light([r, g, b], part, woman) {
+  if (woman) return part === 'vest' || part === 'shorts' ? .94 : 1;
+  return Math.min(1.12, .72 + (r + g + b) / 3 / (DARK[part] ?? 420));
+}
+/** The colour of the race number at a spot of the vest, or null beside it. */
+function printed(number, { x, y, z }, chest) {
+  const u = .5 + x / BIB.wide * (z < .02 ? -1 : 1), v = .5 - (y - chest) / BIB.high;
+  if (u <= 0 || u >= 1 || v <= 0 || v >= 1) return null;
+  const n = ((v * BIB.h | 0) * BIB.w + (u * BIB.w | 0)) * 4;
+  return number.subarray(n, n + 3);
+}
 /** Dresses one body: a function that paints it in a kit, W by H pixels. `tile` is its picture. */
 export function tailor(body, tile, W, H) {
   const c = canvas(W, H), ctx = c.getContext('2d', { willReadFrequently: true });
@@ -93,15 +109,11 @@ export function tailor(body, tile, W, H) {
   return kit => {
     const out = new ImageData(new Uint8ClampedArray(plain.data), W, H), o = out.data, number = bib(kit);
     const colors = { vest: kit.vest, shorts: kit.shorts, shoes: kit.shoes, sock: SOCK, sole: SOLE };
-    for (const { at, x, y, z, part } of parts) {
-      const [r, g, b] = plain.data.subarray(at, at + 3), color = colors[part];
-      if (!color) { for (let k = 0; k < 3; k++) o[at + k] = plain.data[at + k] * kit.tone[k]; continue; }
-      // The folds and shadows of the old picture stay. On skin, and on her own pink, they are faint.
-      const light = woman ? part === 'vest' || part === 'shorts' ? .94 : 1 : Math.min(1.12, .72 + (r + g + b) / 3 / (part === 'vest' ? 210 : part === 'shorts' ? 560 : 420));
-      let ink = color;
-      const u = .5 + x / BIB.wide * (z < .02 ? -1 : 1), v = .5 - (y - chest) / BIB.high;
-      if (part === 'vest' && u > 0 && u < 1 && v > 0 && v < 1) { const n = ((v * BIB.h | 0) * BIB.w + (u * BIB.w | 0)) * 4; ink = number.subarray(n, n + 3); }
-      for (let k = 0; k < 3; k++) o[at + k] = ink[k] * light;
+    for (const spot of parts) {
+      const { at, part } = spot, old = plain.data.subarray(at, at + 3), color = colors[part];
+      if (!color) { for (let k = 0; k < 3; k++) o[at + k] = old[k] * kit.tone[k]; continue; }
+      const ink = (part === 'vest' && printed(number, spot, chest)) || color, bright = light(old, part, woman);
+      for (let k = 0; k < 3; k++) o[at + k] = ink[k] * bright;
     }
     for (const [to, from] of seams) for (let k = 0; k < 3; k++) o[to + k] = o[from + k];
     ctx.putImageData(out, 0, 0);

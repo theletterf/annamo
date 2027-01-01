@@ -1,13 +1,18 @@
 import { clamp } from './numbers.js';
 /* The limit of the built city, as lines that run with the city on their left (public/world/edge.json). */
 const CELL = 40, LET = 3;
+/** Files a piece of a line under every cell it comes near. */
+function file(cells, s, ax, az, bx, bz) {
+  const first = (a, b) => Math.floor((Math.min(a, b) - CELL) / CELL), last = (a, b) => Math.max(a, b) + CELL;
+  for (let c = first(ax, bx); c * CELL <= last(ax, bx); c++) for (let d = first(az, bz); d * CELL <= last(az, bz); d++) { const k = c + ',' + d; let q = cells.get(k); if (!q) cells.set(k, q = []); q.push(s); }
+}
 /** The lines, ready to be asked: `past(x, z)` is how far beyond the limit a place lies (negative on the city's side, -Infinity away from it). */
 export function limitOf(lines) {
   const segs = [], cells = new Map();
   for (const l of lines) for (let i = 0; i + 3 < l.length; i += 2) {
     const [ax, az, bx, bz] = l.slice(i, i + 4), dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz); if (!len) continue;
     const s = [ax, az, dx, dz, len, dz / len, -dx / len]; segs.push(s); // the city lies on the left: outward is (dz, -dx)
-    for (let c = Math.floor((Math.min(ax, bx) - CELL) / CELL); c * CELL <= Math.max(ax, bx) + CELL; c++) for (let d = Math.floor((Math.min(az, bz) - CELL) / CELL); d * CELL <= Math.max(az, bz) + CELL; d++) { const k = c + ',' + d; let q = cells.get(k); if (!q) cells.set(k, q = []); q.push(s); }
+    file(cells, s, ax, az, bx, bz);
   }
   function past(x, z) {
     let best = CELL, out = -Infinity, square = 0;
