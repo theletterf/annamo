@@ -39,6 +39,9 @@ export function surroundings(at, hour, near) {
   return { effects, topic };
 }
 
+/** How much of people's talk reaches ears `height` metres above the ground: all of it up to 10, none from 15. */
+export const talkReach = height => Math.max(0, Math.min(1, (15 - height) / 5));
+
 // One voice and one environmental effect at most. Keep loading off the startup path.
 export function streetClips(ctx, bus) {
   const buffers = new Map(), bags = {}, active = new Map();
@@ -105,8 +108,8 @@ export function streetClips(ctx, bus) {
       if (active.get(slot) === clip) active.delete(slot);
     }
   }
-  return (enabled, me, people, at, hour, zombies = false, traffic = []) => {
-    const t = ctx.currentTime;
+  return (enabled, me, people, at, hour, zombies = false, traffic = [], height = 0) => {
+    const t = ctx.currentTime, talk = talkReach(height);
     const changed = zombies !== wasZombie;
     wasZombie = zombies;
     if (changed) nextCall = t;
@@ -120,7 +123,7 @@ export function streetClips(ctx, bus) {
           src.stop(t + .08);
         }
       } else if (src) {
-        gain.gain.setTargetAtTime(clip.volume / (1 + (d / 5) ** 2), t, .05);
+        gain.gain.setTargetAtTime(clip.volume / (1 + (d / 5) ** 2) * (slot === 'voice' ? talk : 1), t, .05);
         pan.pan.setTargetAtTime(.9 * (x * Math.cos(me.yaw) + z * Math.sin(me.yaw)) / Math.max(1, d), t, .05);
       }
     }
@@ -158,7 +161,7 @@ export function streetClips(ctx, bus) {
     let near, danger, distance = 10;
     for (const p of people) {
       if (!p.r || p.yaw == null) continue;
-      if (p.jump && p.jump.age < .4 && t >= warning) danger = p;
+      if (talk && p.jump && p.jump.age < .4 && t >= warning) danger = p;
       const d = Math.hypot(p.x - me.x, p.z - me.z);
       if (d < distance) { distance = d; near = p; }
     }
@@ -174,9 +177,9 @@ export function streetClips(ctx, bus) {
       speech = t + 6;
       return;
     }
-    if (t < effect && (t < speech || !near || active.has('voice'))) return;
+    if (t < effect && (t < speech || !talk || !near || active.has('voice'))) return;
     const { effects, topic } = surroundings(at, hour, near);
-    if (near && !active.has('voice') && t >= speech && near !== lastSpeaker) {
+    if (talk && near && !active.has('voice') && t >= speech && near !== lastSpeaker) {
       play('voice', line(near, me, hour, topic, sky), near, .38);
       lastSpeaker = near;
       speech = t + (hour >= 7 && hour < 22 ? 8 : 15) + Math.random() * 12;

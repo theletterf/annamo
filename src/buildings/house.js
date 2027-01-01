@@ -8,10 +8,9 @@ import { gritAt } from './grime.js';
 import { rooftop } from './rooftops.js';
 import { groundFloor } from './groundFloor.js';
 import { hangBalconies } from './balconies.js';
-import { onSkin } from './recess.js';
+import { onFront, lookOf, baysOf, planOf } from './readFronts.js';
 import { inside } from '../shared/ring.js';
 import { shopless, STORES } from './places.js';
-import { showPhoto } from './photoFront.js';
 import { LAY } from './facadeSheets.js';
 import { THREE, hash } from '../shared/util.js';
 import { Wall, WHITE, hexOf } from './wall.js';
@@ -19,6 +18,8 @@ import { closeUp, underpin } from './closeUp.js';
 /* One house of a tile: its roof and its walls, from the pavement to the cornice. `site` is what its tile keeps while its houses go up,
    see raise() in city.js. */
 const SHEETS = ['#a9aaa6', '#bdbab2', '#9b9d9c'].map(c => new THREE.Color(c)), STEEL = new THREE.Color('#b9bdb9'), SLATE = new THREE.Color('#5d6068');
+/** How many metres of roof one sheet covers. */
+const ROOF_SIZE = FACTS.ROOF_SIZE ?? 1.6;
 /** How high over the floor the openings end, as a share of the floor: the moulding goes above. */
 const HEAD = { D: .825, G: .85 }, headOf = open => !WINDOWS.D && HEAD[open] || .93;
 /** The middle of an outline, its area and how many corners it has. */
@@ -36,11 +37,11 @@ export function plinthOf(site, ui, u) {
 /** What is known of a house before it is built. */
 export function survey(site, ui, u) {
   const { places } = site.t, { n, b, rings } = u, part = places.part.get(ui), use = part ?? places.kind.get(b); // `part` is the kind of one building of several on a plot
-  const mark = site.pics.of?.get(b), shade = mark?.find(f => f.col)?.col, pub = u.pub || (shopless(use) ? 1 : 0);
-  const h = u.h - (mark?.reduce((d, f) => Math.abs(f.top + f.drop - .9 - u.h) < 1.5 ? f.drop : d, 0) ?? 0); // as tall as its photograph shows it
+  const read = site.read?.get(b), pub = u.pub || (shopless(use) ? 1 : 0);
+  const h = u.h - (read?.reduce((d, f) => Math.abs(f.top + f.drop - .9 - u.h) < 1.5 ? f.drop : d, 0) ?? 0); // as tall as its photograph shows it
   const shape = outline(rings[0]); u.top = h;
-  return { u, ui, n, b, rings, part, use, pub, mark, h, ...shape,
-    tone: shade && new THREE.Color(shade), // the rest of the house in the color of its picture
+  return { u, ui, n, b, rings, part, use, pub, read, h, ...shape,
+    tone: read && new THREE.Color(read[0].color),
     mine: site.own[b], // a well-known one that only needs its walls to stop the wheel
     booth: pub === 2 && shape.ar < 130 && shape.m < 14, // glass and steel, free-standing
     // A low house standing by itself is seen from all sides, so none is a blank wall. Tanks and other round things have no windows.
@@ -52,7 +53,7 @@ export function build(site, house) {
   if (mine) {
     u.drawn = true;
     if (!mine.roof) { u.walls.forEach(w => w[4] < 2 && site.stop(w)); return; }
-    shell.poly(house.rings, mine.roof(house.h), 1 / 1.6, LAY.roof, WHITE);
+    shell.poly(house.rings, mine.roof(house.h), 1 / ROOF_SIZE, LAY.roof, WHITE);
   } else roof(site, house);
   for (const w of u.walls) buildWall(site, house, w);
   if (!mine) closeUp(site, house);
@@ -61,14 +62,14 @@ export function build(site, house) {
 function roof(site, house) {
   const { u, b, n, ar, h, rings, shell } = house, store = house.use === STORES, pub = house.pub || store; // a shopping center has shop windows, but nobody lives under its roof
   const wide = store || pub === 2 || ar > (pub ? 450 : 2600); // halls and stadiums are not roofed in clay
-  if (u.roof && !house.booth && !house.mark) {
+  if (u.roof && !house.booth && !house.read) {
     const { faces, steps, ends } = measuredRoof(rings, u.roof);
     // Keep the existing wall and cornice heights. The survey supplies the rise above them.
     const top = u.top = h + .9;
     u.roofSteps = steps;
     if (n <= 2 && !house.pub && u.walls.every(w => w[4] < .1 && w[5] < 2)) house.alone = true;
     const sheet = wide || u.roof[2] < 100;
-    for (const face of faces) shell.poly([face.ring], top, .625, sheet ? LAY.plain : LAY.roof,
+    for (const face of faces) shell.poly([face.ring], top, sheet ? .625 : 1 / ROOF_SIZE, sheet ? LAY.plain : LAY.roof,
       sheet ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE, face);
     const color = site.look(b, n, house.pub, house.part).col;
     for (const [[x,z],[X,Z],a,c] of ends) {
@@ -79,7 +80,8 @@ function roof(site, house) {
     }
     return;
   }
-  shell.poly(rings, h, 1 / 1.6, !wide && hash(b, 3) < .8 ? LAY.roof : LAY.plain, wide ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE);
+  const clay = !wide && hash(b, 3) < .8;
+  shell.poly(rings, h, clay ? 1 / ROOF_SIZE : 1 / 1.6, clay ? LAY.roof : LAY.plain, wide ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE);
   if (u.setback) setback(house);
   if (!wide && !pub && !house.booth && n > 1 && ar > 50) rooftop(site, house); else if (!u.setback && n > 3 && ar > 70) roofThings(site, house);
 }
@@ -99,21 +101,16 @@ function roofThings({ things }, { b, ui, cx, cz, h, rings }) {
 }
 // ---- the walls
 function buildWall(site, house, [x0, z0, x1, z1, from, kind]) {
-  const lo = site.pics.of && kind && from > 4 ? from - 4 : from; // the house next door may be lower than the map has it
+  const lo = site.read && kind && from > 4 ? from - 4 : from; // the house next door may be lower than the map has it
   const len = Math.hypot(x1 - x0, z1 - z0); if (len < .04) return;
   const w = new Wall(site, house, [x0, z0, x1, z1, lo, kind], len);
   if (lo < 2) site.stop([x0, z0, x1, z1]);
   if (house.mine) return;
   attachToWall(site.t.lanterns, x0, z0, w.dx, w.dz, len, w.base + lo, w.base + house.h);
   if (w.grounded && !house.booth) site.t.walls.push([x0 + site.ox, z0 + site.oz, x1 + site.ox, z1 + site.oz, w.base + house.h, site.t.deck ? w.base : -Infinity, w.nx, w.nz]);
-  const photos = photosOn(w); w.footed = w.grounded && !photos.length;
-  if (w.grounded && !w.footed) w.footing();
-  if (house.booth) booth(w); else { if (!house.u.roofSteps && lo < w.hi + .5) parapet(w); clothe(w, photos); }
-}
-/** The photographs that show this wall. */
-function photosOn(w) {
-  const { mark } = w.house, { ox, oz } = w.site;
-  return mark && w.street ? onSkin(mark, w.x1 + ox, w.z1 + oz, w.x0 + ox, w.z0 + oz) : [];
+  w.footed = w.grounded;
+  if (house.read) w.look = lookOf(w.look, house.read[0], w.color);
+  if (house.booth) booth(w); else { if (!house.u.roofSteps && lo < w.hi + .5) parapet(w); clothe(w); }
 }
 /** The parapet, also from behind. */
 function parapet(w) {
@@ -128,14 +125,11 @@ function booth(w) {
   if (w.footed) w.plinth(0, len, y);
   w.quad(0, len, y, y + .5, 0, 0, len / 3, .15, LAY.plain, 1, STEEL); w.quad(0, len, y + .5, hi - .4, 0, 0, k, 1, LAY.bay, 3, STEEL); w.quad(0, len, hi - .4, hi + .15, 0, 0, len / 3, .15, LAY.plain, 1, STEEL, .12);
 }
-/** What a wall wears: a photograph of all of it, bare plaster, or floors with windows. */
-function clothe(w, photos) {
-  const { hi, len } = w, low = photos.filter(P => P[0].foot < .1), full = low.find(P => P[0].top > Math.min(hi - 1.5, 5.5));
-  if (full) return showPhoto(w, full, w.lo, hi + .9);
-  const upper = photos.find(P => P[0].foot > .1);
+/** What a wall wears: bare plaster, or floors with windows. */
+function clothe(w) {
   if (w.kind === 3) return partyWall(w);
-  if (len < 1.7) return narrow(w, upper);
-  facade(w, low[0], upper);
+  if (w.len < 1.7) return narrow(w);
+  facade(w);
 }
 /** Against the house next door. */
 function partyWall(w) {
@@ -148,25 +142,37 @@ function partyWall(w) {
   }
 }
 /** Too narrow for a window. */
-function narrow(w, upper) {
-  const { len, lo, hi } = w, top = upper ? Math.max(lo, 4.6) : hi + .9; if (w.footed) w.plinth(0, len, 0);
-  if (top > lo) w.quad(0, len, lo, top, 0, lo / 3, len / 3, top / 3, LAY.plain);
-  if (upper) showPhoto(w, upper, top, hi + .9);
+function narrow(w) {
+  const { len, lo, hi } = w; if (w.footed) w.plinth(0, len, 0);
+  w.quad(0, len, lo, hi + .9, 0, lo / 3, len / 3, (hi + .9) / 3, LAY.plain);
 }
-function facade(w, foot, upper) {
-  const { site: { t }, house, len, hi, street, grounded } = w; w.bays = Math.max(1, Math.round(len / w.look.bay)); w.bay = len / w.bays;
-  const { base, floors } = grounded ? groundFloor(w, foot) : { base: w.lo, floors: 0 };
+/** The front of this wall that was read off a photograph, if one was. */
+function frontOn({ house: { read }, site: { ox, oz }, street, x0, z0, x1, z1 }) {
+  return read && street ? onFront(read, x1 + ox, z1 + oz, x0 + ox, z0 + oz) : null;
+}
+function facade(w) {
+  const { site: { t }, house, len, hi, street, grounded } = w, seen = frontOn(w);
+  if (seen) { w.look = lookOf(w.look, seen.f, w.color); w.seen = { ...seen, ...baysOf(seen) }; }
+  w.bays = w.seen?.count ?? Math.max(1, Math.round(len / w.look.bay)); w.bay = len / w.bays;
+  const { base, floors } = grounded ? groundFloor(w) : { base: w.lo, floors: 0 };
   if (street && grounded && FACTS.PLAQUES) (t.fronts ??= []).push({ x: w.x1, z: w.z1, dx: w.dx, dz: w.dz, nx: w.nx, nz: w.nz, len, y: w.base + base, top: w.base + hi, hood: house.u.hood });
-  if (upper && hi > base + 1) {
-    if (grounded) w.quad(0, len, base - .14, base + .1, 0, 0, len / 3, .1, LAY.plain, 1, w.color.clone().lerp(WHITE, .35), .12);
-    showPhoto(w, upper, base, hi + .9);
-  } else if (hi - base < 1) w.quad(0, len, base, hi + .9, 0, 0, len / 3, .3, LAY.plain);
-  else storeysOver(w, base, floors || Math.max(1, Math.round((hi - base) / STOREY)));
+  if (hi - base < 1) w.quad(0, len, base, hi + .9, 0, 0, len / 3, .3, LAY.plain);
+  else storeysOver(w, base, floorsOf(w, base, floors));
+}
+/** As many floors as the photograph shows, where they fit the height. */
+function floorsOf({ hi, seen }, base, floors) {
+  const read = seen?.f.floors, high = (hi - base) / read;
+  return high > 2.6 && high < 4.2 ? read : floors || Math.max(1, Math.round((hi - base) / STOREY));
+}
+/** How a street front is composed: as its photograph shows it, or by the custom of its time. */
+function planFor({ seen, house, look, len, bays }, floors) {
+  if (seen) return planOf(seen.f, seen.first, seen.count, floors, FACTS.FRONTS?.doors);
+  return compose(house.b, len > 6 ? look : { ...look, trib: 0 }, bays, floors, look.period);
 }
 /** The floors over the street, and all that is mounted on them. */
 function storeysOver(w, base, floors) {
   const { hi, len, look, street } = w, f = { base, floors, high: (hi - base) / floors, first: Math.round(base / STOREY) }, front = street && w.grounded;
-  const plan = front ? compose(w.house.b, len > 6 ? look : { ...look, trib: 0 }, w.bays, floors, look.period) : null;
+  const plan = front ? planFor(w, floors) : null;
   const extra = front ? dress(w.house.b, look, look.period, FACTS.DRESS) : null;
   w.dress = extra ? (extra.surround ? 1 : 0) + (extra.sgraffito ? 2 : 0) : 0;
   windows(w, f, plan);

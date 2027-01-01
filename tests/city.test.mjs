@@ -153,10 +153,15 @@ test('Street furniture of a city stands on the ground and is light enough to be 
     for (const [name, make] of Object.entries(PROPS)) {
       if (name === 'bollards') assert.equal(make().length, 7, `${id}: one bollard for every kind`);
       if (name === 'men') { assert.equal(make.length, 2, id); continue; }
-      for (const g of /^(bin|topBin)$/.test(name) ? [0, 1, 2, 3, 4].map(k => make('#888888', k)) : [make()].flat()) {
+      if (name === 'waste') { assert.equal(make.length, 5, id); continue; }
+      for (const g of /^(bin|topBin)$/.test(name) ? [0, 1, 2, 3, 4].map(k => make('#888888', k)) : name === 'binFar' ? ['side', 'top', 'bell'].map(make) : [make()].flat()) {
         g.computeBoundingBox(); if (name !== 'lampGlow') assert.ok(Math.abs(g.boundingBox.min.y) < .025 || name === 'bollards' && Math.abs(g.boundingBox.min.y + .1) < .001, `${id}: ${name} ${g.boundingBox.min.y}`);
         assert.ok(g.attributes.position.count / 3 < 1500, `${id}: ${name}`); for (const a of Object.values(g.attributes)) assert.ok(a.array.every(Number.isFinite), `${id}: ${name}`);
       }
+    }
+    if (PROPS.binFar) for (const [shape, near] of [['side', PROPS.bin], ['top', PROPS.topBin], ['bell', PROPS.bin]]) {
+      const far = PROPS.binFar(shape); far.computeBoundingBox(); assert.ok(far.attributes.position.count / 3 < 70, `${id}: ${shape}`);
+      for (const kind of shape === 'bell' ? [4] : [0, 1, 2, 3]) { const g = near('#888888', kind); g.computeBoundingBox(); assert.ok(g.boundingBox.containsBox(far.boundingBox), `${id}: the far ${shape} shows through ${kind}`); }
     }
     if (PROPS.lampFar) {
       const [near, far] = [PROPS.lamp(), PROPS.lampFar()]; for (const g of [near, far]) g.computeBoundingBox();

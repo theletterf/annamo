@@ -1,7 +1,6 @@
 /* Photo mode: the ride stops, the camera leaves the rider and goes where one likes, through a lens one can set. */
 import { waiting } from './wait.js';
 import { clamp } from '../shared/numbers.js';
-import { skinSettle } from '../buildings/skin.js';
 import { makePhotoCamera, LENS } from '../player/photoCamera.js';
 import { makeDepthOfField, FILTERS } from '../render/depthOfField.js';
 import { RETRO } from '../render/retro.js';
@@ -261,7 +260,7 @@ export function makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, nat
       trip.mode = 'wait';
       const wait = waiting($, { after: 0, at: .1 });
       await tiles.settle(me.x, me.z, hi ? 300 : 180, p => wait.set(.1 + p * .8));
-      await skinSettle(me.x, me.z, 4000);
+      
       traffic.again();
       people.again();
       await wait.done();

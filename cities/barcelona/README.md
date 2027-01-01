@@ -58,8 +58,6 @@ The first seven lines prepare the municipal survey. The graph also needs the loc
     python tools/world/build_uses.py $R/Barcelona.osm.pbf $R/catastro.parquet $R/cert*.json $R/eq-*.json   # what each building is for (tools/uses.py here); last, as it reads places.json
     python tools/passes/small_structures.py $R/bcn/building.json --write && python tools/passes/restand.py   # doubtful little blocks go, open roofs become canopies; after places and uses
     python tools/world/build_tours.py $R/bcn     # guided tours along the streets, to the stops of cities/barcelona/tours.json
-    python tools/assets/skin/panes.py                   # after rebuilding skin sheets (Pillow, NumPy, SciPy)
-    python tools/assets/skin/balconies.py               # likewise: the balconies in the photographs
     PYTHON=python tools/world/rondas/build.sh          # requires a matching pre-Rondas snapshot, as described below
     python tools/passes/parking.py $R/trams.json $R/Barcelona.osm.pbf --write   # parked cars only in the city's bays, motorbikes only in mapped parking
     # When room pictures change, build both base sets before packing the alternatives.
@@ -146,9 +144,9 @@ Vic, 61 km to the north, has a world of its own in `public/towns/vic/`: the same
 
 A station with its real looks is one entry in `PLATFORMS` (`facts.js`); `look()` in `src/subway/stations.js` makes the generic ones. What their walls, floors, ceilings and benches are made of is in `platforms.json` (`SURVEY`; license in `public/metro-stations-license.txt`), which `src/subway/surveyed.js` reads. Platforms between the tracks and platforms one above the other are still drawn as two along the walls. List the photographs you read it from in `public/PHOTOS.md`, and compare game and photograph from the same spot with `__game.below.put('Urgell', x, z, yaw)`. `python tools/world/build_transit.py metro CACHE` makes the data, from the lines in `transit.json`. A new or renamed station or stop needs a new recording (`tools/assets/metro_voice.mjs`), and a test tells which are missing.
 
-## Photographed fronts
+## Fronts read from photographs
 
-To correct balconies that are wrong, look with `tools/assets/skin/balconies.py --look DIR` and add to its `LEAST` list, not to `balconies.json`. See also [tools/assets/skin](../../tools/assets/skin/README.md).
+`public/world/fronts.json` holds house fronts near the Sagrada Família and in Sant Antoni, read by eye from street photographs: floors, bays, balconies, openings, color and ornament, which the game builds in 3D. The format is at the top of `src/buildings/readFronts.js`. A house that is wrong is corrected there, one front a line. The readings are estimates: where a photograph was hidden by a tree or blurred, floors and balconies were inferred from their neighbors.
 
 ## Sources and what is estimated
 
@@ -222,7 +220,7 @@ Badalona stands on the same sources, read on 29 December 2026: Overture Maps, th
 
 The coast railway through Sant Adrià and Badalona (`drawings/coastRailPlan.js`) has the tracks, sidings and platforms of OpenStreetMap (ODbL, read on 29 December 2026). Masts, shelters, fences, the train and its timetable are drawn by eye. The game has no dips under the line, so boards cross the tracks where a street really runs beneath them. The town hall, the station, the museum and Santa Maria of Badalona (`drawings/badalonaTown.js`) follow public photographs on the outlines of the Catastro, with heights from the ICGC's LiDAR. The beds of Plaça del Vaixell and Plaça Rosa Bové are read off the ICGC's aerial photograph (CC BY 4.0).
 
-Building looks were read from street photographs by Mapillary contributors (CC BY-SA 4.0); see `tools/world/facades.md`. Carrer de Sepúlveda between Villarroel and Urgell was measured on photographs of April 2026 and drawn house by house; `cities/barcelona/fixes/sepulveda.json` sets its lanes, trees and furniture after a rebuild of the city data. Pieces of some photographs are used in `src/tex/parts.webp` (CC BY-SA 4.0): sources and authors in `PHOTOS.md`. 182 house fronts near the Sagrada Família and 138 in Sant Antoni are merged street photographs, and 57 more in Sant Antoni are at street level only (`public/world/skin/`, CC BY-SA 4.0, same list; made with `tools/assets/skin/`). Most other houses in Sant Antoni wear the upper floors of a similar photographed house, which is not how they really look.
+Building looks were read from street photographs by Mapillary contributors (CC BY-SA 4.0); see `tools/world/facades.md`. Carrer de Sepúlveda between Villarroel and Urgell was measured on photographs of April 2026 and drawn house by house; `cities/barcelona/fixes/sepulveda.json` sets its lanes, trees and furniture after a rebuild of the city data. Pieces of some photographs are used in `src/tex/parts.webp` (CC BY-SA 4.0): sources and authors in `PHOTOS.md`. The fronts in `public/world/fronts.json` were read from Mapillary photographs (CC BY-SA 4.0), listed in `PHOTOS.md`; no photograph of a front is part of the game.
 
 Surface scans and photographed skies: ambientCG (CC0), among them Ground080 (beach sand), Asphalt012, 022 and 031, ManholeCover001, ScatteredLeaves007, LeafSet014 and 021 (the twigs of the trees), DaySkyHDRI065B and EveningSkyHDRI046B, and six indoor panoramas for the rooms of homes and offices (`public/PHOTOS.md`). three.js (MIT).
 

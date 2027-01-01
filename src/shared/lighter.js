@@ -1,7 +1,7 @@
 import { store } from './store.js';
-/* When a phone starts lighter than it could: after a ride that the browser cut off or whose picture it took away, which mostly means
-   that memory ran out, and while the browser holds the page to 30 pictures a second, as an iPhone does in low power mode. No browser
-   on an iPhone tells either, so both are seen from outside. Who picks a detail in the menu gets just that. */
+/* When a phone or computer starts lighter than it could: after a ride that the browser cut off or whose picture it took away, which mostly means
+   that memory ran out, and while the browser holds the page to 30 pictures a second, as an iPhone or a MacBook does in low power
+   mode. Only the second goes for computers too. No browser tells either, so both are seen from outside. Who picks a detail in the menu gets just that. */
 const KEY = 'lighter', LOST = 'picture-lost', MINUTES = 30;
 
 /** Less of everything that fills memory or keeps the graphics card busy. As sharp as before. */
