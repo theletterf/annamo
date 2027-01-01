@@ -18,6 +18,7 @@ import { PIECE as sepulveda } from './drawings/sepulvedaStreet.js';
 import { PIECE as collserola } from './drawings/collserola.js';
 import { PIECE as models } from './drawings/placed.js';
 import { PIECE as vic } from './drawings/vic.js';
+import { PIECE as sangenis } from './drawings/sangenis.js';
 import { PIECE as catalana } from './drawings/catalanaPlan.js';
 import { PIECE as paralel } from './drawings/paralel.js';
 import { PIECE as maristany } from './drawings/maristany.js';
@@ -28,7 +29,7 @@ import { streetPavilion } from './drawings/streetPavilion.js';
 import { SAGRADA } from './facts.js';
 
 /** What is drawn, in the order it is drawn. Each drawing says where it goes: a new one is one more line here. */
-const drawn = assemble([santAntoni, monumental, icons, tibidabo, torreBaro, stairs, ridge, towers, petroli, teleferic, gorgStreet, coastRail, sand, mercadillo, sepulveda, collserola, models, vic, catalana, paralel, maristany]);
+const drawn = assemble([santAntoni, monumental, icons, tibidabo, torreBaro, stairs, ridge, towers, petroli, teleferic, gorgStreet, coastRail, sand, mercadillo, sepulveda, collserola, models, vic, catalana, sangenis, paralel, maristany]);
 /** Houses drawn by hand: the map's own outline stays solid, the drawing takes its place. */
 export const SPOTS = drawn.SPOTS;
 /** Street furniture of single tiles, what can be made out from all over town, the cabins over the harbor and the trains by the sea, and the steps. */
