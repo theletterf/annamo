@@ -3,6 +3,7 @@ import { H, TILE } from '../shared/land.js';
 import { contacts } from '../render/contact.js';
 import { bays } from '../street/kerb.js';
 import { Fleet } from './fleet.js';
+import { SHADED, STANDING } from './parkedShapes.js';
 import { wheelGrade } from './rolling.js';
 import { hilliness, model } from './vehicleMix.js';
 import { axles, shade } from './vehicles.js';
@@ -17,7 +18,12 @@ function fence(t, x, z, yaw, l, w) {
 }
 export class Parked {
   gone = false; #rows = new Map(); #stale = true; #last = { x: 1e9, y: 0, z: 0, fx: 0, fz: 0 };
-  constructor(scene, kinds, reach) { this.kinds = kinds; this.reach = reach; this.shade = contacts(scene, 640); this.fleet = new Fleet(scene, reach); }
+  /** `light`: the kinds have shapes of their own while they stand, for a phone. */
+  constructor(scene, kinds, reach, light) {
+    this.kinds = kinds; this.reach = light ? STANDING : reach; this.shade = contacts(scene, 640);
+    this.fleet = new Fleet(scene, this.reach, light ? 'none' : 'near');
+    if (light) this.shadows = new Fleet(scene, [SHADED], 'only');
+  }
   /** `streets` are the tile's own: nobody parks where a bus stops. */
   add(t, streets) {
     const reserved = bays(streets, t.W.park, t.ox, t.oz), rows = [];
@@ -44,13 +50,14 @@ export class Parked {
     if (!this.#stale && Math.hypot(at.x - last.x, at.z - last.z, y - last.y) < 3 && fx * last.fx + fz * last.fz > .985) return;
     this.#stale = false; Object.assign(last, { x: at.x, y, z: at.z, fx, fz });
     const everywhere = !cam || Math.abs(F.y) > .75; // looking down there is no ahead
-    this.shade.begin(); this.fleet.begin(at.x, at.z);
+    this.shade.begin(); this.fleet.begin(at.x, at.z); this.shadows?.begin(at.x, at.z);
     for (const l of this.gone ? [] : this.#rows.values()) for (const p of l) {
       const dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz), k = this.kinds[p.n];
-      if (d > this.reach[3] || d > 45 && !everywhere && (dx * fx + dz * fz) / d < .3) continue;
-      this.shade.put(p.x, p.surface, p.z, p.yaw, k.w, k.l, d); this.fleet.put(p.n, k, Math.hypot(d, y - p.m[13]), p.m, p.c);
+      if (d > this.reach.at(-1) || d > 45 && !everywhere && (dx * fx + dz * fz) / d < .3) continue;
+      this.shade.put(p.x, p.surface, p.z, p.yaw, k.w, k.l, d); const off = Math.hypot(d, y - p.m[13]);
+      this.fleet.put(p.n, this.shadows ? k.standing : k, off, p.m, p.c); this.shadows?.put(p.n, k.standing.shade, off, p.m, p.c);
     }
-    this.fleet.end();
+    this.fleet.end(); this.shadows?.end();
     for (const t of this.#rows.keys()) this.#bases(t, at);
     this.shade.end();
   }

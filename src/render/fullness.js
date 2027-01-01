@@ -70,8 +70,8 @@ export class Fullness {
 
 /** Fills the street to the level this device had last time, and follows the speed from there. `see(k)` sets how far
     off small things are drawn. */
-export function fillStreet({ traffic, people, see, store, budget }) {
-  const phone = !!budget, most = budget ?? { cars: 180, people: 380, reach: 1 };
+export function fillStreet({ traffic, people, see, store, budget, hi = true }) {
+  const phone = !!budget, most = budget ?? (hi ? { cars: 180, people: 380, reach: 1 } : { cars: 92, people: 205, reach: .7 });
   const full = new Fullness(store.get(KEPT, phone ? 0 : TOP - 1), phone ? 20 : 8);
   function fill() {
     const { cars, people: walkers, reach } = street(full.level, most, phone);

@@ -1,3 +1,4 @@
+import {streamingHeight, CRUISE_VORTEX, MAX_VORTEX} from '../src/shared/aircraft.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {planTiles, mobileBuildBudget} from '../src/street/stream.js';
@@ -70,4 +71,17 @@ test('107 m flight prefetches without street builds and restores detail on desce
   assert.deepEqual(t.queue,[]);
   planTiles(t,350,0,[668,0],false,13);
   assert.ok(t.queue.length>=2);
+});
+
+test('Vortex restores street detail at 138 m when slowing to cruise or hovering',()=>{
+  const t=street();
+  const me={travel:'vortex', h:138, clearance:138, v:MAX_VORTEX};
+  for(const v of [MAX_VORTEX, CRUISE_VORTEX, MAX_VORTEX, 0]){
+    me.v=v;
+    const height=streamingHeight(me);
+    planTiles(t,350,0,[0,0],false,10,height);
+    assert.equal(height,v===MAX_VORTEX ? 138 : 0);
+    assert.equal(t.queue.length,v===MAX_VORTEX ? 0 : 2);
+  }
+  assert.equal(streamingHeight({...me,v:MAX_VORTEX,clearance:30}),30);
 });
