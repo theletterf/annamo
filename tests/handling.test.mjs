@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {driveScooter,driveWheels,kick,bounce,upset} from '../src/player/handling.js';
+import {driveCar,driveScooter,kick,bounce,upset} from '../src/player/handling.js';
+import {driveBicycle} from '../src/player/bicycle.js';
 import {switchTravel} from '../src/player/travel.js';
 
 function player(id){
@@ -11,7 +12,8 @@ function player(id){
 const run=(seconds,step)=>{ for(let i=0;i<Math.round(seconds*100);i++) step(); };
 const ride=(me,{go=0,brake=0,turn=0,boost=false,skid=false}={})=>me.travel==='scooter'
   ? driveScooter(me,.01,{go,brake,turn,boost,skid})
-  : driveWheels(me,.01,go,brake,turn,boost,{skid});
+  : me.travel==='bike' ? driveBicycle(me,.01,{go,brake,turn,boost,skid})
+  : driveCar(me,.01,go,brake,turn,boost,{skid});
 
 test('each gets to speed, stops, and turns the way it is steered',()=>{
   for(const [id,top,boost] of [['bike',12.5,true],['scooter',12.5,false],['car',120/3.6,false]]){
