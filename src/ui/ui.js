@@ -2,6 +2,7 @@ import * as FACTS from '#city/facts';
 import { canvas } from '../shared/util.js';
 import { TILE } from '../shared/land.js';
 import { arrow, dot, metroMark, pinMark, short, wayLine } from './mapMarks.js';
+import { drawPast } from './pastMap.js';
 import { nearestAlong } from '../shared/line.js';
 export { bigMap } from './bigMap.js';
 const $ = s => document.querySelector(s);
@@ -26,12 +27,13 @@ function roadAt(tiles, x, z, y) {
 export function streetFinder(tiles) { return (x, z, y = null) => { const own = y === null ? '' : roadAt(tiles, x, z, y); if (own) return own; let b = 26, w = ''; for (const t of tiles.ready) { if (tiles.far(t.i, t.j, x, z) > 26) continue; const X = x - t.ox, Z = z - t.oz; for (const [n, L] of t.W.names) for (const p of L) for (let i = 0; i + 3 < p.length; i += 2) { const a = p[i], c = p[i + 1], dx = p[i + 2] - a, dz = p[i + 3] - c, k = nearestAlong(X, Z, a, c, dx, dz), q = Math.hypot(X - a - dx * k, Z - c - dz * k); if (q < b) { b = q; w = n; } } } return w; }; }
 /** A message over the street. `busy`: with a bar, for something that is still on its way. */
 export const say = (t, small = '', ms = 2600, busy = false) => { const e = $('#tell'); e.textContent = t; if (small) { const s = document.createElement('small'); s.textContent = small; e.append(s); } if (busy) { const bar = document.createElement('i'); bar.className = 'wait'; e.append(bar); } e.classList.add('on'); clearTimeout(say.t); say.t = setTimeout(() => e.classList.remove('on'), ms); };
-export function mini(cv, tiles, me, stations, metro, pin = null, leg = null) {
+export function mini(cv, tiles, me, stations, metro, pin = null, leg = null, past = null) {
   const g = cv.getContext('2d'), n = cv.width, z = 1.15;
   g.save(); g.clearRect(0, 0, n, n); g.beginPath(); g.arc(n / 2, n / 2, n / 2, 0, 7); g.clip();
   g.fillStyle = '#e9e4d8'; g.fillRect(0, 0, n, n);
   g.translate(n / 2, n * .62); g.rotate(-me.yaw); g.scale(z, z);
   for (const t of tiles.at.values()) if (t.map && tiles.far(t.i, t.j, me.x, me.z) < 190) g.drawImage(t.map, t.ox - me.x, t.oz - me.z, TILE + .4, TILE + .4);
+  if (past) drawPast(g, past, me.x, me.z, .3, (x, z, size) => Math.hypot(x + size / 2 - me.x, z + size / 2 - me.z) < 150 + size);
   if (leg) wayLine(g, [leg], (x, y) => [x - me.x, y - me.z], 6);
   g.fillStyle = '#d8232a'; for (const q of stations) if (Math.abs(q[0] - me.x) + Math.abs(q[1] - me.z) < 260) dot(g, q[0] - me.x, q[1] - me.z, 5);
   for(const [x,z,,,kind] of metro) if(Math.hypot(x-me.x,z-me.z)<160) {

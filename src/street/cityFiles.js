@@ -23,13 +23,13 @@ export async function cityFile(name) {
 /** Brings what is known about the city and hands each part to those who use it. Only the first four files must be there. */
 export async function loadCity() {
   const maybe = (name, use) => cityFile(name).then(use).catch(() => {});
-  let front = null, river = null, harbor = {}, tours = [], busNames = [];
+  let front = null, river = null, harbor = {}, tours = [], busNames = [], past = null;
   const [city, heights, houses, skins, trades, botany, borders, metro, rails] = await Promise.all([
     cityFile('city.json'), cityFile('heights.json'), cityFile('facades.json'), cityFile('skins.json'),
     cityFile('trades.json').catch(() => []), cityFile('botany.json').catch(() => ({})), cityFile('lights.json').catch(() => ({})),
     cityFile('metro.json').catch(() => []), cityFile('subway.json').catch(() => []),
     maybe('places.json', setPlaces), maybe('uses.json', setUses), maybe('ages.json', setAges), maybe('platforms.json', setStands),
-    maybe('bus_names.json', d => { busNames = d; }), maybe('tours.json', d => { tours = d; }), maybe('seafront.json', d => { front = d; }), maybe('river.json', d => { river = d; }), maybe('harbor.json', d => { harbor = d; }),
+    maybe('bus_names.json', d => { busNames = d; }), maybe('tours.json', d => { tours = d; }), maybe('seafront.json', d => { front = d; }), maybe('history.json', d => { past = d; }), maybe('river.json', d => { river = d; }), maybe('harbor.json', d => { harbor = d; }),
     maybe('portground.json', setPortGround), loadIndustry()
   ]);
   land.load(heights);
@@ -44,5 +44,5 @@ export async function loadCity() {
   setBorders(borders);
   city.metro = metro.slice();
   city.busStops = busNames;
-  return { city, metro, rails, tours, busNames };
+  return { city, metro, rails, tours, busNames, past };
 }

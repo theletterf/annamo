@@ -166,7 +166,7 @@ class BigMap {
     const place = city.launches?.find(s => close(view.scr(s.x, s.z), 14)) ?? on(painter.stops, 16); if (place) return this.pick(place);
     const metro = on(painter.marks, 15); if (metro) return this.visit(metro, metro[4] === 'tram' ? WORDS.tram : 'Metro', preview);
     const dock = this.dockAt(x, y, 22 * r); if (dock) return this.visit(dock, WORDS.bikes, preview);
-    this.pick(on(painter.finds, 18) ?? (pin && close(view.scr(pin.x, pin.z), 22) ? { ...pin, sub: 'Waypoint' } : this.street(...view.world(x, y))));
+    this.pick(on(painter.olds, 16) ?? on(painter.finds, 18) ?? (pin && close(view.scr(pin.x, pin.z), 22) ? { ...pin, sub: 'Waypoint' } : this.street(...view.world(x, y))));
   }
   dockAt(x, y, m) { let n = null; for (const s of this.stations) { const [a, c] = this.view.scr(s[0], s[1]), q = Math.hypot(a - x, c - y); if (q < m) { m = q; n = s; } } return n; }
   street(x, z) { return this.opts.slopeAt(x, z) ?? { name: nearestLabel(this.city, x, z), x, z, kind: 'spot', sub: 'Street' }; }

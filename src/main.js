@@ -59,7 +59,8 @@ import { say, bigMap } from './ui/ui.js';
 import { loadWater } from './nature/water.js';
 import { makeDoor } from './player/parcel.js';
 import { keepRide, keptRide, store } from './shared/store.js';
-import { loadCity } from './street/cityFiles.js';
+import { cityFile, loadCity } from './street/cityFiles.js';
+import { makeHistory } from './history/index.js';
 import { Walls } from './street/walls.js';
 import { makeNoonGun } from './sound/noonGun.js';
 import { makeDayClock } from './ui/dayClock.js';
@@ -162,7 +163,7 @@ async function boot(saved = {}) {
     loadImages(()=>++n)]);
   gathered.catch(()=>{}); // told where it is waited for
   await step(.02, 'Unfolding the map');
-  const { city, metro, rails, tours, busNames } = await loadCity();
+  const { city, metro, rails, tours, busNames, past } = await loadCity();
   setUploader(renderer);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 9000), pace = new Pace(), solid = new Walls();
   // The scene never moves. Left to update itself, it had three.js work out the place of everything in it anew for every picture.
@@ -311,10 +312,14 @@ async function boot(saved = {}) {
   traffic.setQuiet(people.zombies,me);
   const jobs = !!FACTS.COURIER && !PLACE; // the doors of the courier are in the city alone
   if (!jobs) { $('#courierMode').remove(); $('#vanMode').remove(); } // the van drives the courier's routes
-  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, here: whereabouts, sound, say }, game), { delivery } = modes;
-  game.hunt = modes.hunt;
+  const history = makeHistory({ scene, load: id => cityFile(`history-${id}.json`) });
+  if (!past) $('#pastMode').remove();
+  big.past = () => history.plans;
+  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, here: whereabouts, sound, say, journeys, history, past }, game), { delivery } = modes;
+  game.hunt = modes.hunt; game.past = modes.past;
   if (jobs && Q.has('courier') && !BENCH && !people.zombies) modes.choose('courier');
   else if (jobs && Q.has('van') && !BENCH && !people.zombies) modes.choose('van');
+  else if (past && Q.has('past') && !BENCH && !people.zombies) modes.choose('past', Q.get('past'));
   else modes.draw();
   let lastThud = -1;
   people.impact = () => {
@@ -337,7 +342,7 @@ async function boot(saved = {}) {
   } });
   const hints = makeHints({ trip, me, pad, say, launches: () => city.launches.length > 0 });
   const hud = makeHud({ $, drone, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, hunt: modes.hunt, pilot, found, seen, trail, liftSite: lift.site,
-    way, doors: trips });
+    way, doors: trips, past: () => history.plans });
   const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
   const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, native, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
   Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
@@ -349,7 +354,7 @@ async function boot(saved = {}) {
   cover.open();
   // For the tests, the speed test and whoever looks around in the console.
   window.__game = {
-    behind, settled, onboard, aranya, lizard, below, weather, me, post, sky, sound, tiles, far, forest, port, city, solid, H, guide, pilot, radio, big, parcelAt, cam, scene, renderer, act, key, traffic, people,
+    behind, settled, history, onboard, aranya, lizard, below, weather, me, post, sky, sound, tiles, far, forest, port, city, solid, H, guide, pilot, radio, big, parcelAt, cam, scene, renderer, act, key, traffic, people,
     frame: loop.frame, fit: viewSize.later, picture: dt => picture.draw(dt, viewSize.height),
     ascend: trips.ascend, descend: trips.descend, ride: journeys.toRoad, choose: modes.choose, setHour: dayClock.set,
     get restart() { return standing(); },

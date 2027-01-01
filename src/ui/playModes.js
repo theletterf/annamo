@@ -3,11 +3,12 @@ import { ordinary } from '../player/travel.js';
 import { cityFile } from '../street/cityFiles.js';
 import { makeDelivery } from './delivery.js';
 import { wireModes } from './modes.js';
+import { makeTimeTravel } from './timeTravel.js';
 import { makeVanHunt } from './vanHunt.js';
 
-/** What one plays, one mode at a time: free, courier, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
+/** What one plays, one mode at a time: free, courier, time travel, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
     and what is left of the time on screen. */
-export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, here, sound, say }, game) {
+export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, here, sound, say, journeys, history, past: known }, game) {
   let mode = people.zombies ? 'zombies' : 'free';
   const courier = () => game.courier, head = $('#jobHead');
   const delivery = makeDelivery({ $, courier, me, here, store, sound, say });
@@ -31,7 +32,8 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   }
   const jobs = wireModes({ $, courier, by: () => me.travel, here, choose, drop: () => delivery.drop(), take });
   const hunt = makeVanHunt({ $, me, trip, store, traffic, sound, say, here });
-  const draw = () => { jobs(mode); hunt.draw(); };
+  const past = makeTimeTravel({ $, history, known, store, me, here, say, go(p) { act.menu(); journeys.jump([p.x, p.z, p.name]); } });
+  const draw = () => { jobs(mode); hunt.draw(); past.draw(); };
 
   /** Who is out: the usual, only walkers after the rider (zombies), or nobody at all (the last van). */
   function setStreets(zombies, deserted) {
@@ -58,7 +60,9 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
       board.classList.remove('busy');
     }
   }
-  function choose(to) {
+  /** `more`: with time travel, the period to begin with. */
+  function choose(to, more) {
+    if (mode === 'past') past.stop();
     mode = to;
     if (mode !== 'courier') delivery.drop();
     const gone = mode === 'zombies' || mode === 'van'; // no buses, no trams
@@ -67,8 +71,9 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
     setStreets(mode === 'zombies', mode === 'van');
     if (mode === 'van') hunt.start();
     else hunt.stop();
+    if (mode === 'past') past.start(more);
     draw();
     if (mode === 'courier' && !game.courier) openOffice();
   }
-  return { choose, draw, delivery, hunt };
+  return { choose, draw, delivery, hunt, past };
 }
