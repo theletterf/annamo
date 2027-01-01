@@ -29,7 +29,7 @@ export const small = () => false;
 export const falls = () => {};
 /** Street furniture in the city's own shape, each a function that gives a geometry: `fountain`, `lamp` and `lampGlow` (what shines on it), `lampFar` (a simple `lamp` for farther off),
     `bench` (the metal one), `shelter`, `signal` and `walk` (the lenses stay where they are), `basket`, `bin(color, kind)`, `topBin(color, kind)` (containers of another make, where
-    TOP_BINS in the city's facts.js puts them), `bollards` (a list, in the order of src/street/streetPosts.js). And `men`, the
+    TOP_BINS in the city's facts.js puts them), `binFar(shape)` and the colors `waste` that it is dyed in (src/street/bins.js), `bollards` (a list, in the order of src/street/streetPosts.js). And `men`, the
     colors and heights of the red and the green man. What is left out looks as in src/nature/nature.js. */
 export const PROPS = {};
 /** What buses wear on their sides, by their paint in BUSES (facts.js): `width` in metres, `draw(ctx)` on 512 by 128 dots, and `coat`, shader code that paints the side

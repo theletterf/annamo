@@ -12,8 +12,9 @@ import { photo, relief } from '../buildings/textures.js';
 import { parkedBike, dockedMat } from '../traffic/bike.js';
 import { wet } from '../sky/weather.js';
 import { scuff } from '../buildings/grime.js';
+import { setBins } from '../street/bins.js';
 import { PROPS, inPark, seafront, spots } from '#city/scenery';
-import * as FACTS from '#city/facts';
+import { PINE_SIZE } from '#city/facts';
 export { wind } from '../sky/breeze.js';
 let flora = null;
 function seeds(hi) {
@@ -112,7 +113,7 @@ export function* plant(t,hi) {
   t.W.trees.forEach(([x,z,k],i)=>{
     const code=data?.length===t.W.trees.length ? data[i] : '-';
     const [width,height,shape,color,bole]=trees[code]??trees[['p','a','d','n'][k]];
-    const pine=shape==='umbrella' ? FACTS.PINE_SIZE : 1; // Rome's pines are old and tall
+    const pine=shape==='umbrella' ? PINE_SIZE : 1; // Rome's pines are old and tall
     const a=x+t.ox,b=z+t.oz, s=(.83+.33*hash(i,3,S))*(inPark(a,b) ? .72 : 1)*pine; // the trees of such a park are a few years old
     const pos=[x,t.height(x,z),z,hash(i,S)*6.3];
     const row=[...pos,[width*s,height*s,width*s]];
@@ -180,11 +181,6 @@ function wares() {
   K.mast = [merge([rod([0, 0, 0], [0, 5.6, 0], .09, '#4c524e', .07), rod([0, 5.5, 0], [0, 5.8, 3.4], .055, '#4c524e', .04)]), m, { far: 260 }];
   K.bulb = [PROPS.lampGlow?.() ?? merge([box(.22, .03, .6, 0, 7.64, 1.75), box(.18, .03, .3, 0, 4.65, -.85)]), bulb, { far: 800, shadow: false }]; K.wallBulb = [box(.19, .32, .19, 0, 4.82, .75), bulb, { far: 800, shadow: false }];
   K.shade = [parasol(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: .9 }), { far: 300 }]; K.bike = [parkedBike(), dockedMat, { far: 130 }];
-  // containers: a rounded grey body on feet, the lid in the colour of what goes in, and a mouth on the pavement side
-  const WASTE = ['#5b6063', '#8a5a33', '#e2bb22', '#2463ad', '#2f8a4e'];
-  K.bins = WASTE.map((c, t) => { if (PROPS.bin) return [PROPS.bin(c, t), m, { far: 210 }]; const sh = new THREE.Shape(); sh.moveTo(-.5, .12); sh.lineTo(.5, .12); sh.lineTo(.55, 1.1); sh.quadraticCurveTo(.55, 1.5, .1, 1.56); sh.lineTo(-.25, 1.56); sh.quadraticCurveTo(-.55, 1.5, -.55, 1.1); sh.closePath(); const body = new THREE.ExtrudeGeometry(sh, { depth: 1.26, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 2, curveSegments: 6 }).translate(0, 0, -.63).rotateY(-Math.PI / 2), g0 = tint(body, '#8f9597'), p = g0.attributes.position, k = g0.attributes.color, L = new THREE.Color(c); for (let i = 0; i < p.count; i += 3) if ((p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3 > 1.13) for (let q = 0; q < 3; q++) L.toArray(k.array, (i + q) * 3);
-    return [merge([g0, box(.72, .3, .05, 0, 1.2, .55, t === 0 || t === 1 ? c : '#17191a'), box(.42, .34, .02, 0, .72, .56, c), box(1.2, .06, .05, 0, .2, .53, '#3b3f41'), ...[-.5, .5].flatMap(x => [...[-.38,.38].map(z=>rod([x-.05,.066,z],[x+.05,.066,z],.066,'#212326'))])]), m, { far: 210 }]; });
-  K.topBins = PROPS.topBin ? WASTE.map((c, t) => [PROPS.topBin(c, t), m, { far: 210 }]) : K.bins; // where the city says so, in TOP_BINS
   K.man = (PROPS.men ?? [['#ff3a28', 2.43], ['#35ff86', 2.18]]).map(([c, y]) => [new THREE.CircleGeometry(.085, 10).translate(0, y, .205), new THREE.Color(c)]); K.lens = [['#ff2a1c', 3.22], ['#ffb019', 2.95], ['#2bff7a', 2.68]].map(([c, y]) => [new THREE.CircleGeometry(.09, 10).translate(0, y, .215), new THREE.Color(c)]); K.glow = new THREE.MeshBasicMaterial({ color: '#fff' }); return K;
 }
 export function* furnish(t) {
@@ -206,8 +202,7 @@ export function* furnish(t) {
   const metal=r=>hubs.some(([x,z])=>Math.abs(x-r[0])+Math.abs(z-r[2])<8)||hash(Math.floor((r[0]+t.ox)/65),Math.floor((r[2]+t.oz)/65),93)<.22;
   t.many(K.bench,benches.filter(r=>!metal(r)));
   t.many(K.metalBench,benches.filter(metal));
-  t.many(K.rack, at(T.rack)); yield; const top = r => !!FACTS.TOP_BINS?.some(([x, z, far]) => Math.hypot(r[0] + t.ox - x, r[1] + t.oz - z) < far);
-  for (const [kit, on] of [[K.bins, false], [K.topBins, true]]) kit.forEach((k, i) => t.many(k, T.bins.filter(r => r[3] === i && top(r) === on).map(r => [r[0], y(r[0], r[1]), r[1], r[2], 1]))); yield;
+  t.many(K.rack, at(T.rack)); yield; setBins(t, y, K.rack[1]); yield;
   const stops=at(T.bus).map((r,i)=>[r[0],r[1],r[2],r[3]+(T.bus[i][3]>0?Math.PI:0),1]);
   t.adFaces=shelterFaces(stops,t.ox,t.oz);
   t.many(K.bus,stops);
