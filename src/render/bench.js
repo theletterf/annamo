@@ -38,6 +38,27 @@ export function verdict({fps,low}) {
   return 'Too slow for this picture setting.';
 }
 
+// Sample the renderer counters without retaining any scene objects.
+// These estimates exclude driver allocations and the browser compositor.
+export function gpuMemory(memory) {
+  const snapshot=()=>({bytes:memory.total, textures:memory.textures, programs:memory.programs});
+  const start=snapshot();
+  let peak=start.bytes;
+  return {
+    sample(){ peak=Math.max(peak,memory.total); },
+    result(){ return {start, end:snapshot(), peak:Math.max(peak,memory.total)}; }
+  };
+}
+
+function memoryLines(stats) {
+  if(!stats) return [];
+  const {start,end,peak}=stats, mib=n=>Math.round(n/1048576);
+  return [
+    `WebGPU resources tracked by three.js (MiB): ${mib(start.bytes)} start, ${mib(peak)} peak, ${mib(end.bytes)} end`,
+    `Textures: ${start.textures} → ${end.textures}, shader programs: ${start.programs} → ${end.programs}`
+  ];
+}
+
 export function report(r,about) {
   const v=n=>n.toFixed(n<100?1:0);
   return [`${CITY} speed test (${about.version})`,
@@ -48,7 +69,8 @@ export function report(r,about) {
     `Picture: ${about.quality}, ${about.width} x ${about.height}${about.edges ? ', smooth edges' : ''}${about.rain ? ', in the rain' : ''}`,
     ...(about.paced ? ['The browser gives 30 pictures a second at most here, as in low power mode'] : []),
     `Graphics: ${about.gpu}`, ...(about.card ? [about.card] : []),
-    `Memory: ${about.memory}`,`Ready to ride after ${v(about.ready/1000)} s`,...(about.arrived ? [`Every picture there after ${v(about.arrived/1000)} s`] : []),...(about.why ?? [])].join('\n');
+    `JavaScript heap: ${about.memory}`,...memoryLines(about.resources),
+    `Ready to ride after ${v(about.ready/1000)} s`,...(about.arrived ? [`Every picture there after ${v(about.arrived/1000)} s`] : []),...(about.why ?? [])].join('\n');
 }
 
 export function makeBench(game,about) {
@@ -56,12 +78,14 @@ export function makeBench(game,about) {
   let time=0, skip=30, done=false, from=null, lap=null, lapTime=0; // from: where on the route the laps start, in seconds
   const why=about.why && watch.webgl;
   const gpu=game.renderer.isWebGPURenderer, gl=gpu ? null : game.renderer.getContext(), info=gl?.getExtension('WEBGL_debug_renderer_info');
+  const resources=gpu ? gpuMemory(game.renderer.info.memory) : null;
   function finish() {
     done=true;
     const r=summary(frames,busy);
     const all={...about, stationary:ROUTE.speed===0, why:[...breakdown(rows),...(from!==null ? (lapsOf(about.why)===LAPS ? lapReport(lapped) : turnsReport(lapped,about.why)) : [])], gpu:gpu ? 'WebGPU'+(game.renderer.crowd ? ', trees and furniture culled on the card' : '') : gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
       width:game.renderer.domElement.width, height:game.renderer.domElement.height,
       memory:performance.memory ? Math.round(performance.memory.usedJSHeapSize/1048576)+' MB' : 'not reported'};
+    if(resources) all.resources=resources.result();
     window.__bench={...r,...all};
     $('#benchVerdict').textContent=verdict(r);
     text.textContent=report(r,all);
@@ -97,6 +121,7 @@ export function makeBench(game,about) {
     sample(ms,working) {
       if(done) return;
       if(document.hidden) return;
+      resources?.sample();
       // What the ride does not wait for would disturb the count while it comes in.
       if(!about.arrived) return;
       // The first frames still compile shaders and upload the starting streets.

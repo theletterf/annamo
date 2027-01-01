@@ -1,18 +1,20 @@
 import { installSnow } from '../shared/snowCover.js';
 import { FAULT, MOBILE } from '../shared/detail.js';
 import { REACH, THREE } from '../shared/util.js';
-import { guardDevice } from './graphics.js';
+import { guardDevice, tryWebGPU } from './graphics.js';
 import { RETRO, facets } from './retro.js';
 import { nearFirst } from './shroud.js';
 import { keepVariants } from './variants.js';
 import { PHONE } from '../shared/spent.js';
 
-async function webgpu(view) {
-  if (!new URLSearchParams(location.search).has('webgpu') || !navigator.gpu || RETRO) return null;
+async function webgpu(view, log) {
+  if (!new URLSearchParams(location.search).has('webgpu') || !navigator.gpu || RETRO || !tryWebGPU(window)) return null;
   try {
+    log.begin('WebGPU', () => ({ mode: 'initializing' }));
     const { nativeRenderer } = await import('./gpu.js');
     return await nativeRenderer(view);
   } catch (e) {
+    log.fail('Initialization failed', e);
     console.warn('Using WebGL', e);
     return null;
   }
@@ -32,8 +34,8 @@ function webgl(canvas, refused) {
 }
 /** What draws the city: WebGPU where it is asked for and works, WebGL 2 otherwise, and `renderer` null where there is neither.
     `lost(reason)` is called when WebGPU gives up; `recover` does so for any other reason. */
-export async function makeRenderer(canvas, hi, lost) {
-  const gpu = await webgpu(canvas), native = !!gpu;
+export async function makeRenderer(canvas, hi, lost, log) {
+  const gpu = await webgpu(canvas, log), native = !!gpu;
   if (RETRO) facets();
   installSnow();
   let blocked = false;

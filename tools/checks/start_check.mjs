@@ -182,7 +182,7 @@ async function main() {
     }
     if(flag('webgpu')){
       const full=flag('full');
-      const path=(flag('mobile') ? low.replace('&q=low','') : low.replace('q=low',full?'q=high':'q=low'))+'&webgpu=1';
+      const path=(flag('mobile') ? low.replace('&q=low','') : low.replace('q=low',full?'q=high':'q=low'))+'&webgpu=1'+(flag('slow')?'&slow':'');
       const gpu=await start(browser,path,'WebGPU',true);
       const failures=await gpu.page.evaluate(async()=>{
         const g=window.__game, r=g.renderer;
@@ -209,6 +209,14 @@ async function main() {
       if(problems.length) throw Error(problems.join('\n'));
       if(flag('recovery')){
         const page=gpu.page;
+        // The static preview has no reporting Worker. Keep the deliberate
+        // failure out of production crash reports on published copies too.
+        await page.route(new URL('/report',page.url()).href,route=>{
+          const request=route.request();
+          if(request.method()==='POST' && request.postData()?.includes('Simulated render failure'))
+            return route.fulfill({status:204});
+          return route.continue();
+        });
         const expected=await page.evaluate(()=>{
           const g=window.__game;
           g.renderer.render=()=>{throw Error('Simulated render failure');};

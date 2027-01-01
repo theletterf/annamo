@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { START, BENCH } from '#city/facts';
-import { summary, verdict, report, routeFor } from '../src/render/bench.js';
+import { summary, verdict, report, routeFor, gpuMemory } from '../src/render/bench.js';
 
 test('Steady frames give their own rate, and stutters are counted by cause',()=>{
   const frames=Array(3600).fill(1000/60), busy=frames.map(()=>false);
@@ -31,4 +31,18 @@ test('the stationary test stays at the city start and leaves the riding route al
   assert.equal(routeFor(null),BENCH);
   const text=report(summary([20]),{stationary:true,ready:1000});
   assert.match(text,/Stationary at the starting point/);
+});
+
+test('the speed test separates WebGPU resource estimates from the JavaScript heap',()=>{
+  const mib=1048576, memory={total:10*mib,textures:2,programs:3};
+  const track=gpuMemory(memory);
+  memory.total=40*mib;
+  track.sample();
+  Object.assign(memory,{total:25*mib,textures:5,programs:8});
+  const resources=track.result();
+  const text=report(summary([20]),{ready:1000,memory:'12 MB',resources});
+  assert.match(text,/JavaScript heap: 12 MB/);
+  assert.match(text,/10 start, 40 peak, 25 end/);
+  assert.match(text,/Textures: 2 → 5, shader programs: 3 → 8/);
+  assert.doesNotMatch(report(summary([20]),{ready:1000}),/WebGPU resources/);
 });

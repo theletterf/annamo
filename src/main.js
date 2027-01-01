@@ -1,4 +1,6 @@
 import { localDay, rhythms } from './shared/rhythms.js';
+import { graphicsLog, graphicsSample } from './shared/graphicsLog.js';
+import { showGraphicsLog } from './ui/graphicsLog.js';
 import { crash } from './shared/crash.js';
 import { makeFlight } from './player/flight.js';
 import { makeDrone } from './player/drone.js';
@@ -94,6 +96,7 @@ import { makePhotoMode } from './ui/photoMode.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 const BENCH = Q.has('bench');
 if (BENCH) steady();
+const log = graphicsLog(window, __VERSION__, showGraphicsLog);
 let recover;
 
 /** Where the ride begins: at the city's own start, where one last was, or where the address says. */
@@ -153,13 +156,21 @@ async function boot(saved = {}) {
     mute: store.get('mute', false)
   };
   const hi = opt.q === 'high', still = Q.has('still');
-  const drawing = await makeRenderer($('#view'), hi, reason => withoutWebGPU(reason, window.__game?.restart ?? saved.me, opt.hour));
+  const drawing = await makeRenderer($('#view'), hi, (reason, source) => {
+    log.fail(source, reason, true);
+    withoutWebGPU(reason, window.__game?.restart ?? saved.me, opt.hour);
+  }, log);
   const { renderer, native, view } = drawing;
-  if (!renderer) return failed(drawing.blocked ? NO_3D : 'This browser can’t draw 3D (WebGL 2 is off or missing).');
+  log.begin(native ? 'WebGPU' : 'WebGL 2', () => graphicsSample(renderer, window.__game, opt.q, opt.hour));
+  if (!renderer) {
+    const why = drawing.blocked ? NO_3D : 'This browser can’t draw 3D (WebGL 2 is off or missing).';
+    log.fail('Initialization failed', why);
+    return failed(why);
+  }
   ({ recover } = drawing);
-  if (!native) crash.drawsWith(cardName(renderer.getContext()));
+  crash.drawsWith(native ? 'WebGPU' : cardName(renderer.getContext()));
   watchPicture($('#view'), {
-    lost() { pictureLost(); crash.report('graphics lost', 'the browser took the 3D picture away'); },
+    lost() { log.fail('Context lost', 'WebGL context lost', true); pictureLost(); crash.report('graphics lost', 'the browser took the 3D picture away'); },
     back: () => again(new URL(location.href), window.__game?.restart ?? saved.me, opt.hour),
     gone: () => stuck($, NO_3D)
   });
@@ -186,7 +197,9 @@ async function boot(saved = {}) {
   const count=setInterval(()=>progress(.05+n/NIMG*.25),100);
   try { await gathered; } finally { clearInterval(count); }
   bringDisplays();
-  begin(native ? null : renderer, SLOW);
+  // WebGPU waits for these pictures before the first frame. Deferring
+  // them until the ride starts would deadlock on a slow connection.
+  begin(renderer, SLOW && !native);
   await step(.32, 'Raising the hills');
   const far = world.far = buildFar(scene, city, hi, me);
   await step(.33, 'Raising the hills'); // between the big pieces the page gets to draw and listen
@@ -398,7 +411,8 @@ async function boot(saved = {}) {
 }
 const go = saved => boot(saved).catch(e => {
   crash.report('start failed', e);
-  if (recover) return recover(e);
+  if (recover) return recover(e, 'Startup exception');
+  log.fail('Startup exception', e);
   console.error(e);
   failed('Something failed while building the city: ' + e.message);
 });
