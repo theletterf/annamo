@@ -6,6 +6,6 @@
     "floor": 16000,
     "mix": [[0, 10000], [0, 8400], [1, 7700], [3, 10000], [2, 10000], [4, 8500]],
     "without": ["Borgo", "Campitelli", "Campo Marzio", "Città del Vaticano", "Colonna", "Parione", "Pigna", "Ponte", "Regola", "Sant'Angelo", "Sant'Eustachio", "Trastevere", "Trevi",
-      "EUR", "Fonte Ostiense", "Giuliano-Dalmata", "Tor di Valle", "Torrino"]
+      "Cecchignola", "EUR", "Fonte Ostiense", "Giuliano-Dalmata", "Mezzocammino", "Tor de' Cenci", "Tor di Valle", "Torrino", "Vallerano"]
   }
 }
