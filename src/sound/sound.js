@@ -146,7 +146,7 @@ export function makeSound() {
     /** Skids of the rider's own ride; its engine is mixed with the others, in street(). */
     motor(v, go, brake, boost, mode = 'scooter', slip = 0) { around?.ride(v, mode, slip); },
     /** The street round the rider. at: {trees, tables, sea, park, bells} within earshot, 0..1 */
-    street(live, me, cars, hour, at, rail = [], quiet = false, people = [], zombies = false, inside = false, side = 0) {
+    street(live, me, cars, hour, at, rail = [], quiet = false, people = [], zombies = false, inside = false, side = 0, up = 0) {
       if (!s) return;
       const t = s.now; s.street.gain.setTargetAtTime(live ? 1 : 0, t, .25);
       if (!live) { clips(false, me, people, at, hour); motors(me, [], false); return; }
@@ -156,7 +156,7 @@ export function makeSound() {
       const byDay = around.spot(at, me, hour, quiet || zombies || at.deserted, around.shower);
       around.town(hour, at.tables, quiet, byDay); around.nature(at.trees, at.sea ?? 0, at.park ?? 0, 1 - day);
       const near = quiet || zombies ? [] : nearest(cars.concat(rail), me);
-      motors(me, near, audible, (pan, d) => { if (audible) s.shot('air-brake', { v: .25 / (1 + (d / 6) ** 1.5), to: s.place(pan) }); }, inside, side); clips(audible, me, people, at, hour, zombies, near);
+      motors(me, near, audible, (pan, d) => { if (audible) s.shot('air-brake', { v: .25 / (1 + (d / 6) ** 1.5), to: s.place(pan) }); }, inside, side); clips(audible, me, people, at, hour, zombies, near, Math.max(up, me.h ?? 0));
       around.sometimes(t, at, me, day, quiet);
     }
   };

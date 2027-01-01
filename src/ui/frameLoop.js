@@ -128,7 +128,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     const { birds } = people;
     if (birds.rose && alive) sound.flutter(birds.rose, me);
     if (birds.rose) birds.rose = null;
-    sound.street(rides() || trip.mode === 'fly' && trip.fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies, trip.view === 0, Math.sin(me.yaw + cam.rotation.y));
+    sound.street(rides() || trip.mode === 'fly' && trip.fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies, trip.view === 0, Math.sin(me.yaw + cam.rotation.y), cam.position.y - (me.gy ?? me.y));
   }
 
   function above(now, dt, raw, interval) {
