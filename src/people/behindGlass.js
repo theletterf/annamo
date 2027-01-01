@@ -66,12 +66,12 @@ function openNear(me, near, hour) {
   return found.sort((a, b) => a[0] - b[0]).map(f => f[1]);
 }
 /** Some shops are empty; where one eats or drinks, two sit down to it at meal times. */
-const howMany = (p, rush) => hash(p.seed, 911) > .78 ? 0 : p.room < 4 && rush && p.w > 2.6 ? 2 : 1;
-const doing = seed => seed < .25 ? PHONE : seed < .5 ? TALK : WAIT;
+function howMany(p, rush) { return hash(p.seed, 911) > .78 ? 0 : p.room < 4 && rush && p.w > 2.6 ? 2 : 1; }
+function doing(seed) { return seed < .25 ? PHONE : seed < .5 ? TALK : WAIT; }
 /** A car on the move, not a bus. */
-const moving = c => c.e && !c.board && !c.inside && c.y !== undefined;
+function moving(c) { return c.e && !c.board && !c.inside && c.y !== undefined; }
 /** Whether somebody sits in this seat: the driver always. */
-const taken = (who, i, bench) => { const one = hash(who * 4096 | 0, i, 31); return i === 0 || (i === 1 ? one <= .36 : bench && one <= .2); };
+function taken(who, i, bench) { const one = hash(who * 4096 | 0, i, 31); return i === 0 || (i === 1 ? one <= .36 : bench && one <= .2); }
 /** From the car's own axes to the city's. */
 const inCar = (c, x, z) => [c.x + Math.cos(c.yaw) * x + Math.sin(c.yaw) * z, c.z - Math.sin(c.yaw) * x + Math.cos(c.yaw) * z];
 /** The two sides of a car and its windscreen. */
