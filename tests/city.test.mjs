@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { HOME, OWN, chosen, cities, fill, load, mentions, outDir, withoutNote, worldOf } from '../tools/city.mjs';
+import { reading } from '../tools/pages.mjs';
 import * as plain from '../src/landmarks/plainScenery.js';
 
 const root = new URL('../', import.meta.url), read = f => readFileSync(new URL(f, root), 'utf8');
@@ -58,16 +59,22 @@ test('The page of every city is complete and has its own address', () => {
   assert.throws(() => fill('{{nothing}}', all[0]), /nothing/);
 });
 
-test('Pages to read beside the game are in the sitemap, and the page leads to them', () => {
-  for (const { id, site } of all) {
-    const at = id === HOME ? 'public/' : `cities/${id}/public/`, pages = readdirSync(new URL(at, root)).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5)).sort();
-    assert.deepEqual([...site.reading.matchAll(/href="\/(\w+)"/g)].map(m => m[1]).sort(), pages, id);
-    const data = /^<script type="application\/ld\+json">(.*)<\/script>\n$/.exec(site.structured);
-    if (site.structured) assert.ok(JSON.parse(data[1])['@graph'].every(d => d.url === site.url), id);
-    if (!pages.length) continue;
-    assert.deepEqual([...read(at + 'sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]), ['', ...pages].map(p => site.url + p), id);
-    assert.ok(read(at + 'robots.txt').includes(`Sitemap: ${site.url}sitemap.xml`), id);
-    for (const p of pages) assert.ok(read(`${at}${p}.html`).includes(`<link rel="canonical" href="${site.url}${p}">`), `${id}: ${p}`);
+test('Pages to read beside the game are in the sitemap, lead to each other, and the game leads to them', () => {
+  const html = read('index.html');
+  for (const c of all) {
+    const files = reading(c), { url } = c.site, page = fill(html, c); if (!c.pages) { assert.deepEqual(files, {}); continue; }
+    const paths = Object.values(c.pages).map(p => p.path); assert.ok(c.pages.en, c.id);
+    assert.deepEqual([...files['sitemap.xml'].matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]), ['', ...paths].map(p => url + p), c.id);
+    assert.ok(files['robots.txt'].includes(`Sitemap: ${url}sitemap.xml`), c.id);
+    for (const p of paths) {
+      const text = files[p + '.html']; assert.ok(page.includes(`href="/${p}"`), `${c.id}: ${p}`);
+      assert.ok(text.includes(`<link rel="canonical" href="${url}${p}">`), `${c.id}: ${p}`); assert.ok(!/undefined|\{\{/.test(text), `${c.id}: ${p}`);
+      for (const o of paths) if (o !== p) assert.ok(text.includes(`href="/${o}"`), `${c.id}: ${p} to ${o}`);
+      for (const n of text.match(/\d+ (guided|giri|rutas|rutes)/g)) assert.equal(parseInt(n), c.tours.length, `${c.id}: ${p} counts the tours wrong`);
+    }
+    for (const [lang, p] of Object.entries(c.pages)) if (lang !== 'en') assert.deepEqual(Object.keys(p.tours), c.tours.map(t => t.id), `${c.id}: ${lang}`);
+    assert.deepEqual(mentions(Object.entries(files).map(([name, text]) => ({ name, text })), all.filter(o => o !== c)), []);
+    assert.ok(JSON.parse(/<script type="application\/ld\+json">(.*)<\/script>/.exec(page)[1])['@graph'].every(d => d.url === url), c.id);
   }
 });
 
