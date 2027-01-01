@@ -23,7 +23,7 @@ class BigMap {
     const { pin, trail, tours, guide, seen, job } = opts; Object.assign(this, { city, go, opts, pin, trail, tours, guide, seen, job });
     this.stations = city.docks; this.g = this.cv.getContext('2d'); this.usual = this.hint.textContent;
     this.view = new MapView(this.cv, city.rect); this.sheets = new MapSheets(city, this.view, this.g, () => this.draw(), () => this.on); this.painter = new MapPainter(this);
-    this.chips = tours.map(t => this.chip(t)); $('#mapTours').append(...this.chips); if (city.launches?.length) this.findChip('△ Launch sites', 'launch'); if (city.sites?.length) this.findChip('∩ Underground', 'underground');
+    this.chips = tours.map(t => this.chip(t)); $('#mapTours').append(...this.chips); if (city.launches?.length) this.findChip('△ Launch sites', 'launch'); if (city.sites?.length) this.findChip('∩ Underground', 'underground'); if (city.museums?.length) this.findChip('π Museums', 'museums');
     for (const p of opts.places ?? []) { const b = button(p.label); b.addEventListener('click', p.go); $('#mapTours').prepend(b); }
     this.wireSearch(); this.wireCard(); this.wirePointer();
     let ratio = 1; this.fit = () => { const was = ratio; ratio = this.view.fit(); return ratio / was; };
@@ -125,7 +125,7 @@ class BigMap {
   catalog() { const n = this.city.metro.length; if (this.known !== n) { this.known = n; this.places = buildPlaces(this.city); } return this.places; }
   clearSearch() { this.search.value = ''; this.hits = []; this.chosen = -1; this.hint.hidden = false; }
   find() {
-    const q = this.search.value.trim(); this.hits = q ? searchPlaces(this.catalog(), q, /^(launch|underground)$/i.test(q) ? Infinity : 8, this.me) : []; if (/^underground$/i.test(q)) this.hits.sort((a, b) => !!b.playable - !!a.playable); this.chosen = this.hits.length ? 0 : -1;
+    const q = this.search.value.trim(); this.hits = q ? searchPlaces(this.catalog(), q, /^(launch|underground|museums)$/i.test(q) ? Infinity : 8, this.me) : []; if (/^underground$/i.test(q)) this.hits.sort((a, b) => !!b.playable - !!a.playable); this.chosen = this.hits.length ? 0 : -1;
     this.hint.hidden = !!q; this.listHits();
   }
   listHits() {

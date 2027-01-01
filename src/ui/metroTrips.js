@@ -1,11 +1,11 @@
 import { waiting } from './wait.js';
 
-/** What the button says in front of an entrance: of the metro, of a place below ground, or of one that is only marked. */
+/** What the button says in front of an entrance: of the metro, of a museum, of a place below ground, or of one that is only marked. */
 function label(stairs, { site, name }) {
   const mark = stairs.querySelector('i');
-  mark.textContent = site ? '∩' : 'M';
+  mark.textContent = site ? site.museum ? 'π' : '∩' : 'M';
   mark.classList.toggle('site', !!site);
-  stairs.querySelector('span').firstChild.data = !site || site.plan ? 'Go down to ' : 'About ';
+  stairs.querySelector('span').firstChild.data = site?.museum ? 'Enter ' : !site || site.plan ? 'Go down to ' : 'About ';
   stairs.querySelector('b').textContent = name;
 }
 /** Whether one may go down now. */
@@ -37,7 +37,7 @@ async function enters(entrance) {
 
 /** The stairs to the metro and to other places below ground, and the time spent down there. The picture goes dark for a moment, and the city stays as it was
     until one comes up again. */
-export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, say, way, travel, journeys }, game) {
+export function makeMetroTrips({ $, me, trip, cam, below, info, art, tiles, sound, say, way, travel, journeys }, game) {
   const stairs = $('#stairs'), here = $('#here');
   let door = null;
 
@@ -74,7 +74,7 @@ export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, sa
     await wait.done();
     if (!open) {
       trip.mode = 'ride';
-      say(entrance.name, 'The way down is blocked. Try again later');
+      say(entrance.name, (entrance.site?.museum ? 'The doors are' : 'The way down is') + ' blocked. Try again later');
       return void await journeys.shade(false);
     }
     document.body.classList.add('below');
@@ -93,6 +93,8 @@ export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, sa
     trip.street = '';
     sound.below(false);
     info.offer(null);
+    art.close();
+    art.step();
     cam.near = .2;
   }
   async function ascend(exit) {
@@ -131,6 +133,7 @@ export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, sa
       return true;
     }
     hear(below, hud, tiles);
+    art.step();
     controls.ahead(dt, Math.abs(below.you.v) > .3);
     hud.below(dt);
     return false;
@@ -139,5 +142,5 @@ export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, sa
     game.act.stairs();
     stairs.blur();
   });
-  return { look, descend, ascend, surface, step, hide() { stairs.hidden = true; door = null; } };
+  return { look, art, descend, ascend, surface, step, hide() { stairs.hidden = true; door = null; } };
 }

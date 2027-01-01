@@ -11,7 +11,7 @@ function setup({ me = {}, trip = {}, ...parts } = {}) {
     lift: { site: () => null, use: note('lift') }, journeys: { backToLaunch: note('launch site'), jump: note('jump') },
     pilot: { on: false, start: note('start') }, way: { guide: { on: false }, stopPilot: note('stop'), showPilot() {} }
   };
-  const game = { below: { on: false, back: note('platform') }, onboard: { hide() {}, leave: note('leave'), sit: note('sit'), board: note('board') }, metro: { descend: note('descend') }, big: {}, pause: { toggle: note('menu') }, ...parts };
+  const game = { below: { on: false, back: note('platform') }, onboard: { hide() {}, leave: note('leave'), sit: note('sit'), board: note('board') }, metro: { descend: note('descend'), art: { look: () => false } }, big: {}, pause: { toggle: note('menu') }, ...parts };
   return { act: makeActions(all, game), done, ...all, game };
 }
 
@@ -26,6 +26,12 @@ test('Below ground only what makes sense there works', () => {
   s.game.below.on = true;
   for (const name of ['hop', 'bell', 'view', 'pilot', 'time', 'rain', 'back', 'menu']) s.act[name]();
   assert.deepEqual([s.done, s.trip.view], [['platform', 'menu'], 0]);
+});
+
+test('In front of a painting that button leads closer to it, and nowhere else', () => {
+  const s = setup(); let looked = 0;
+  s.game.metro.art.look = () => { looked++; return true; };
+  s.act.stairs(); assert.deepEqual([looked, s.done], [1, []]);
 });
 
 test('One button leads through whatever is here: the lift, a door, a bus at its stop or the stairs', () => {

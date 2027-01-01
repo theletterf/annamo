@@ -13,7 +13,7 @@ export function makeControls({ $, view, trip, me, act, aranya, busy, changeTrave
 
   addEventListener('keydown', e => {
     if (busy() || e.target.matches?.('input,select')) return;
-    if (trip.mode === 'photo') return; // photo mode listens for itself
+    if (trip.mode === 'photo' || trip.mode === 'art') return; // photo mode and the paintings listen for themselves
     const { mode } = trip;
     if (SCROLLS.includes(e.code) && mode !== 'menu' && mode !== 'cover') e.preventDefault();
     if (e.repeat || e.metaKey || e.ctrlKey) return;
@@ -97,7 +97,7 @@ export function makeControls({ $, view, trip, me, act, aranya, busy, changeTrave
   hold('#droneDown', v => { sink = v ? 1 : 0; });
 
   return {
-    key, touch, look,
+    key, touch, look, letGo,
     /** What keys, thumb and gamepad `p` ask of the ride together. */
     steer(p) {
       const down = (...codes) => codes.some(c => key[c]) ? 1 : 0;
