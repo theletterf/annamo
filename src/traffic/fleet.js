@@ -15,6 +15,8 @@ import { roundMirrors } from './fiatMirrors.js';
 import { TILE } from '../shared/land.js';
 import { bytes, fetchModel } from '../shared/packed.js';
 import { sharing } from '../render/warm.js';
+import { loadSimplifier, shadowOnly } from './parkedShapes.js';
+import { MOBILE } from '../shared/detail.js';
 /* Vehicles from real models, made light by tools/assets/models/convert.mjs. Every corner carries its color and what it is made of:
    mt = [paint?, roughness, metal, lamp (1 white, 2 red)]. One material draws them all, and only the paint takes a car's own color. */
 export const MODELS = {}; const NAMES = ['cityBus','bendy','highVan','van','estate','coupe','roadster','vrx','quatre','alto', 'fiat5', 'sedan', 'deux', 'q3', 'tesla', 'kombi', 'vespa', 'city', 'saloon', 'wagon', 'mpv'];
@@ -24,9 +26,9 @@ function unpack(q, fine) {
   const g = new THREE.BufferGeometry(), p = bytes(q.p, Int16Array), f = new Float32Array(p.length), c = bytes(q.c, Uint8Array), m = bytes(q.m, Uint8Array), k = new Float32Array(q.n * 3); for (let i = 0; i < p.length; i++) f[i] = p[i] / fine; for (let i = 0; i < q.n; i++) for (let d = 0; d < 3; d++) k[i * 3 + d] = m[i * 4 + 3] > 3 ? c[i * 4 + d] / 255 : (c[i * 4 + d] / 255) ** 2; // lamps keep their place instead of a color
   g.setAttribute('position', new THREE.BufferAttribute(f, 3)); g.setAttribute('normal', new THREE.BufferAttribute(bytes(q.v, fine > 4000 ? Int16Array : Int8Array), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(k, 3)); g.setAttribute('mt', new THREE.BufferAttribute(m, 4, true)); g.setIndex(new THREE.BufferAttribute(bytes(q.i, q.n < 65536 ? Uint16Array : Uint32Array), 1)); return g;
 }
-export const loadModels = () => Promise.all(NAMES.map(async n => { const d = await fetchModel(`./models/${n}.mesh`);
+export const loadModels = () => Promise.all([MOBILE && loadSimplifier(), ...NAMES.map(async n => { const d = await fetchModel(`./models/${n}.mesh`);
   const lods=d.lods.map(l=>l.map(q=>unpack(q,d.fine)));
-  MODELS[n] = { l: d.l, w: d.w, h: d.h, box: d.box, lods }; })).then(() => { if (RETRO) blockify(MODELS, { dress, join, glass: GLASS });
+  MODELS[n] = { l: d.l, w: d.w, h: d.h, box: d.box, lods }; })]).then(() => { if (RETRO) blockify(MODELS, { dress, join, glass: GLASS });
   else MODELS.fiat5.lods.slice(0, 2).forEach((l, i) => { l[0] = roundMirrors(l[0], { dress, join }, i === 0); }); });
 /** Shapes of our own, given the same corners. */
 export function dress(g, { paint = 0, rough = .5, metal = 0, lamp = 0 } = {}) { const n = g.attributes.position.count, a = new Uint8Array(n * 4); for (let i = 0; i < n; i++) a.set([paint * 255, rough * 255, metal * 255, lamp], i * 4); g.setAttribute('mt', new THREE.BufferAttribute(a, 4, true)); g.deleteAttribute('uv'); return g; }
@@ -129,7 +131,8 @@ export function oneOfEach(kinds) {
 }
 /** Many vehicles at once, each drawn as finely as its distance deserves. A kind is { geos: [near, ..., far], mat }. */
 export class Fleet {
-  constructor(scene, reach) { this.g = new THREE.Group(); scene.add(this.g); this.reach = reach; this.k = new Map(); this.X = this.Z = 0; }
+  /** `shadows`: 'near' for those of the nearer shapes, 'none', or 'only' for a fleet that is not seen itself. */
+  constructor(scene, reach, shadows = 'near') { this.shadows = shadows; this.g = new THREE.Group(); scene.add(this.g); this.reach = reach; this.k = new Map(); this.X = this.Z = 0; }
   begin(x, z) { this.X = Math.floor(x / TILE) * TILE; this.Z = Math.floor(z / TILE) * TILE; this.g.position.set(this.X, 0, this.Z); for (const l of this.k.values()) for (const m of l) m.n = 0; }
   put(name, kind, d, m, c, says = 0, angle = 0, rear = angle, steer = 0) {
     let i = 0; while (i < this.reach.length && d > this.reach[i]) i++; if (i >= this.reach.length) return; let l = this.k.get(name); if (!l) this.k.set(name, l = kind.geos.map(() => ({ n: 0, cap: 0, mesh: null }))); const q = l[i]; if (!kind.geos[i]) return;
@@ -148,7 +151,7 @@ export class Fleet {
       // Leave room for steering and spinning wheels. A hinged bus can swing much farther.
       if (REACH.fullWebGL && !kind.articulated) cullInstances(o, 1.5);
       if (REACH.hide) hideMoving(o, kind.articulated ? 6 : 1);
-      o.castShadow = i < 3; o.receiveShadow = true; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor.setUsage(THREE.DynamicDrawUsage); if (q.mesh) { o.instanceMatrix.array.set(q.mesh.instanceMatrix.array); o.instanceColor.array.set(q.mesh.instanceColor.array); this.g.remove(q.mesh); q.mesh.dispose(); } this.g.add(o); q.mesh = o; q.cap = cap; }
+      o.castShadow = this.shadows === 'near' && i < 3; o.receiveShadow = true; if (this.shadows === 'only') shadowOnly(o); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceColor.setUsage(THREE.DynamicDrawUsage); if (q.mesh) { o.instanceMatrix.array.set(q.mesh.instanceMatrix.array); o.instanceColor.array.set(q.mesh.instanceColor.array); this.g.remove(q.mesh); q.mesh.dispose(); } this.g.add(o); q.mesh = o; q.cap = cap; }
     const a = q.mesh.instanceMatrix.array, b = q.n * 16; for (let j = 0; j < 16; j++) a[b + j] = m[j]; a[b + 12] -= this.X; a[b + 14] -= this.Z; const k = q.mesh.instanceColor.array; k.set(c, q.n * 3); if (says) k[q.n * 3] += 2 * says; if(kind.roll){
       const x=Math.cos(angle),y=Math.sin(angle);
       q.mesh.geometry.attributes.spin.setXYZW(q.n,x,y,rear===angle?x:Math.cos(rear),rear===angle?y:Math.sin(rear));
