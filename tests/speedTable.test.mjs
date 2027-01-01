@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LINES,compare,table} from '../tools/checks/speed_table.mjs';
+import {LINES,compare,fpsTable,table,typical} from '../tools/checks/speed_table.mjs';
 
 const run=(more={})=>({...Object.fromEntries(LINES.map(l=>[l.key,10])),...more});
 
@@ -21,4 +21,20 @@ test('The table names what got heavier and what got lighter',()=>{
   assert.match(table('Test',[run()],[run()]),/no clear difference/);
   assert.match(table('Test',[run({late:3})],[run({late:0})]),/🔺 \+3 \|/);
   assert.doesNotMatch(table('Test',[run()]),/Change/);
+});
+
+test('What holds the machine up in one round does not count',()=>{
+  assert.equal(typical([[10,20,30],[10,90,30],[80,20,30]]),20);
+});
+
+test('Fewer frames per second are slower, and small differences are none',()=>{
+  const side=(frame,card)=>({frame:[[frame,frame]],card:card && [[card,card]]});
+  const slow=fpsTable('Test',side(25,12),side(20,10));
+  assert.match(slow,/### Test: slower/);
+  assert.match(slow,/\| Frames per second \| 50\.0 \| 40\.0 \| 🔺 −20% \|/);
+  assert.match(slow,/\| Graphics card per frame \| 10\.0 ms \| 12\.0 ms \| 🔺 \+20% \|/);
+  assert.match(fpsTable('Test',side(20,10),side(25,12)),/Test: faster[^]*🟢 \+25%[^]*🟢 −17%/);
+  assert.match(fpsTable('Test',side(20.8,10),side(20,10)),/no clear difference/);
+  assert.doesNotMatch(fpsTable('Test',side(20),side(20,10)),/Graphics card/);
+  assert.match(fpsTable('Test',side(20,10)),/This build/);
 });
