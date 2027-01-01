@@ -2,6 +2,8 @@
    (src/shared/crash.js) and what Chrome and Edge send when a whole tab dies, and writes each as an error. Cloudflare's Workers
    Issues groups those by itself. Nothing is stored anywhere else. */
 const MOST = 16384;
+/** Search engines open the page too, without everything it needs, and give up half way. That is not the game breaking. */
+const CRAWLER = /compatible;[^)]*(bot|crawl|spider|slurp)|\+https?:/i; // not just "bot": there are phones called Cubot
 const text = (v, n) => String(v ?? '').slice(0, n);
 
 /** An error under the name, message and stack that came from the browser, so that Issues puts alike ones together. */
@@ -14,13 +16,15 @@ function asError(kind, message, stack) {
 
 /** What one request says, as [error, details] pairs. */
 export function read(body, agent) {
+  if (CRAWLER.test(agent)) return [];
   // The Reporting API of the browser sends a list; only its crashes are of interest.
   if (Array.isArray(body)) return body.filter(r => r?.type === 'crash').slice(0, 5)
     .map(r => [asError('tab crash', `the browser says the tab died (${text(r.body?.reason, 40) || 'no reason'})`), { browser: text(r.user_agent || agent, 300) }]);
   if (!body?.kind) return [];
   const { version, card, quality, mode, x, z, after } = body;
   return [[asError(body.kind, body.message, body.stack), {
-    version: text(version, 60), card: text(card, 120), quality: text(quality, 20), mode: text(mode, 20), x: Number(x) || 0, z: Number(z) || 0, after: Number(after) || 0, browser: text(agent, 300)
+    // Cloudflare shows only the lines of the stack once there are any.
+    what: text(body.message, 500), version: text(version, 60), card: text(card, 120), quality: text(quality, 20), mode: text(mode, 20), x: Number(x) || 0, z: Number(z) || 0, after: Number(after) || 0, browser: text(agent, 300)
   }]];
 }
 
