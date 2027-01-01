@@ -386,7 +386,7 @@ async function boot(saved = {}) {
   countGood(() => trip.mode === 'ride');
   crash.ride(() => ({ quality: MOBILE ? lighter ? 'Mobile, lighter' : 'Mobile' : hi ? 'Full' : 'Lighter', mode: trip.mode, x: me.x, z: me.z }));
   calm(renderer);
-  let arrived = 0; settled().then(() => { arrived = performance.now(); if (!native) sky.probe.seen = null; }); // the town far off looks different in the reflections now
+  let arrived = 0; settled().then(() => { arrived = performance.now(); sky.probe.seen = null; }); // the town far off looks different in the reflections now
   if (BENCH) game.bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, paced, card: tell(card), edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
   window.claude?.hot?.snapshot?.(() => ({ hour: opt.hour, me: { x: me.x, z: me.z, yaw: me.yaw } }));
 }

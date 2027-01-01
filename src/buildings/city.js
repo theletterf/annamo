@@ -87,7 +87,7 @@ function wallColorAlone(q) {
 }
 function facadeMaterial() {
   const s = facadeSheets(), rect = `vec4(${s.rec[LAY.store].toArray().map(v => v.toFixed(4))})`, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 1.35 });
-  m.fronts={s,layout:LAY,night,kinds:KINDS.map(k=>k.room),roomPhotos};
+  m.fronts={s,layout:LAY,night,kinds:KINDS.map(k=>k.room),roomPhotos,marks:wallSheet,grain:plasterBoth,mean:()=>meanOf('brick')};
   m.customProgramCacheKey = () => 'house front ' + paint.level + (RETRO ? ' plain' : '');
   m.onBeforeCompile = q => {
     if (RETRO) { wallColorAlone(q); return plainFront(q, LAY, night, s.col); }

@@ -1,8 +1,9 @@
-import {varying,attribute,vec2,vec3,uniform,uniformArray,positionWorld,cameraPosition,normalWorld,texture,mix,smoothstep,step,uv,materialColor,hash,diffuseColor,positionGeometry} from 'three/tsl';
+import {attribute,vec2,vec3,uniform,positionWorld,cameraPosition,normalWorld,texture,mix,smoothstep,step,uv,diffuseColor,positionGeometry} from 'three/tsl';
 
-function rooms(m,roomPhotos,night,cell,id,shop,kind,pane,code){
+/** What the photographs show behind a window, already lit; null without photographs. */
+export function rooms(roomPhotos,night,cell,id,shop,kind,code){
   const found=roomPhotos();
-  if(!found) return;
+  if(!found) return null;
   const {U,ACROSS,DOWN,HOMES}=found;
   const ray=positionWorld.sub(cameraPosition), n=normalWorld;
   const slope=vec2(ray.x.mul(n.z).sub(ray.z.mul(n.x)),ray.y).div(ray.dot(n).negate().max(.5)).clamp(-1,1);
@@ -26,26 +27,12 @@ function rooms(m,roomPhotos,night,cell,id,shop,kind,pane,code){
   const power=mix(step(home.lessThan(0).select(.57,home.oneMinus()),id),
     code ? openFor(code,live(U.uCityHour),live(U.uRestDay)) : 1,shop);
   const light=mix(mix(vec3(.48),vec3(.19),shop),mix(vec3(.026,.036,.057),vec3(1.3,1,.75),power),night);
-  m.emissiveNode=mix(flat,store,shop).mul(light).mul(pane);
-}
-export function facades(m,{s,layout,night,kinds,roomPhotos}){
-  const f=attribute('fuv','vec2');
-  // One value for a whole wall, as WebGL's flat varying: blended across it, a hair's difference makes another random room in every dot.
-  const l=varying(attribute('fl','vec4')).setInterpolation('flat','either');
-  const id=hash(l.z.add(f.x.floor().mul(157)).add(f.y.floor().mul(97)).abs().toUint());
-  const shop=step(layout.store-.5,l.x).mul(step(layout.plain-.5,l.x).oneMinus());
-  const layer=l.x.add(id.mul(l.y.max(1)).floor().mul(shop.oneMinus())).clamp(0,s.n-1).toInt();
-  const albedo=texture(s.col,f).depth(layer), surface=texture(s.mat,f).depth(layer);
-  const pane=smoothstep(.1,.17,surface.b).oneMinus().mul(step(layout.plain-.5,l.x).oneMinus());
-  m.colorNode=albedo.rgb;
-  m.roughnessNode=surface.b.max(.085);
-  const kind=uniformArray(kinds,'float').element(l.x.sub(layout.store).clamp(0,kinds.length-1).toInt());
-  rooms(m,roomPhotos,uniform(night.value).onRenderUpdate(()=>night.value),f.fract(),id,shop,kind,pane,l.y);
+  return mix(flat,store,shop).mul(light);
 }
 
 // The business schedule is packed into a signed integer on each fascia.
-const live = value => uniform(value.value).onRenderUpdate(() => value.value);
-function openFor(code,hour,restDay){
+export const live = value => uniform(value.value).onRenderUpdate(() => value.value);
+export function openFor(code,hour,restDay){
   const packed=code.negate(), interval=packed.mod(16384);
   const start=interval.div(128).floor().mul(.25);
   const end=interval.mod(128).mul(.25);

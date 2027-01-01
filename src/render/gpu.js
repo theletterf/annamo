@@ -2,8 +2,12 @@ import {DETAIL} from '../shared/detail.js';
 import {tram} from './gpuCabin.js';
 import {creature} from './gpuAnimals.js';
 import {paint} from './gpuFleet.js';
+import {StreetProbe} from './gpuProbe.js';
 import {rearView,finish} from './gpuPost.js';
-import {facades,lamps,signage} from './gpuWindows.js';
+import {lamps,signage} from './gpuWindows.js';
+import {facades,sunward} from './gpuWalls.js';
+import {weaveShapes} from './gpuWeave.js';
+import {keepApart,patched,patchedMaterial,wholeMaterial} from './gpuPatched.js';
 import {foliage} from './gpuFoliage.js';
 import {particles} from './gpuWeather.js';
 import {sea} from './gpuSea.js';
@@ -15,6 +19,7 @@ import {uv,attribute,vec2,vec3,vec4,float,positionWorld,positionLocal,positionGe
 function skyMaterial(U){
   const m=new MeshBasicNodeMaterial({side:BackSide,depthWrite:false,fog:false});
   const read=k=>uniform(U[k].value).onRenderUpdate(()=>U[k].value);
+  sunward.value=U.sun.value;
   const dir=positionGeometry.normalize(), wrap=read('wrap');
   const elevation=asin(dir.y.saturate()).mul(.63662).clamp(.002,.998);
   const u=atan(dir.x,dir.z.negate()).sub(wrap.x).mul(.159155).add(.5).add(read('t').mul(.00002));
@@ -25,7 +30,7 @@ function skyMaterial(U){
   const haze=read('haze'), day=read('day'), sun=dir.dot(read('sun'));
   const clouds=mix(sky('tDay',wrap.y),sky('tEve',wrap.z),read('eve')).mul(wrap.w);
   const night=vec3(.004,.007,.017).add(haze.mul(.55).mul(dir.y.max(0).mul(-5).exp()));
-  const base=mix(night,clouds,day).add(vec3(50,46,40).mul(smoothstep(.99985,.99994,sun)).mul(day));
+  const base=mix(night,clouds,day).add(vec3(50,46,40).mul(smoothstep(.99985,.99994,sun)).mul(day).mul(read('disc')));
   m.colorNode=mix(haze,base,smoothstep(-.02,.09,dir.y).mul(read('cloud').mul(.86).oneMinus()));
   return m;
 }
@@ -65,6 +70,7 @@ function materials(renderer){
     }
     const m=standard(material);
     if(!m) return m;
+    if(patched(material)) return patchedMaterial(m,material,renderer);
     if(material.userData.uPaint && material.userData.uOn) paint(m,material);
     if(material.sea) sea(m,material.sea);
     if(material.walkRig) animate(m,material.walkRig);
@@ -98,16 +104,18 @@ function materials(renderer){
 }
 
 export async function nativeRenderer(view){
+  weaveShapes();
   const canvas=view.cloneNode(false);
   // Full already runs FXAA. Avoid a 4x multisampled output for the final quad.
   const renderer=new WebGPURenderer({canvas,antialias:DETAIL==='low',powerPreference:'high-performance',getFallback:null});
   await renderer.init();
+  keepApart(renderer);
   if(!renderer.backend.isWebGPUBackend){
     renderer.dispose();
     throw Error('Native WebGPU unavailable');
   }
   materials(renderer);
-  renderer.rearView=rearView;
+  renderer.rearView=(...of)=>{ const probe=new StreetProbe(...of); return Object.assign(probe,rearView(probe,...of)); };
   renderer.finish=finish;
   view.replaceWith(canvas);
   return renderer;

@@ -1,15 +1,15 @@
 import {MOBILE} from '../shared/detail.js';
 import {fxaa} from 'three/addons/tsl/display/FXAANode.js';
 import {RenderPipeline,RenderTarget,PerspectiveCamera,HalfFloatType} from 'three/webgpu';
-import {pass,screenUV,vec2,vec4,textureSize} from 'three/tsl';
+import {pass,screenUV,vec2,vec4,textureSize,mix,smoothstep,positionWorld,lightShadowMatrix,shadow} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {ao} from 'three/addons/tsl/display/GTAONode.js';
 import {makeCrowd,OWN} from './gpuCrowd.js';
-import {CSMShadowNode} from 'three/addons/csm/CSMShadowNode.js';
+import {quietly} from './gpuProbe.js';
 import {makeFilm} from './gpuFilm.js';
 
 // One rear view shared by the two mirrors. Keep it out of its own pass.
-export function rearView(renderer,scene,hi){
+export function rearView(probe,renderer,scene,hi){
   const w=hi?256:128, rt=new RenderTarget(w,w,{type:HalfFloatType});
   const eye=new PerspectiveCamera(88,1,.4,500);
   eye.layers.enable(OWN); // what the card gathers for the main view stands here in its own squares
@@ -24,7 +24,7 @@ export function rearView(renderer,scene,hi){
     this.hide(true);
     try{
       renderer.setRenderTarget(rt);
-      renderer.render(scene,eye);
+      quietly(probe.suns,()=>renderer.render(scene,eye));
     } finally {
       renderer.setRenderTarget(before);
       this.hide(false);
@@ -32,15 +32,14 @@ export function rearView(renderer,scene,hi){
   }};
 }
 
-// One sun shadow would be too coarse for a bicycle's: split the view in two, close and far, as WebGL does its own way.
-function splitSun(scene){
+// The sun's two maps of sun.js, the close one fading into the wide one over its outer fifth as in the WebGL shader there.
+function twoMaps(scene){
   scene.traverse(o=>{
-    if(!o.isDirectionalLight || !o.castShadow || o.shadow.shadowNode) return;
-    o.shadow.mapSize.setScalar(2048);
-    o.shadow.normalBias=.016; o.shadow.bias=-.00005;
-    const split=new CSMShadowNode(o,{cascades:2,maxFar:180,mode:'custom',customSplitsCallback:(n,near,far,out)=>out.push(24/far,1)});
-    split.fade=true;
-    o.shadow.shadowNode=split;
+    const {inset}=o.userData;
+    if(!o.isDirectionalLight || !inset || o.shadow.shadowNode) return;
+    const at=lightShadowMatrix(inset).mul(vec4(positionWorld,1)), edge=at.xy.div(at.w).sub(.5).abs();
+    const near=smoothstep(.4,.49,edge.x.max(edge.y)).oneMinus();
+    o.shadow.shadowNode=mix(shadow(o,o.shadow),shadow(inset,inset.shadow),near);
   });
 }
 
@@ -50,7 +49,7 @@ export function finish(renderer,scene,cam,hi){
   const crowd=new URLSearchParams(location.search).get('cull')==='card' ? makeCrowd(renderer,scene,cam) : null;
   renderer.crowd=crowd;
   const render=()=>{ crowd?.update(); pipeline.render(); };
-  if(!MOBILE) splitSun(scene);
+  if(!MOBILE) twoMaps(scene);
   const city=pass(scene,cam,{samples:0}); // GTAO gathers single-sample depth.
   const color=city.getTextureNode(), depth=city.getTextureNode('depth');
   if(MOBILE){
