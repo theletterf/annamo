@@ -45,14 +45,14 @@ import { Pace } from './render/pace.js';
 import { fillStreet } from './render/fullness.js';
 import { Doubts, knownCard, lookAtCard, tell } from './render/card.js';
 import { finePicture, forgetFiner } from './render/finer.js';
-import { CHOSEN, DETAIL, FAULT, MOBILE, SLOW, smoothed } from './shared/detail.js';
+import { CHOSEN, DETAIL, FAULT, MOBILE, SLOW, SPARED, smoothed } from './shared/detail.js';
 import { countGood, lighten, pictureLost, watchPace } from './shared/lighter.js';
 import { makeBench, steady, ROUTE } from './render/bench.js';
 import { failed, progress, step } from './ui/loading.js';
 import { makeCover } from './ui/cover.js';
 import { makeFrameLoop } from './ui/frameLoop.js';
 import { openCity } from './ui/opening.js';
-import { leaving } from './ui/wait.js';
+import { leaving, stuck } from './ui/wait.js';
 import { makeRenderer } from './render/renderer.js';
 import { raiseTemple } from './landmarks/temple.js';
 import { say, bigMap } from './ui/ui.js';
@@ -74,6 +74,7 @@ import { makePauseMenu } from './ui/pauseMenu.js';
 import { makePlayModes } from './ui/playModes.js';
 import { wireSettings } from './ui/settings.js';
 import { watchShaders } from './render/shaderTrouble.js';
+import { cardName, NO_3D, watchPicture } from './render/lostPicture.js';
 import { gpuReport } from './ui/gpuReport.js';
 import { makeViewSize } from './render/viewSize.js';
 import { makeWay } from './ui/way.js';
@@ -112,19 +113,6 @@ function withoutWebGPU(reason, me, hour) {
   crash.report('WebGPU', reason);
   again(graphicsURL(location.href, false), me, hour);
 }
-/** The browser may take the 3D picture away, as a phone short of memory does, and give it back empty. Much of what was on the
-    graphics card is no longer kept here (later.js), so the page loads anew. Listens ahead of three.js (`true`), which would
-    otherwise draw with what is gone and stop the game on an error. */
-function watchPicture(canvas, ride) {
-  canvas.addEventListener('webglcontextlost', () => {
-    pictureLost();
-    crash.report('graphics lost', 'the browser took the 3D picture away');
-  });
-  canvas.addEventListener('webglcontextrestored', e => {
-    e.stopImmediatePropagation();
-    again(new URL(location.href), ...ride());
-  }, true);
-}
 function firstWeather() {
   if (Q.has('storm')) return 'storm';
   if (Q.has('rain')) return 'rain';
@@ -160,9 +148,14 @@ async function boot(saved = {}) {
   const hi = opt.q === 'high', still = Q.has('still');
   const drawing = await makeRenderer($('#view'), hi, reason => withoutWebGPU(reason, window.__game?.restart ?? saved.me, opt.hour));
   const { renderer, native, view } = drawing;
-  if (!renderer) return failed('This browser can’t draw 3D (WebGL 2 is off or missing).');
+  if (!renderer) return failed(drawing.blocked ? NO_3D : 'This browser can’t draw 3D (WebGL 2 is off or missing).');
   ({ recover } = drawing);
-  watchPicture($('#view'), () => [window.__game?.restart ?? saved.me, opt.hour]);
+  if (!native) crash.drawsWith(cardName(renderer.getContext()));
+  watchPicture($('#view'), {
+    lost() { pictureLost(); crash.report('graphics lost', 'the browser took the 3D picture away'); },
+    back: () => again(new URL(location.href), window.__game?.restart ?? saved.me, opt.hour),
+    gone: () => stuck($, NO_3D)
+  });
   // All that the first view is made of comes at once, together with the map. later.js brings the rest while the city is being built.
   let n=0;
   const gathered=Promise.all([loadSignFonts(),loadModels(),loadPeople(),loadWater(),loadFar(),
@@ -203,7 +196,7 @@ async function boot(saved = {}) {
   // A finer picture where there is time to spare. Not for who chose less, nor for a phone that is short of memory or saving power.
   const finer = !native && !RETRO && !BENCH && !still && !FAULT && !lighter && !held && (MOBILE || hi)
     ? finePicture({ store, phone: !!MOBILE, full, changed: () => smooth() }) : null;
-  if (FAULT) forgetFiner(store); // memory may have run out: do not go straight back
+  if (FAULT || SPARED) forgetFiner(store); // memory may have run out: do not go straight back
   const smooth = () => post?.smooth?.(opt.edges || !!MOBILE && opt.adapt && smoothed(finer?.level ?? 0));
   const post = finish(), sound = makeSound();
   function finish() {

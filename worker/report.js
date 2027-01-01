@@ -18,9 +18,9 @@ export function read(body, agent) {
   if (Array.isArray(body)) return body.filter(r => r?.type === 'crash').slice(0, 5)
     .map(r => [asError('tab crash', `the browser says the tab died (${text(r.body?.reason, 40) || 'no reason'})`), { browser: text(r.user_agent || agent, 300) }]);
   if (!body?.kind) return [];
-  const { version, quality, mode, x, z, after } = body;
+  const { version, card, quality, mode, x, z, after } = body;
   return [[asError(body.kind, body.message, body.stack), {
-    version: text(version, 60), quality: text(quality, 20), mode: text(mode, 20), x: Number(x) || 0, z: Number(z) || 0, after: Number(after) || 0, browser: text(agent, 300)
+    version: text(version, 60), card: text(card, 120), quality: text(quality, 20), mode: text(mode, 20), x: Number(x) || 0, z: Number(z) || 0, after: Number(after) || 0, browser: text(agent, 300)
   }]];
 }
 
