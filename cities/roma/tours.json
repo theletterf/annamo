@@ -123,6 +123,13 @@
    ["Forte Bravetta", 12.425, 41.8669, "One of the forts built around Rome after 1870"],
    ["Villa York", 12.4305, 41.868, "A country villa above the Valle dei Casali"]
   ]},
+  {"id": "san-basilio", "name": "The painted houses of San Basilio", "about": "A quarter in the north-east where street artists have painted whole house fronts since 2014", "stops": [
+   ["San Basilio", 12.5844, 41.9402, "The parish church in the middle of the quarter"],
+   ["El Renacer", 12.5823, 41.9385, "A mural by Liqen, who lived here while he painted"],
+   ["The Blind Wall", 12.5814, 41.9378, "A house front painted by Agostino Iacurci in 2014"],
+   ["Parco Giulietto Minna", 12.5856, 41.9376, "Hitnes painted animals and birds on the houses around it"],
+   ["El Devenir", 12.5843, 41.941, "The other mural by Liqen"]
+  ]},
   {"id": "eur", "name": "The EUR", "about": "White halls of a world’s fair that war called off, a lake, a cloud and an amusement park", "stops": [
    ["Salone delle Fontane", 12.4691, 41.8373, "Mosaics and fountains at the gate of a fair that never opened"],
    ["Square Colosseum", 12.4659, 41.8365, "Fifty-four arches on every side"],
