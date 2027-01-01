@@ -33,6 +33,7 @@ Before writing a loop over the squares, look in `lib/`:
 | `relief.py` | The heights of the ground |
 | `volumes.py` | Volumes that touch, and what the lists say of a house that goes |
 | `overture.py` | The rows that `fetch_overture.py` saved, their names and tags |
+| `routing.py` | The streets of Overture as a network, and the shortest way from place to place on them |
 | `ckan.py` | Tables of an open data portal, such as Barcelona's |
 | `canvas.py` | Polygons painted on a grid of cells |
 

@@ -9,7 +9,7 @@ import json,os,sys
 from pathlib import Path
 from repo import ROOT,world
 import frame
-from ways import Streets,length,thin
+from routing import Streets,length,thin
 SOURCE=Path(ROOT)/'cities'/frame.CITY/'tours.json'
 if not SOURCE.exists(): sys.exit(print(f'{frame.CITY} has no tours'))
 CITY=json.loads(SOURCE.read_text()); WORLD=world()

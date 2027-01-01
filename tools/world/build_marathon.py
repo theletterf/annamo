@@ -13,7 +13,7 @@ from shapely.geometry import LineString,Polygon
 from shapely.geometry.polygon import orient
 from repo import ROOT,world
 import frame
-from ways import COST,Streets,length,along,off,thin
+from routing import COST,Streets,length,along,off,thin
 SOURCE=Path(ROOT)/'cities'/frame.CITY/'marathon.json'
 STEP=5; NEAR=25; LOOP=600   # metres: between points, how near counts as back where one was, and the longest detour that is cut
 STOPS=(0,1,2,3,7,10); ACROSS=14; BESIDE=1.8   # edges of a bridge that stop somebody, how far from a place they are opened, and the metres the line keeps off them
