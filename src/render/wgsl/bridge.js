@@ -76,7 +76,7 @@ function picture(type,source){
 /** One uniform of the shader as a node. */
 function input(name,type,source){
   if(isSampler(type)) return picture(type,source);
-  if(isArray(type)) return list(element(type),source);
+  if(isArray(type)) return list(type,source);
   const made=first(type,source());
   const node=T.uniform(made,made?.isColor ? 'color' : type==='bool' ? 'uint' : type);
   return {node,renew(){ const v=source(); if(v===undefined || v===null) return; if(made?.copy && v.copy) node.value.copy(v); else node.value=type==='bool'?Number(!!v):v; }};
@@ -88,10 +88,11 @@ function first(type,v){
 }
 // Each entry takes up four numbers in a buffer of uniforms.
 function list(type,source){
-  const v=source(), flat=new Float32Array(v.length*4);
-  const fill=()=>{ const now=source(); for(let i=0;i<now.length;i++){ const x=now[i]; if(x.toArray) x.toArray(flat,i*4); else flat[i*4]=x; } };
+  // One that nobody has set is full of noughts, as in WebGL.
+  const size=+/\[(\d+)\]$/.exec(type)[1], flat=new Float32Array(size*4);
+  const fill=()=>{ const now=source() ?? []; for(let i=0;i<Math.min(size,now.length);i++){ const x=now[i]; if(x.toArray) x.toArray(flat,i*4); else flat[i*4]=x; } };
   fill();
-  return {node:T.buffer(flat,'vec4',v.length),renew:fill};
+  return {node:T.buffer(flat,'vec4',size),renew:fill};
 }
 
 // Words of the GLSL that mean something else here.
@@ -180,7 +181,8 @@ export class Bridge{
   // What the game has drawn itself lies the other way up than a picture from a file, and depths are read in a way of their own.
   #looks(){
     const out={};
-    for(const [name,{value}] of Object.entries(this.shader.uniforms)){
+    for(const [name,uniform] of Object.entries(this.shader.uniforms)){
+      const value=uniform?.value;
       if(!value?.isTexture || value.isCubeTexture || !value.renderTarget && !value.isRenderTargetTexture) continue;
       out[name]=!value.isDepthTexture ? 'drawn' : value.renderTarget?.samples>=4 ? 'spots' : 'depth';
     }
