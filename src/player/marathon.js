@@ -42,7 +42,7 @@ export class Marathon {
   }
   start(at) {
     const stage = this.stages[at];
-    this.run = { at, s: stage.from, t: 0, wait: COUNT, energy: 1, spent: false, off: 0, near: this.place(stage.from) };
+    this.run = { at, s: stage.from, t: 0, wait: COUNT, energy: 1, spent: false, helped: false, off: 0, near: this.place(stage.from) };
     return this.run.near;
   }
   stop() { this.run = null; }
@@ -53,6 +53,13 @@ export class Marathon {
     const { s } = this.run, { to } = this.stage, a = this.place(s), b = this.place(to);
     return [a.x, a.z, ...this.line.filter(p => p[2] > s && p[2] < to).flatMap(([x, z]) => [x, z]), b.x, b.z];
   }
+  /** What the autopilot follows: the same, and a little further, so that it does not slow down before the finish. */
+  get track() {
+    const { to } = this.stage, end = this.place(to), far = 14;
+    return [...this.leg, end.x + Math.sin(end.yaw) * far, end.z - Math.cos(end.yaw) * far];
+  }
+  /** The autopilot runs: such a stage counts for nobody's record. */
+  help() { this.run.helped = true; }
   /** Metres run in this stage, and metres left. */
   get done() { return this.run.s - this.stage.from; }
   get left() { return this.stage.to - this.run.s; }
@@ -106,10 +113,10 @@ export class Marathon {
     return lost ? { back: true } : null;
   }
   #finish() {
-    const { at, t } = this.run, { best } = this.record, was = best[at], first = this.total === null;
-    if (!was || t < was) best[at] = Math.round(t * 10) / 10;
+    const { at, t, helped } = this.run, { best } = this.record, was = best[at], first = this.total === null;
+    if (!helped && (!was || t < was)) best[at] = Math.round(t * 10) / 10;
     this.run = null;
-    return { finish: { at, stage: this.stages[at], t, record: was !== null && t < was, total: this.total, whole: first && this.total !== null } };
+    return { finish: { at, stage: this.stages[at], t, helped: !!helped, record: !helped && was !== null && t < was, total: this.total, whole: first && this.total !== null } };
   }
 }
 /** Minutes and seconds for a kilometre. */

@@ -1,7 +1,7 @@
 // Runs the marathon of a built city in a real browser, without drawing it, and says where a runner gets stuck or into the water.
 // With the barriers and police cars of the mode in place.
 //   CITY=<city> npm run build && CITY=<city> node tools/checks/marathon_check.mjs [--part=1/3]
-// The runner follows the line of world/marathon.json, a point a few metres ahead, and is pushed out of walls as in the game.
+// The game's own autopilot runs along the line of world/marathon.json, and is pushed out of walls as in the game.
 import {openBrowser} from './browser.mjs';
 import {chosen,outDir} from '../city.mjs';
 
@@ -23,20 +23,29 @@ try {
   const from=Math.floor(pieces*(part-1)/parts), to=Math.floor(pieces*part/parts);
   for(let k=from;k<to;k++) {
     const found=await page.evaluate(async k=>{
-      const {tiles,solid}=window.__game, L=window.__line, i0=k*150, i1=Math.min(L.length-1,i0+150), out=[];
+      const {tiles,solid,pilot}=window.__game, L=window.__line, i0=k*150, i1=Math.min(L.length-1,i0+150), out=[];
       await tiles.settle(...L[Math.floor((i0+i1)/2)],130);
       solid.noCars=true;
-      let me={x:L[i0][0],z:L[i0][1],gy:undefined}, stuck=0, wide=0;
-      for(let i=i0;i<i1;i++) {
-        const aim=L[Math.min(L.length-1,i+4)], d=Math.hypot(aim[0]-me.x,aim[1]-me.z)||1, step=Math.min(1.25,d), was={x:me.x,z:me.z};
-        for(let q=0;q<4;q++) { me.x+=(aim[0]-me.x)/d*step/4; me.z+=(aim[1]-me.z)/d*step/4; solid.out(me,.28,me.gy); }
+      const leg=L.slice(Math.max(0,i0-6),i1+12), first=leg[0], me={travel:'foot',legs:{walk:3.8,run:5},x:first[0],z:first[1],yaw:Math.atan2(leg[1][0]-first[0],first[1]-leg[1][1]),v:3.8,steer:0,lean:0,gy:window.__gy};
+      const here=(why,i)=>out.push([why,i0+Math.max(0,i),Math.round(me.x),Math.round(me.z),+Math.hypot(leg[i][0]-me.x,leg[i][1]-me.z).toFixed(1)]);
+      const end=leg.length-7, most=(end/3.8+12)*15;
+      let i=0, ghost=0, n=0;
+      pilot.start(leg.flat(),me,true);
+      for(;i<end && n<most*3;n++) {
+        pilot.step(me,1/15,{width:.54,length:.6,radius:.28});
+        me.x+=Math.sin(me.yaw)*me.v/15; me.z-=Math.cos(me.yaw)*me.v/15;
+        if(!pilot.ghost) solid.out(me,.28,me.gy);
+        const far=k=>Math.hypot(leg[k][0]-me.x,leg[k][1]-me.z);
+        for(let k=i+1;k<Math.min(leg.length,i+40);k++) if(far(k)<=far(i)) i=k; // also round a turning point, as the race itself looks
         const gy=tiles.height(me.x,me.z,me.gy), rise=me.gy===undefined ? 0 : gy-me.gy; me.gy=gy;
-        const off=Math.hypot(L[i][0]-me.x,L[i][1]-me.z), here=(why)=>out.push([why,i,Math.round(me.x),Math.round(me.z),+off.toFixed(1)]);
-        if(!tiles.tile(me.x,me.z)) here('no map');
-        if(Math.abs(rise)>1.2) here(`step of ${rise.toFixed(1)} m`);
-        stuck=off>9 ? stuck+1 : 0;
-        if(stuck===4) { here('stuck'); me={x:L[i+4]?.[0]??me.x,z:L[i+4]?.[1]??me.z,gy:undefined}; stuck=0; }
+        if(!tiles.tile(me.x,me.z)) { here('no map',i); break; }
+        if(Math.abs(rise)>1.2) here(`step of ${rise.toFixed(1)} m`,i);
+        if(pilot.ghost && !ghost) here('stuck at a wall',i);
+        ghost=pilot.ghost;
+        if(i===end-6) window.__gy=me.gy;
       }
+      if(n>=most) here(`${Math.round((n-most)/15)+12} s late`,Math.min(i,leg.length-1));
+      pilot.off();
       return out;
     },k);
     for(const f of found) { bad++; console.log(`km ${(f[1]/1000).toFixed(2)} ${f[0]} at ?at=${f[2]},${f[3]}, ${f[4]} m off the line`); }

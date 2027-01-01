@@ -15,8 +15,9 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, li
     if (me.roof) flight.descend();
     else if (me.travel === 'glider') flight.clear();
   }
-  function choose(id) {
-    if (!Object.hasOwn(travel, id)) id = 'bike';
+  /** `name`: what to call it on screen. */
+  function choose(id, name = travel[id]?.label) {
+    if (!Object.hasOwn(travel, id)) { id = 'bike'; name = travel[id].label; }
     if (me.travel === 'aranya' && me.h > .5) Object.assign(me, trip.safe); // from the roofs back to the street
     if (powered(me.travel) && me.travel !== id) drone.leave();
     const staysUp = me.roof && (id === 'foot' || id === 'glider');
@@ -42,7 +43,7 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, li
     if (swings) aranya.start();
     else tiles.aloft(!!me.roof);
     if (id === 'lizard') lizard.start(me);
-    label.textContent = id === 'scooter' ? '' : ' · ' + travel[id].label;
+    label.textContent = id === 'scooter' ? '' : ' · ' + name;
   }
 
   /** Why one cannot change to `id` now: what to say about it. */

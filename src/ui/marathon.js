@@ -59,6 +59,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
   /** Nobody races any more: the rider walks as usual. */
   function rest() {
     race?.stop();
+    way.race(false);
     stage.limit.keep(null);
     me.legs = null;
     hide();
@@ -97,8 +98,9 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     await game.journeys.jump([x, z, `Stage ${which + 1}`], { yaw });
     await dress();
     if (!on) return;
-    travel.choose('foot');
+    travel.choose('foot', 'Runner');
     race.start(which);
+    way.race(true);
     stage.limit.keep(shield, ['Stay on the course', 'The streets beyond are closed for the race']);
     at = race.run.s;
     begun = true;
@@ -127,6 +129,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     dress();
   }
   function stop() {
+    if (begun && me.travel === 'foot') travel.choose('foot'); // no runner any more
     on = begun = false;
     me.kit = null;
     if (seen !== null && trip.view === 2) trip.view = seen; // as before the race
@@ -139,13 +142,14 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
   }
   quit.addEventListener('click', () => { rest(); draw(); });
 
-  function finished({ at, t, record, total, whole }) {
+  function finished({ at, t, helped, record, total, whole }) {
     stage.limit.keep(null);
+    way.race(false);
     me.legs = null;
     store.set('marathon', race.record);
     hide();
     sound.bell();
-    const more = whole ? `That was the whole marathon, in ${long(total)}!` : `${race.finished} of ${race.stages.length} stages done`;
+    const more = helped ? 'The autopilot helped, so the time is not kept' : whole ? `That was the whole marathon, in ${long(total)}!` : `${race.finished} of ${race.stages.length} stages done`;
     say(`Stage ${at + 1} in ${long(t)}${record ? ', your best' : ''}`, more, 8000);
   }
   function tell(news) {
@@ -160,6 +164,8 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     start, stop, draw, show,
     /** Whether a stage is being run: no jumps, no vehicles and no metro. */
     get running() { return !!race?.on; },
+    /** The way to the finish for the autopilot, which then counts as help. */
+    track() { race.help(); return race.track; },
     get goal() { return race?.goal ?? null; },
     get leg() { return race?.leg ?? null; },
     /** For the big map, which takes nobody anywhere during a race. */

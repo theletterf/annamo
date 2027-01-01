@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { COUNT, FRESH, Marathon, TIRED, WIDE, long, perKm } from '../src/player/marathon.js';
-import { drive } from '../src/player/travel.js';
+import { Autopilot } from '../src/player/autopilot.js';
+import { drive, integrateMove, travel } from '../src/player/travel.js';
 import { along } from '../src/shared/line.js';
 import { world } from './support.mjs';
 
@@ -78,4 +79,22 @@ test('the way on starts where one is and ends at the finish', () => {
 test('times are written as runners write them', () => {
   assert.equal(long(75.9), '1:15'); assert.equal(long(11103), '3:05:03');
   assert.equal(perKm(263, 1000), '4:23 /km'); assert.equal(perKm(3, 10), '');
+});
+test('the autopilot runs every stage at the pace of the race, and its time is not kept', () => {
+  const solid = { out() {} }, red = () => 5, dt = 1 / 15;
+  const m = new Marathon(plan);
+  m.stages.forEach((stage, i) => {
+    const me = { travel: 'foot', v: 0, steer: 0, lean: 0, ...m.start(i) }, pilot = new Autopilot(solid, red, () => 3);
+    me.legs = m.legs; m.help(); pilot.start(m.track, me, true);
+    let end = null, far = 0;
+    for (let k = 0; !end && k < 20000; k++) {
+      me.legs = m.legs; pilot.step(me, dt, travel.foot); integrateMove(me, dt);
+      end = m.step(dt, me.x, me.z, me.v)?.finish;
+      if (!end) { far = Math.max(far, m.run.off); if (m.run.wait > 0) assert.equal(me.v, 0); }
+    }
+    assert.ok(end?.helped && !end.record, stage.name);
+    assert.ok(far < 4, `${stage.name}: ${far} m off`);
+    assert.ok(end.t < (stage.to - stage.from) / FRESH.walk * 1.12, `${stage.name}: ${end.t} s`);
+  });
+  assert.equal(m.finished, 0);
 });

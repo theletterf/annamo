@@ -46,7 +46,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     if (grab <= .12) return;
     pilot.off(me);
     showPilot();
-    say('Autopilot off', 'The wheel is yours');
+    say('Autopilot off', me.legs ? 'You run by yourself again' : 'The wheel is yours');
   }
   function letPilot(dt, profile, fast) {
     const cars = traffic.cars.filter(c => c.x < 1e5).map(c => [c, traffic.kinds[c.m]]);

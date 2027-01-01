@@ -15,6 +15,8 @@
   "Piazza del Popolo and the Spanish Steps",
   "Piazza Navona to the Circus Maximus"
  ],
+ "shut": [[12.47286, 41.91108], [12.48419, 41.904], [12.46434, 41.90233], [12.46434, 41.9024], [12.46434, 41.90246], [12.46434, 41.90253], [12.46434, 41.90259], [12.46434, 41.90265], [12.46444, 41.93621], [12.47738, 41.90666]],
+ "open": [[489, -2981], [508, -2984]],
  "course": [
   ["Via dei Fori Imperiali", 12.48997, 41.89165],
   ["Piazza Venezia", 12.4824, 41.8957],
@@ -34,7 +36,7 @@
   ["Lungotevere de’ Cenci", 12.4765, 41.8918],
   ["Lungotevere dei Tebaldi", 12.469, 41.8945],
   ["Ponte Vittorio Emanuele II", 12.4644, 41.9012],
-  ["St Peter’s Square", 12.4593, 41.9024, "turn"],
+  ["St Peter’s Square", 12.45962, 41.90224, "turn"],
   ["Castel Sant’Angelo", 12.4658, 41.9026],
   ["Palazzo di Giustizia", 12.4699, 41.903, "turn"],
   ["Via di Porta Castello", 12.4633, 41.904],

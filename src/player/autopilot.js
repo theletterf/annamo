@@ -30,23 +30,24 @@ export function inside(c, half, wide, x, z, m, t = 0, v = c.v ?? 0) {
 }
 
 export class Autopilot {
-  on = false; clock = 0; ghost = 0; hold = 0; view = null;
+  on = false; closed = false; clock = 0; ghost = 0; hold = 0; view = null;
   /** solid: walls with out(point, radius); light(x, z, dx, dz): metres to a red light's line, or Infinity; lane(x, z, dx, dz): metres to the right to the middle of a lane, or null. */
   constructor(solid, light = () => Infinity, lane = () => null) { this.solid = solid; this.light = light; this.lane = lane; }
-  start(leg, me) { this.on = true; this.next = null; this.ending = false; this.ghost = this.hold = 0; this.view = null; this.load(leg, me); }
-  load(leg, me) { this.p = leg ? path(leg) : null; this.i = 0; this.look = this.idle = this.wait = 0; this.stop = Infinity; if (this.p && me) { let d = Infinity; this.p.forEach(([x, z], i) => { const q = Math.hypot(x - me.x, z - me.z); if (q < d - .01) { d = q; this.i = i; } }); } this.laid = this.i; this.shift = this.bare = 0; }
+  /** `closed`: the streets are closed for a race. Then no lights and no lanes count, the way starts where the rider is (it may pass there again later), and the rider's own legs set the pace. */
+  start(leg, me, closed = false) { this.on = true; this.closed = closed; this.next = null; this.ending = false; this.ghost = this.hold = 0; this.view = null; this.load(leg, me); }
+  load(leg, me) { this.p = leg ? path(leg) : null; this.i = 0; this.look = this.idle = this.wait = 0; this.stop = Infinity; if (this.p && me && !this.closed) { let d = Infinity; this.p.forEach(([x, z], i) => { const q = Math.hypot(x - me.x, z - me.z); if (q < d - .01) { d = q; this.i = i; } }); } this.laid = this.i; this.shift = this.bare = 0; }
   /** Bring the next stretch into a lane, gently, a little at a time as the streets come in. */
   lay(far = 36) {
     const p = this.p, end = Math.min(p.length - 1, this.i + far);
     while (this.laid < end) {
       const k = ++this.laid, a = p[k], b = p[Math.min(p.length - 1, k + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < .1) continue; const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l;
-      const w = this.lane(...a, dx, dz); this.bare = w === null ? this.bare + 1 : 0; const want = p.length - k < 10 ? 0 : w ?? (this.bare < 24 ? this.shift : 0);
+      const w = this.closed ? null : this.lane(...a, dx, dz); this.bare = w === null ? this.bare + 1 : 0; const want = p.length - k < 10 ? 0 : w ?? (this.bare < 24 ? this.shift : 0);
       this.shift += clamp(want - this.shift, -.2, .2); p[k] = [a[0] - dz * this.shift, a[1] + dx * this.shift];
     }
   }
   /** At a stop: stand for a while, looking at the sight, then take the next leg; with none, the ride is over. */
   arrive(leg, view, seconds = 5.5) { this.hold = seconds; this.next = leg; this.view = view; this.ending = !leg; }
-  off(me) { if (me) me.yield = false; this.on = false; this.p = this.next = this.view = null; this.ghost = 0; }
+  off(me) { if (me) me.yield = false; this.on = this.closed = false; this.p = this.next = this.view = null; this.ghost = 0; }
   /** How fast vehicles really go: a bus gives the speed of its timetable even while it stands. */
   watch(cars, dt) {
     this.seen ??= new WeakMap(); for (const [c] of cars) { const s = Math.sin(c.yaw ?? 0), q = Math.cos(c.yaw ?? 0), o = this.seen.get(c); if (!o) { this.seen.set(c, { x: c.x, z: c.z, v: c.v ?? 0 }); continue; } const go = -((c.x - o.x) * s + (c.z - o.z) * q) / Math.max(dt, 1e-3); if (Math.abs(go) < 40) o.v += (go - o.v) * Math.min(1, dt * 5); o.x = c.x; o.z = c.z; }
@@ -74,9 +75,9 @@ export class Autopilot {
     const p = this.p; if (!p) { this.speed(me, 0, dt); this.turn(me, 0, dt); return; }
     // where we are on the route
     let b = this.i, d = Infinity; for (let k = this.i; k < Math.min(p.length, this.i + 9); k++) { const q = Math.hypot(p[k][0] - me.x, p[k][1] - me.z); if (q <= d) { d = q; b = k; } }
-    if (d > 8 && this.look <= dt) p.forEach(([x, z], k) => { const q = Math.hypot(x - me.x, z - me.z); if (q < d) { d = q; b = k; } }); this.i = b; this.laid = Math.max(this.laid, b);
-    if ((this.look -= dt) < 0) { this.look = .3; this.lay(); if (!this.ghost && !this.repair(radius + .12)) this.repair(radius + .03); const n = this.p[Math.min(this.p.length - 1, b + 4)], c = this.p[b], l = Math.hypot(n[0] - c[0], n[1] - c[1]) || 1; this.stop = this.light(me.x, me.z, (n[0] - c[0]) / l, (n[1] - c[1]) / l); }
-    const P = this.p, v = Math.max(0, me.v), ahead = 3 + v * v / 4.4; let want = CRUISE[me.travel] * (fast ? 1.6 : 1), s = 0, car = Infinity, lead = 0;
+    if (d > 8 && this.look <= dt) p.forEach(([x, z], k) => { if (this.closed && (k < this.i || k > this.i + 30)) return; const q = Math.hypot(x - me.x, z - me.z); if (q < d) { d = q; b = k; } }); this.i = b; this.laid = Math.max(this.laid, b);
+    if ((this.look -= dt) < 0) { this.look = .3; this.lay(); if (!this.ghost && !this.repair(radius + .12)) this.repair(radius + .03); const n = this.p[Math.min(this.p.length - 1, b + 4)], c = this.p[b], l = Math.hypot(n[0] - c[0], n[1] - c[1]) || 1; this.stop = this.closed ? Infinity : this.light(me.x, me.z, (n[0] - c[0]) / l, (n[1] - c[1]) / l); }
+    const P = this.p, v = Math.max(0, me.v), ahead = 3 + v * v / 4.4; let want = this.closed && me.legs ? fast ? me.legs.run : me.legs.walk : CRUISE[me.travel] * (fast ? 1.6 : 1), s = 0, car = Infinity, lead = 0;
     if (Number.isFinite(this.stop)) { this.stop -= v * dt; const room = this.stop - length / 2; if (room > -1.5 && v * v / 2 / Math.max(room, .1) < 6.5) want = Math.min(want, Math.sqrt(5 * Math.max(0, room - .4))); }
     const red = want < .5, near = cars.filter(([c]) => Math.hypot(c.x - me.x, c.z - me.z) < 48); this.watch(near, dt);
     for (let k = b + 1; k < P.length && s < Math.max(ahead, 26); k++) {
