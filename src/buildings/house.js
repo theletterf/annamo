@@ -164,11 +164,15 @@ function floorsOf({ hi, seen }, base, floors) {
   const read = seen?.f.floors, high = (hi - base) / read;
   return high > 2.6 && high < 4.2 ? read : floors || Math.max(1, Math.round((hi - base) / STOREY));
 }
+/** How a street front is composed: as its photograph shows it, or by the custom of its time. */
+function planFor({ seen, house, look, len, bays }, floors) {
+  if (seen) return planOf(seen.f, seen.first, seen.count, floors, FACTS.FRONTS?.doors);
+  return compose(house.b, len > 6 ? look : { ...look, trib: 0 }, bays, floors, look.period);
+}
 /** The floors over the street, and all that is mounted on them. */
 function storeysOver(w, base, floors) {
   const { hi, len, look, street } = w, f = { base, floors, high: (hi - base) / floors, first: Math.round(base / STOREY) }, front = street && w.grounded;
-  const seen = w.seen;
-  const plan = !front ? null : seen ? planOf(seen.f, seen.first, seen.count, floors, FACTS.FRONTS?.doors) : compose(w.house.b, len > 6 ? look : { ...look, trib: 0 }, w.bays, floors, look.period);
+  const plan = front ? planFor(w, floors) : null;
   const extra = front ? dress(w.house.b, look, look.period, FACTS.DRESS) : null;
   w.dress = extra ? (extra.surround ? 1 : 0) + (extra.sgraffito ? 2 : 0) : 0;
   windows(w, f, plan);
