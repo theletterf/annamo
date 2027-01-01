@@ -11,7 +11,7 @@ import collections as C,json,math,os,sys
 import numpy as np,shapely
 from shapely.geometry import LineString,Point,Polygon,box
 from repo import ROOT,world as folder
-from open_bridges import grid,heights
+from open_bridges import grid,heights as levels
 from tiles import ground_edges,run,tile_of,walls as along
 
 T=400
@@ -108,13 +108,13 @@ class Median:
         s=self.line.project(Point(x,z)); a,b=(np.array(self.line.interpolate(np.clip(s+d,0,self.line.length)).coords[0]) for d in (-1,1)); u=(b-a)/np.hypot(*(b-a)); return np.array([-u[1],u[0]])
     def level(self,x,z):
         """The tile of a place, and the heights of the roads there in centimetres, from below."""
-        k=tile_of(x,z); o=origin(k); return k,sorted(heights(self.grids.get(k,{}),(x-o[0])*100,(z-o[1])*100))
+        k=tile_of(x,z); o=origin(k); return k,sorted(levels(self.grids.get(k,{}),(x-o[0])*100,(z-o[1])*100))
     def planted(self,x,z,half=.2):
         """Is there earth of that width either side, or a gap with the ground in it, and sky above?"""
         k,h=self.level(x,z); n=self.side(x,z)*half; spots=[Point(x+s*n[0],z+s*n[1]) for s in (-1,0,1)]
         return k in self.soil and not self.roofed(k,x,z) and not self.streets.contains(Point(x,z)) and (not h or h[-1]-h[0]<100 and all(self.soil[k].contains(p) for p in spots))
     def roofed(self,key,x,z):
-        o=origin(key); return bool(heights(self.roofs[key],(x-o[0])*100,(z-o[1])*100))
+        o=origin(key); return bool(levels(self.roofs[key],(x-o[0])*100,(z-o[1])*100))
     def beside(self,x,z):
         """The heights of the roads at a place and 3 m to either side."""
         n=self.side(x,z)*3; return [v for s in (0,-1,1) for v in self.level(x+s*n[0],z+s*n[1])[1]]
