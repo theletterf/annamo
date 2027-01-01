@@ -59,6 +59,8 @@ The first seven lines prepare the municipal survey. The graph also needs the loc
     python tools/passes/small_structures.py $R/bcn/building.json --write && python tools/passes/restand.py   # doubtful little blocks go, open roofs become canopies; after places and uses
     python tools/world/build_tours.py $R/bcn     # guided tours along the streets, to the stops of cities/barcelona/tours.json
     PYTHON=python tools/world/rondas/build.sh          # requires a matching pre-Rondas snapshot, as described below
+    python tools/passes/open_bridges.py --write && python tools/passes/medians.py --write   # walls under bridges, the earth between carriageways; right after the Rondas
+    python tools/world/apply_fixes.py ronda --write   # the palms, masts, columns and wall lights of the Ronda Litoral by the Besòs, after photographs
     python tools/passes/parking.py $R/trams.json $R/Barcelona.osm.pbf --write   # parked cars only in the city's bays, motorbikes only in mapped parking
     # When room pictures change, build both base sets before packing the alternatives.
     python tools/assets/shop_rooms.py sheet.webp $R/rooms   # 32 original shops

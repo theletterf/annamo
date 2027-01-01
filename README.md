@@ -103,6 +103,7 @@ Maps have gaps, and squares meet. These steps mend what comes of it, in any city
 | `ground` | `tools/passes/restand.py` | Sets each separate building on its own ground, and closes gaps in its walls |
 | `twins` | `tools/passes/twins.py --write` | Takes out houses and walls that stand twice in the same place |
 | `roads` | `tools/passes/open_roads.py WORK --write` | Opens streets that the pavement had swallowed, and cuts back paving that reaches into a lane |
+| `levels` | `tools/passes/open_bridges.py`, `tools/passes/medians.py` | Takes out the walls that close a street under its bridge, and levels the earth left between two carriageways in a cutting |
 
 `CITY=<city> node tools/checks/check_lanes.mjs` lists the lanes that still have paving across them. `road_audit.py` and `bridge_lanes.py` in `tools/passes/` can cut more, but they know less of the street than `open_roads.py`: look at what they propose before you add `--write`.
 
