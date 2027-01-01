@@ -22,6 +22,8 @@ export function makeUnderground({ renderer, cam, places, load, native }) {
   return {
     you, places,
     get on() { return !!here; }, get site() { return here?.site ?? null; }, get cave() { return cave; }, get scene() { return scene; },
+    /** What the maps draw while one is down there. */
+    get plan() { return here && cave ? { name: here.name, origin: cave.origin, floors: cave.floors, rings: cave.rings, way: cave.way } : null; },
     get news() { const n = news; news = null; return n; },
     /** What is said on arriving. */
     get arrival() { return { place: here.name, title: here.name, text: here.site.plan.depth ? `About ${here.site.plan.depth} m below the street` : `${here.site.kind}, ${here.site.period}` }; },

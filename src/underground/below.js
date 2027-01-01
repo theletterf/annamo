@@ -7,6 +7,8 @@ export function makeBelow(...parts) {
     get arrival() { return now().arrival; },
     /** The place one is in, as underground.json has it, or null in the metro. */
     get site() { return now()?.site ?? null; },
+    /** Its plan for the maps, or null where they go on showing the city. */
+    get plan() { return now()?.plan ?? null; },
     /** The way down someone in the street stands in front of. */
     near(x, z) { for (const p of parts) { const door = p.near(x, z); if (door) { if (!ways.has(door)) ways.set(door, { ...door, enter: () => p.enter(door) }); return ways.get(door); } } return null; },
     change(link) { now().change(link); }, leave() { now()?.leave(); }, back() { now().back(); },

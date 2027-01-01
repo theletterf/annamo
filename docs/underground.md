@@ -19,6 +19,8 @@ Places are listed in `cities/<city>/underground.json`:
 
 `depth` may be left out where no source gives it. `room` is the width in metres from which a gallery has bare walls instead of shelves for the dead (2.6 if not said), and `unsure` is what the player reads on stepping into a stretch that is not certain.
 
+While one is down there, the little map and the big one show the plan instead of the city, with the stretches that are not certain in grey (`src/ui/caveMap.js`).
+
 ### From a printed plan
 
 A plan printed long ago, with a scale on it, can be traced by hand. `drawing` then takes the place of `survey`, `hypothesis` and `way`, and names a file in `cities/<city>/`:

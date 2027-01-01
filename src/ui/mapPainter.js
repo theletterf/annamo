@@ -1,4 +1,5 @@
 import { TRAM } from '#city/facts';
+import { paintCave } from './caveMap.js';
 import { siteOf } from './mapSearch.js';
 import { arrow, dot, metroMark, pinMark, short, siteMark, starMark, stopMark, wayLine } from './mapMarks.js';
 /* Draws the big map: the sheets, and on them the way ridden, names, stations, landmarks, tours and pins. */
@@ -9,6 +10,7 @@ export class MapPainter {
   constructor(map) { Object.assign(this, { map, view: map.view, g: map.g, city: map.city, stations: map.stations }); }
   paint() {
     const { g, view, map } = this; if (g.isContextLost?.()) return;
+    if (map.plan) return paintCave(g, view, map.plan, map.me);
     this.r = view.ratio; this.far = view.k < .42 * this.r; this.captions = [];
     this.ground(); this.trail(); if (map.shown) wayLine(g, map.shown.legs, (x, z) => view.scr(x, z), 4.5 * this.r);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';

@@ -2,6 +2,8 @@
 export class MapView {
   /** The middle in metres, and pixels to the metre. */
   x = 0; z = 0; k = 1;
+  /** The closest look: pixels of the page to the metre. */
+  most = 5;
   constructor(cv, rect) { this.cv = cv; this.rect = rect; }
   /** Pixels of the canvas to one of the page. */
   get ratio() { return this.cv.width / Math.max(1, this.cv.clientWidth); }
@@ -13,7 +15,7 @@ export class MapView {
   /** Keeps the middle in the city, and the scale between all of it and a street corner. */
   limit() {
     const { cv, rect: [X0, Z0, X1, Z1] } = this, all = Math.min(cv.width / ((X1 - X0) * .9), cv.height / ((Z1 - Z0) * .94));
-    this.k = Math.max(all, Math.min(5 * this.ratio, this.k)); this.x = Math.max(X0, Math.min(X1, this.x)); this.z = Math.max(Z0, Math.min(Z1, this.z));
+    this.k = Math.max(all, Math.min(this.most * this.ratio, this.k)); this.x = Math.max(X0, Math.min(X1, this.x)); this.z = Math.max(Z0, Math.min(Z1, this.z));
   }
   to(x, z, k = this.k) { this.x = x; this.z = z; this.k = k; this.limit(); }
   /** What lies under pixel (cx, cy) stays there. */
