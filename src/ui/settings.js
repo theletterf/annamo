@@ -6,7 +6,7 @@ const THUMBS = [['Hold', 'Throttle'], ['Slide left, right', 'Steer'], ['Slide up
 /** The settings in the menu. `opt` holds what was chosen, `resize()` is for a picture of another size, `lighter` says why a
     phone draws less than usual, and `ride()` gives
     what to go on with when the city has to be built again. */
-export function wireSettings({ $, opt, store, native, post, sound, radio, weather, resize, lighter, ride }, game) {
+export function wireSettings({ $, opt, store, native, post, smooth, sound, radio, weather, resize, lighter, ride }, game) {
   const sky = $('#weather'), adapt = $('#adapt'), edges = $('#edges'), mute = $('#mute');
   function chooseWeather(kind) {
     weather.set(kind);
@@ -21,16 +21,17 @@ export function wireSettings({ $, opt, store, native, post, sound, radio, weathe
   adapt.addEventListener('change', () => {
     opt.adapt = adapt.checked;
     store.set('adapt', opt.adapt);
+    smooth();
     resize();
   });
   // Only Mobile draws without smooth edges unless asked to.
   $('#edgesRow').hidden = !post?.smooth;
   edges.checked = opt.edges;
-  post?.smooth?.(opt.edges);
+  smooth();
   edges.addEventListener('change', () => {
     opt.edges = edges.checked;
     store.set('edges', opt.edges);
-    post.smooth(opt.edges);
+    smooth();
   });
   mute.checked = !opt.mute;
   mute.addEventListener('change', () => {

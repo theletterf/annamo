@@ -43,7 +43,8 @@ import { wireDebugPanel } from './ui/debugPanel.js';
 import { wireHudPanels } from './ui/hudPanels.js';
 import { Pace } from './render/pace.js';
 import { fillStreet } from './render/fullness.js';
-import { CHOSEN, DETAIL, FAULT, MOBILE, SLOW } from './shared/detail.js';
+import { finePicture, forgetFiner } from './render/finer.js';
+import { CHOSEN, DETAIL, FAULT, MOBILE, SLOW, smoothed } from './shared/detail.js';
 import { countGood, lighten, pictureLost, watchPace } from './shared/lighter.js';
 import { makeBench, steady, ROUTE } from './render/bench.js';
 import { failed, progress, step } from './ui/loading.js';
@@ -188,6 +189,11 @@ async function boot(saved = {}) {
   const people = buildPeople(scene, ground, tiles, hi), sky = buildSky(scene, renderer, hi), rider = makeRider(scene, sky.probe);
   // Who picked a detail gets just that, and a phone that ran out of memory stays as light as it starts.
   const full = opt.adapt && !CHOSEN && !FAULT && !BENCH && !still && !RETRO ? fillStreet({ traffic, people, see(k) { REACH.k = k; }, store, budget: MOBILE }) : null;
+  // A finer picture where there is time to spare. Not for who chose less, nor for a phone that is short of memory or saving power.
+  const finer = !native && !RETRO && !BENCH && !still && !FAULT && !lighter && !held && (MOBILE || hi)
+    ? finePicture({ store, phone: !!MOBILE, full, changed: () => smooth() }) : null;
+  if (FAULT) forgetFiner(store); // memory may have run out: do not go straight back
+  const smooth = () => post?.smooth?.(opt.edges || !!MOBILE && opt.adapt && smoothed(finer?.level ?? 0));
   const post = finish(), sound = makeSound();
   function finish() {
     if (native) return renderer.finish(renderer, scene, cam, hi);
@@ -282,7 +288,7 @@ async function boot(saved = {}) {
   const onboard = makeBoarding({ $, me, trip, cam, hi, scene, tiles, traffic, people, names: busNames, metro, post, sound, say, way, travel: travelBy, journeys, steer }, game);
   const below = makeSubway({ renderer, cam, lines: rails, metro, hi, native });
   const trips = makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way, travel: travelBy, journeys }, game);
-  const viewSize = makeViewSize({ renderer, view, cam, post, pace, opt, dots: () => game.bench?.watch.dots });
+  const viewSize = makeViewSize({ renderer, view, cam, post, pace, finer, opt, dots: () => game.bench?.watch.dots });
   const debug = wireDebugPanel({ $, post, sky, viewSize, radio, muted: () => store.get('mute', false), me, people, traffic, onboard, say });
   wireHudPanels({ $, panels: [['#tune', '#tuner', yes => { $('#tuner').hidden = !yes; $('#tune').setAttribute('aria-expanded', yes); }], ['#bug', '#debug', debug.open]] });
   const climate = makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple: temple?.lights, hour: () => opt.hour, native });
@@ -312,7 +318,7 @@ async function boot(saved = {}) {
   };
   /** Where the rider is to be found again: not up in the air. */
   const standing = () => drone.home ?? (flight.elevated ? flight.exit : me);
-  const settings = wireSettings({ $, opt, store, native, post, sound, radio, weather, lighter, resize: viewSize.later, ride() {
+  const settings = wireSettings({ $, opt, store, native, post, smooth, sound, radio, weather, lighter, resize: viewSize.later, ride() {
     const { x, z, yaw, gy } = standing();
     return { me: { x, z, yaw, gy }, hour: opt.hour };
   } }, game);
@@ -332,7 +338,7 @@ async function boot(saved = {}) {
   const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, native, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
   Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
   sky.probe.hide = on => { player.hide(on || photo.riderHidden); climate.hide(on); };
-  const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), held, benched: BENCH, opt, pace, full, viewSize, world, tiles, ground, far, forest, port,
+  const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), held, benched: BENCH, opt, pace, full, finer, viewSize, world, tiles, ground, far, forest, port,
     sky, traffic, people, rider, player, parcelAt, sound, steer }, game);
   const cover = makeCover({ $, trip, view, camera, sound, native, quality: opt.q, benched: BENCH, skipFlight: Q.has('nofly') });
   await openCity({ $, scene, cam, me, renderer, native, sky, post, traffic, people, camera, picture, loop, world, weather, atlas: release });
