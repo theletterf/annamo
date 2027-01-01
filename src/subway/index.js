@@ -27,7 +27,7 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
   function open(p) {
     if (!scene) {
       scene = new THREE.Scene(); scene.background = new THREE.Color('#000'); scene.add(new THREE.HemisphereLight('#f3f6ff', '#8d8576', 2.1)); const key = new THREE.DirectionalLight('#f3f6ff', .9); key.position.set(.2, 1, .1); scene.add(key);
-      if (CROWD.list.length) walkers = new Walkers(scene, hi); out = native ? null : screen(renderer);
+      if (CROWD.list.length) walkers = new Walkers(scene, hi); out = screen(renderer);
     }
     if (show && here !== p) scene.remove(show.group); if (stock?.line !== p.line) { for (const t of stock?.trains ?? []) { t.group.removeFromParent(); t.dispose(); } stock = null; }
     here = p; show = kept.get(p) ?? build(p, net); kept.delete(p); kept.set(p, show); scene.add(show.group);

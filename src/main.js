@@ -182,7 +182,7 @@ async function boot(saved = {}) {
   await step(.05,'Gathering stone, bark and asphalt');
   const count=setInterval(()=>progress(.05+n/NIMG*.25),100);
   try { await gathered; } finally { clearInterval(count); }
-  bringDisplays(native);
+  bringDisplays();
   begin(native ? null : renderer, SLOW);
   await step(.32, 'Raising the hills');
   const far = world.far = buildFar(scene, city, hi, me);
@@ -204,7 +204,7 @@ async function boot(saved = {}) {
   const smooth = () => post?.smooth?.(opt.edges || !!MOBILE && opt.adapt && smoothed(finer?.level ?? 0));
   const post = finish(), sound = makeSound();
   function finish() {
-    if (native) return renderer.finish(renderer, scene, cam, hi);
+    if (native) renderer.settle(scene, cam);
     return RETRO ? retroPicture(renderer, scene, cam) : makePost(renderer, scene, cam, hi, sky, wet);
   }
   sound.mute(opt.mute);

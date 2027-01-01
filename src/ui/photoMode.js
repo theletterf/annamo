@@ -18,7 +18,7 @@ export function makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, nat
   const camera = makePhotoCamera(), focus = { x: 0, y: 0, z: 0, yaw: 0, v: 0 };
   const look = { mode: 'off', stop: 2.8, focus: 8, filter: 'none' };
   // The lens needs the full finishing of the WebGL picture: not the 1990s look, nor the WebGPU preview.
-  const glass = !native && !RETRO && post && 'lens' in post ? makeDepthOfField(renderer, look) : null;
+  const glass = !RETRO && post && 'lens' in post ? makeDepthOfField(renderer, look) : null;
   const held = {}, push = { x: 0, y: 0, up: 0 }, pointers = new Map();
   let was = null, ev = 0, rider = true, moving = false, url = null, file = null, pinch = 0;
   const floor = (x, z, y) => tiles.height(x, z, y);

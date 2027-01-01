@@ -166,13 +166,23 @@ export class Bridge{
     this.packs=pack(this,this.stages.fragment?.varyings ?? []);
   }
   #translate(source,held,defines,stage){
-    const key=[stage,this.types.color,...Object.entries(defines).flat(),source].join('\n');
+    const looks=this.#looks();
+    const key=[stage,this.types.color,JSON.stringify(looks),...Object.entries(defines).flat(),source].join('\n');
     if(known.has(key)) return known.get(key);
     try{
-      const made={...new Emitter(outline(preprocess(source,held,defines)),{stage,given:this.types}).main(),stage};
+      const made={...new Emitter(outline(preprocess(source,held,defines)),{stage,given:this.types,looks}).main(),stage};
       known.set(key,made);
       return made;
     } catch(e){ e.message+=` (${stage} shader of ${this.material.name||this.material.type})`; throw e; }
+  }
+  // What the game has drawn itself lies the other way up than a picture from a file, and depths are read in a way of their own.
+  #looks(){
+    const out={};
+    for(const [name,{value}] of Object.entries(this.shader.uniforms)){
+      if(!value?.isTexture || value.isCubeTexture || !value.renderTarget && !value.isRenderTargetTexture) continue;
+      out[name]=!value.isDepthTexture ? 'drawn' : value.renderTarget?.samples>=4 ? 'spots' : 'depth';
+    }
+    return out;
   }
   value(name){
     const own=this.shader.uniforms[name];

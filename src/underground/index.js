@@ -64,7 +64,7 @@ class Underground {
     const scene = this.scene = new THREE.Scene(); scene.background = new THREE.Color('#050302'); scene.fog = new THREE.Fog('#050302', 5, 26);
     this.#glow = new THREE.HemisphereLight('#ffe3bd', '#5a4330', .22); scene.add(this.#glow);
     this.#lamp = new THREE.PointLight('#ffdcb4', 15, 20, 1.5); scene.add(this.#lamp);
-    this.#out = this.native ? null : screen(this.renderer);
+    this.#out = screen(this.renderer);
   }
   /** Shows one stretch of the place and puts someone into it. */
   #bring(cave, spot) {

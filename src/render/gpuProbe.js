@@ -30,8 +30,8 @@ export class StreetProbe{
   constructor(renderer,scene,hi){
     this.r=renderer; this.scene=scene; this.n=hi?128:64;
     if(!hi && !MOBILE) this.every=6;
-    this.cube=new CubeRenderTarget(this.n,{type:HalfFloatType,generateMipmaps:false});
-    this.cc=this.#camera(5200,this.cube);
+    this.rt=new CubeRenderTarget(this.n,{type:HalfFloatType,generateMipmaps:false});
+    this.cc=this.#camera(5200,this.rt);
     for(const eye of this.cc.children) eye.layers.enable(OWN);
     this.pm=new PMREMGenerator(renderer);
   }
@@ -43,7 +43,7 @@ export class StreetProbe{
   }
   #face(i){
     const {r,cc}=this, eye=cc.children[i], p=cc.position;
-    r.setRenderTarget(this.cube,i);
+    r.setRenderTarget(this.rt,i);
     r.clear();
     if(behind.mirrors) behind.begin(eye,H(p.x,p.z));
     reflecting.from=p;
@@ -66,7 +66,7 @@ export class StreetProbe{
   bake(){
     const first=!this.live;
     if(first){ this.fresh=softened(this.n); this.live=softened(this.n); this.#stage(); }
-    this.pm.fromCubemap(this.cube.texture,this.fresh);
+    this.pm.fromCubemap(this.rt.texture,this.fresh);
     if(first) this.blend(1); else this.left=40;
   }
   // A box round the eye that shows one level of the fresh picture, laid thinly over the one in use.

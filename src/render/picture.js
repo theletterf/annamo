@@ -51,7 +51,6 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     shadows();
     U.lod.value = 4;
     U.disc.value = 0;
-    if (native && trip.mode === 'ride' && trip.view === 0) probe.update(at, cam); // the mirrors
     if (caught === hour() && trip.mode !== 'wait') return probe.step(...lens(at));
     caught = hour();
     probe.now(...lens(at));
@@ -75,6 +74,7 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
       reflect(at);
       U.lod.value = 0;
       U.disc.value = 1;
+      renderer.crowd?.update();
       if (post) return post.draw(me, dt, dark());
       renderer.setRenderTarget(null);
       renderer.render(scene, cam);

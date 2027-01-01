@@ -191,7 +191,7 @@ function struct(r,found){
   found.structs.set(name,fields);
   if(r.now!==';') for(const g of r.names(name,new Set()).items) found.globals.set(g.name,{...g,kind:'plain'}); else r.i++;
 }
-const kindOf=marks=>['uniform','varying','attribute','const'].find(k=>marks.has(k)) ?? 'plain';
+const kindOf=marks=>['uniform','varying','attribute','const','in','out'].find(k=>marks.has(k)) ?? 'plain';
 function declared(r,found){
   const marks=r.marks(), type=r.next();
   if(/^\w/.test(r.now) && r.ahead()==='('){

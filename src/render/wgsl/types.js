@@ -1,5 +1,8 @@
 /* What GLSL's kinds of numbers are called in WGSL, and how they turn into each other. */
 const BASE={float:'f32',int:'i32',uint:'u32',bool:'bool'}, LETTER={float:'',int:'i',uint:'u',bool:'b'};
+// A picture of depths, perhaps with several spots to a dot, is another kind of thing to WGSL.
+const DEEP={depth:'texture_depth_2d',spots:'texture_depth_multisampled_2d'};
+export const picture=(t,look)=>DEEP[look] ?? SAMPLED[t];
 const SAMPLED={sampler2D:'texture_2d<f32>',sampler2DArray:'texture_2d_array<f32>',samplerCube:'texture_cube<f32>',sampler3D:'texture_3d<f32>'};
 
 export const isSampler=t=>/^[iu]?sampler/.test(t);

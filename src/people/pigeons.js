@@ -50,7 +50,6 @@ const ink = ['#ffffff', '#ffffff', '#d3dae2', '#ffffff', '#8d9198', '#6a6d74', '
 export function pigeons(scene, tiles, ground, hi) {
   const cap = hi ? 640 : 260, near = hi ? 24 : 14, reach = hi ? 85 : 55, group = new THREE.Group(); scene.add(group);
   const mat = paintBy(rig, { roughness: .78, side: THREE.DoubleSide });
-  mat.creature='bird';
   const make = g => { const o = herd(g, mat, cap); group.add(o); return o; };
   const sit = make(standing()), fly = make(flying()), sitFar = make(plain(false)), flyFar = make(plain(true)), all = [sit, fly, sitFar, flyFar], live = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3();
   const free = (x, z) => ground.raised(x, z), floor = (x, z) => ground.height(x, z);

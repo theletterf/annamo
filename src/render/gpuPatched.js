@@ -100,7 +100,7 @@ function flat(m,bridge){
     return setupClipping.call(this,builder);
   };
   return ready=>{
-    m.fragmentNode=new Value(ready,'fragment','gl_FragColor','vec4');
+    m.fragmentNode=new Value(ready,'fragment',ready.stages.fragment.output,'vec4');
     m.depthNode=ready.stages.fragment.shared.has('gl_FragDepth') ? new Value(ready,'fragment','gl_FragDepth','float') : null;
   };
 }
@@ -114,7 +114,7 @@ function fitOut(m,lit,make){
   m.setup=function(builder){
     now=make(builder);
     const {vertexShader}=now.shader;
-    this.vertexNode=vertexShader.includes('#include <project_vertex>') ? null : new Value(now,'vertex','gl_Position','vec4');
+    this.vertexNode=vertexShader.includes('#include <project_vertex>') && !/gl_Position/.test(vertexShader) ? null : new Value(now,'vertex','gl_Position','vec4');
     ready(now);
     setup.call(this,builder);
   };

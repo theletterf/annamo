@@ -71,7 +71,7 @@ export function buildSky(scene, renderer, hi) {
     }`.replace('c,1.); #', 'c,1.);\n#') });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 20), sm); dome.renderOrder = 1000; /* last, at the very back: only where nothing stands before it */ dome.frustumCulled = false; scene.add(dome);
   if (brine) dressSea(brine, U, hi); lightWater(U, hi); const waves = buildWaves(scene, U, hi);
-  const probe = renderer.isWebGPURenderer ? renderer.rearView(renderer,scene,hi) : new Probe(renderer, scene, hi); probe.dome = dome;
+  const probe = renderer.isWebGPURenderer ? renderer.streetProbe(scene,hi) : new Probe(renderer, scene, hi); probe.dome = dome;
   const { sun, follow } = daylight(scene, hi, renderer.isWebGPURenderer); probe.suns = [sun, sun.userData.inset].filter(Boolean);
   const fill = new THREE.HemisphereLight('#cfe0ff', '#8a7a64', .4); scene.add(fill); scene.fog = new THREE.FogExp2('#b9c8d6', .00062);
   const dir = new THREE.Vector3(), day = new THREE.Color(.61, .71, .86), eve = new THREE.Color(.74, .45, .28), ngt = new THREE.Color('#141a28'), air = new THREE.Color(), DUSK = new THREE.Color('#ff9a4d'), MOON_AIR = new THREE.Color('#6f8cc4'), E9 = Math.log(1.01 / 90), GREY = new THREE.Color(), SKY = new THREE.Color(), LEAD = new THREE.Color(.47, .51, .56), SLATE = new THREE.Color(.07, .086, .1), SOOT = new THREE.Color(.02, .021, .027), CITY = new THREE.Color(.034, .031, .034), OCHRE = new THREE.Color(), SAND = new THREE.Color(.6, .34, .14), EMBER = new THREE.Color(.55, .17, .045), LAMPLIT = new THREE.Color(.07, .034, .016), AMBER = new THREE.Color(1, .5, .18), SIFTED = new THREE.Color(1, .66, .36);

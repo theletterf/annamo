@@ -5,7 +5,7 @@ import { ROOF_THINGS, rooftopKit } from './rooftops.js';
 import {wallGLSL,wallSheet} from './grime.js';
 import {cityHour,hoursGLSL,restDay} from './business.js';
 import {shopGLSL} from './shopRooms.js';
-import { hasHomes, roomPhotos, showHomes, showRooms } from './displays.js';
+import { hasHomes, showHomes, showRooms } from './displays.js';
 import { homeGLSL } from './homeRooms.js';
 import {mountLanterns} from '../street/lampMount.js';
 import { OVER, openRoof, footOf, underside } from './canopy.js';
@@ -87,7 +87,6 @@ function wallColorAlone(q) {
 }
 function facadeMaterial() {
   const s = facadeSheets(), rect = `vec4(${s.rec[LAY.store].toArray().map(v => v.toFixed(4))})`, m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, envMapIntensity: 1.35 });
-  m.fronts={s,layout:LAY,night,kinds:KINDS.map(k=>k.room),roomPhotos,marks:wallSheet,grain:plasterBoth,mean:()=>meanOf('brick')};
   m.customProgramCacheKey = () => 'house front ' + paint.level + (RETRO ? ' plain' : '');
   m.onBeforeCompile = q => {
     if (RETRO) { wallColorAlone(q); return plainFront(q, LAY, night, s.col); }

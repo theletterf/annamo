@@ -6,18 +6,24 @@ const compare=op=>(e,[a,b])=>({s:`(${a.s}${op}${b.s})`,t:vector('bool',width(a.t
 
 // Where nothing works out how blurred a picture should be, as in a vertex shader, the sharpest is taken.
 function look(e,[t,at,bias]){
+  if(deep(t)) return depth(e,t,at);
   const where=place(t,at);
   if(e.stage==='vertex') return {s:`textureSampleLevel(${t.s},${t.sampler},${where},0.0)`,t:'vec4'};
   return {s:bias ? `textureSampleBias(${t.s},${t.sampler},${where},${bias.s})` : `textureSample(${t.s},${t.sampler},${where})`,t:'vec4'};
 }
-const place=(t,at)=>t.t==='sampler2DArray' ? `${at.s}.xy,i32(floor(${at.s}.z+0.5))` : at.s;
+// WebGL counts the rows of what it has drawn itself from the bottom, WebGPU from the top.
+const place=(t,at)=>t.t==='sampler2DArray' ? `${at.s}.xy,i32(floor(${at.s}.z+0.5))` : t.look ? `vec2<f32>(${at.s}.x,1.0-${at.s}.y)` : at.s;
+const deep=t=>t.look==='depth' || t.look==='spots';
+const depth=(e,t,at)=>({s:`vec4<f32>(${e.polyfill(t.look,['vec2'])}(${t.s},${at.s}),0.0,0.0,1.0)`,t:'vec4'});
 function fetch(e,[t,at,lod]){
+  const row=t.look && `vec2<i32>(${at.s}.x,i32(textureDimensions(${t.s}).y)-1-${at.s}.y)`;
+  if(row) return {s:deep(t) ? `vec4<f32>(textureLoad(${t.s},${row},0),0.0,0.0,1.0)` : `textureLoad(${t.s},${row},${lod.s})`,t:'vec4'};
   return {s:t.t==='sampler2DArray' ? `textureLoad(${t.s},${at.s}.xy,${at.s}.z,${lod.s})` : `textureLoad(${t.s},${at.s},${lod.s})`,t:'vec4'};
 }
 
 export const BUILT={
   texture:look,texture2D:look,textureCube:look,
-  textureLod:(e,[t,at,lod])=>({s:`textureSampleLevel(${t.s},${t.sampler},${place(t,at)},${lod.s})`,t:'vec4'}),
+  textureLod:(e,[t,at,lod])=>deep(t) ? depth(e,t,at) : ({s:`textureSampleLevel(${t.s},${t.sampler},${place(t,at)},${lod.s})`,t:'vec4'}),
   textureGrad:(e,[t,at,x,y])=>({s:`textureSampleGrad(${t.s},${t.sampler},${place(t,at)},${x.s},${y.s})`,t:'vec4'}),
   texelFetch:fetch,
   textureSize:(e,[t,lod])=>({s:`vec2<i32>(textureDimensions(${t.s},${lod?.s ?? '0'}))`,t:'ivec2'}),
@@ -49,7 +55,10 @@ const minor=`let b00=m[0][0]*m[1][1]-m[0][1]*m[1][0]; let b01=m[0][0]*m[1][2]-m[
 let b03=m[0][1]*m[1][2]-m[0][2]*m[1][1]; let b04=m[0][1]*m[1][3]-m[0][3]*m[1][1]; let b05=m[0][2]*m[1][3]-m[0][3]*m[1][2];
 let b06=m[2][0]*m[3][1]-m[2][1]*m[3][0]; let b07=m[2][0]*m[3][2]-m[2][2]*m[3][0]; let b08=m[2][0]*m[3][3]-m[2][3]*m[3][0];
 let b09=m[2][1]*m[3][2]-m[2][2]*m[3][1]; let b10=m[2][1]*m[3][3]-m[2][3]*m[3][1]; let b11=m[2][2]*m[3][3]-m[2][3]*m[3][2];`;
+const nearest=kind=>(n)=>`fn ${n}(t:${kind},at:vec2<f32>)->f32{ let d=vec2<f32>(textureDimensions(t));
+return textureLoad(t,vec2<i32>(clamp(vec2<f32>(at.x,1.0-at.y)*d,vec2<f32>(0.0),d-1.0)),0); }`;
 export const POLYFILL={
+  depth:nearest('texture_depth_2d'),spots:nearest('texture_depth_multisampled_2d'),
   mod:(n,[t])=>`fn ${n}(a:${t},b:${t})->${t}{ return a-b*floor(a/b); }`,
   smoothstep:(n,[t])=>`fn ${n}(a:${t},b:${t},x:${t})->${t}{ let k=saturate((x-a)/(b-a)); return k*k*(3.0-2.0*k); }`,
   // Of a hair below nothing, pow gives no number at all; WebGL's drivers mostly give nothing.

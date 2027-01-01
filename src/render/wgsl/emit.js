@@ -2,7 +2,7 @@
    three.js: l_ for a local, g_ for what a whole shader shares, f_ for a function, S_ for a struct. What comes from outside is left
    as @U{name}, @T{name} and @S{name}, for bridge.js to fill in once three.js has named its bindings. */
 import {Reader,evaluate} from './parse.js';
-import {isSampler,isMatrix,isArray,element,width,scalar,vector,shape,wgsl} from './types.js';
+import {picture,isSampler,isMatrix,isArray,element,width,scalar,vector,shape,wgsl} from './types.js';
 import {BUILT,POLYFILL} from './built.js';
 
 const SAME=/^(mix|min|max|clamp|step|smoothstep|mod|pow)$/;
@@ -10,8 +10,9 @@ const GIVEN={gl_FragCoord:'vec4',gl_FrontFacing:'bool',gl_PointCoord:'vec2',gl_F
 const truthy=op=>['==','!=','<','>','<=','>=','&&','||','^^'].includes(op);
 
 export class Emitter{
-  constructor(found,{stage,given={}}){
+  constructor(found,{stage,given={},looks={}}){
     this.found=found; this.stage=stage; this.given={...GIVEN,...given};
+    this.looks=looks; this.output=[...found.globals].find(([,g])=>g.kind==='out')?.[0] ?? 'gl_FragColor';
     this.uniforms=new Map(); this.inputs=new Map(); this.varyings=new Map();
     this.shared=new Map(); this.consts=[]; this.made=new Map(); this.polyfills=new Map(); this.structs=new Set();
     this.scopes=[]; this.lines=[]; this.count=0; this.changed=new Set();
@@ -48,10 +49,10 @@ export class Emitter{
   }
   share(n,type){ this.shared.set(n,type); this.useStruct(type); return {type,ref:`g_${n}`}; }
   #declared(n,g){
-    if(g.kind==='uniform'){ this.uniforms.set(n,g.type); return {type:g.type,ref:isSampler(g.type)?`@T{${n}}`:`@U{${n}}`,sampler:`@S{${n}}`,uniform:true}; }
+    if(g.kind==='uniform'){ this.uniforms.set(n,g.type); return {type:g.type,ref:isSampler(g.type)?`@T{${n}}`:`@U{${n}}`,sampler:`@S{${n}}`,uniform:true,look:this.looks[n]}; }
     if(g.kind==='const') return this.#constant(n,g);
-    if(g.kind==='varying') this.varyings.set(n,{type:g.type,flat:g.flat});
-    if(g.kind==='attribute') this.inputs.set(n,g.type);
+    if(g.kind==='varying' || g.kind==='in' && this.stage==='fragment') this.varyings.set(n,{type:g.type,flat:g.flat});
+    if(g.kind==='attribute' || g.kind==='in' && this.stage==='vertex') this.inputs.set(n,g.type);
     return this.share(n,g.type);
   }
   #constant(n,g){
@@ -76,7 +77,7 @@ export class Emitter{
     return {s:/^0[xX]/.test(s)||/[.eE]/.test(s)?s:`${s}.0`,t};
   }
   e_bool({v}){ return {s:v,t:'bool'}; }
-  e_id({n}){ const f=this.lookup(n); return {s:f.ref,t:f.type,sampler:f.sampler,uniform:f.uniform}; }
+  e_id({n}){ const f=this.lookup(n); return {s:f.ref,t:f.type,sampler:f.sampler,uniform:f.uniform,look:f.look}; }
   e_seq({a,b}){ this.effect(a); return this.expression(b); }
   e_array({t,args}){
     const list=args.map(a=>this.turn(this.expression(a),t));
@@ -114,6 +115,7 @@ export class Emitter{
     if(op==='^^') return {s:`(${l.s}!=${r.s})`,t:'bool'};
     if((op==='==' || op==='!=') && (width(l.t)>1 || isMatrix(l.t))) return {s:`${op==='=='?'all':'any'}(${l.s}${op}${r.s})`,t:'bool'};
     if(truthy(op)) return {s:`(${l.s}${op}${r.s})`,t:'bool'};
+    if(op==='<<' || op==='>>') return {s:`(${l.s}${op}${width(r.t)>1?wgsl(vector('uint',width(r.t))):'u32'}(${r.s}))`,t:l.t};
     if(isMatrix(l.t) && width(r.t)===1 && op==='/') return {s:`(${l.s}*(1.0/${r.s}))`,t:l.t};
     return {s:`(${l.s}${op}${r.s})`,t:product(op,l.t,r.t)};
   }
@@ -201,8 +203,10 @@ export class Emitter{
   ours(e,same){
     const args=e.args.map(a=>this.expression(a));
     const f=same.length===1 ? same[0] : same.find(x=>x.params.length===args.length && x.params.every((p,i)=>p.type===args[i].t)) ?? same.find(x=>x.params.length===args.length);
-    const name=same.length===1 ? `f_${f.name}` : `f_${f.name}_${f.params.map(p=>p.type.replace(/\W/g,'')).join('_')}`;
-    this.write(f,name);
+    // A function that looks at a picture is written once for each kind of picture it is handed.
+    const looks=f.params.map((p,i)=>isSampler(p.type) ? args[i].look ?? '' : ''), kind=looks.filter(Boolean).map(l=>`_${l}`).join('');
+    const name=(same.length===1 ? `f_${f.name}` : `f_${f.name}_${f.params.map(p=>p.type.replace(/\W/g,'')).join('_')}`)+kind;
+    this.write(f,name,looks);
     const back=[], given=f.params.map((p,i)=>{
       if(isSampler(p.type)) return `${args[i].s},${args[i].sampler}`;
       if(!p.out) return args[i].s;
@@ -219,7 +223,7 @@ export class Emitter{
   }
 
   // ---- functions
-  write(f,name){
+  write(f,name,looks=[]){
     if(this.made.has(name)) return;
     this.made.set(name,'');
     const scopes=this.scopes;
@@ -227,17 +231,17 @@ export class Emitter{
     this.useStruct(f.type);
     const [lines]=this.aside(()=>this.within(()=>{
       const tree=new Reader(f.body.slice(1),this.found.types,this.found.known).block();
-      const written=assigned(tree), heads=f.params.map(p=>this.parameter(p,written));
+      const written=assigned(tree), heads=f.params.map((p,i)=>this.parameter(p,written,looks[i]));
       this.within(()=>tree.list.forEach(s=>this.statement(s)));
       f.head=heads.join();
     }));
     this.scopes=scopes;
     this.made.set(name,`fn ${name}(${f.head})${f.type==='void'?'':`->${wgsl(f.type)}`}{\n${lines.join('\n')}\n}`);
   }
-  parameter(p,written){
+  parameter(p,written,look){
     const l=`l_${p.name}`, scope=this.scopes.at(-1);
     this.useStruct(p.type);
-    if(isSampler(p.type)){ scope.set(p.name,{type:p.type,ref:l,sampler:`${l}_s`}); return `${l}:${wgsl(p.type)},${l}_s:sampler`; }
+    if(isSampler(p.type)){ scope.set(p.name,{type:p.type,ref:l,sampler:`${l}_s`,look}); return `${l}:${picture(p.type,look)},${l}_s:sampler`; }
     if(p.out){ scope.set(p.name,{type:p.type,ref:`(*${l})`}); return `${l}:ptr<function,${wgsl(p.type)}>`; }
     scope.set(p.name,{type:p.type,ref:l});
     if(!written.has(p.name)) return `${l}:${wgsl(p.type)}`;
@@ -299,7 +303,7 @@ export class Emitter{
     const structs=[...this.structs].map(n=>`struct S_${n} {\n${[...this.found.structs.get(n)].map(([k,t])=>`${k}:${wgsl(t)}`).join(',\n')}\n}`);
     const shared=[...this.shared].map(([n,t])=>`var<private> g_${n}:${wgsl(t)};`);
     const code=[...structs,...this.consts,...shared,...this.polyfills.values(),...[...this.made.values()].filter(v=>typeof v==='string')].join('\n').replace(/\n_done\(\);/g,'');
-    return {code,parts:names,uniforms:this.uniforms,inputs:this.inputs,varyings:this.varyings,shared:this.shared};
+    return {code,parts:names,uniforms:this.uniforms,inputs:this.inputs,varyings:this.varyings,shared:this.shared,output:this.output};
   }
 }
 

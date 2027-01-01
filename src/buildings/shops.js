@@ -94,7 +94,6 @@ export function* hangSigns(tile,rows,night) {
       if(col===cols-1 || i===chunk.length-1) { store(row); yield; }
     }
     const fascia=new THREE.Mesh(merge(panels),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.65}));
-    fascia.material.signLight={night,cityHour,restDay,letters:false};
     fascia.material.onBeforeCompile=shader=>signLight(shader,night);
     fascia.name='Raised shop fascias';
     fascia.receiveShadow=true;
@@ -118,7 +117,6 @@ export function* hangSigns(tile,rows,night) {
     map.needsUpdate=true;
     map.anisotropy=4;
     const mat=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.84,transparent:true,depthWrite:false});
-    mat.signLight={night,cityHour,restDay,letters:true};
     mat.customProgramCacheKey = () => 'shop-lettering';
     mat.onBeforeCompile = shader => {
       signLight(shader,night);
