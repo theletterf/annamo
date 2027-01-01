@@ -2,7 +2,7 @@
    only on request. three.js must never fall back to its own WebGL: there the game has a renderer of its own. */
 import {WebGPURenderer,Camera} from 'three/webgpu';
 import {positionWorld,lightShadowMatrix,shadow,mix,smoothstep,vec4} from 'three/tsl';
-import {DETAIL,MOBILE} from '../shared/detail.js';
+import {MOBILE} from '../shared/detail.js';
 import {StreetProbe} from './gpuProbe.js';
 import {weaveShapes} from './gpuWeave.js';
 import {makeCrowd} from './gpuCrowd.js';
@@ -29,17 +29,17 @@ function twoMaps(scene){
 }
 
 export async function nativeRenderer(view){
-  weaveShapes();
-  // An eye that only looks at a flat picture has nothing to work out.
-  Camera.prototype.updateProjectionMatrix??=()=>{};
   const canvas=view.cloneNode(false);
-  // Full smooths its own edges. Avoid a 4x multisampled output for the final quad.
-  const renderer=new WebGPURenderer({canvas,antialias:DETAIL==='low',powerPreference:'high-performance',getFallback:null});
+  // The city pass smooths its own edges. Avoid a 4x multisampled output for the final quad.
+  const renderer=new WebGPURenderer({canvas,antialias:false,powerPreference:'high-performance',getFallback:null});
   await renderer.init();
   if(!renderer.backend.isWebGPUBackend){
     renderer.dispose();
     throw Error('Native WebGPU unavailable');
   }
+  weaveShapes();
+  // An eye that only looks at a flat picture has nothing to work out.
+  Camera.prototype.updateProjectionMatrix??=()=>{};
   keepApart(renderer);
   materials(renderer);
   renderer.streetProbe=(scene,hi)=>new StreetProbe(renderer,scene,hi);

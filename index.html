@@ -171,6 +171,8 @@ body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
   body:has(#launchBar button:not([hidden])) #open{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 56px)}
   #place #flightInfo{white-space:normal}
 }
+#graphicsNotice{position:fixed;z-index:10000;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:95vw;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 14px;padding:4px 14px;background:#201e1b;color:white;border-radius:12px;box-shadow:0 3px 14px #0005;font-size:15px}
+#graphicsNotice button{color:#ffd23f;font-weight:700}
 </style>
 <div id="atlas" aria-hidden="true"><canvas></canvas></div>
 <canvas id="view" tabindex="0" aria-label="{{city}} in 3D"></canvas>
@@ -202,6 +204,7 @@ body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
 <div id="debugPicture"></div>
 <div class="acts"><button id="debugReset" type="button">Reset picture</button></div>
 <div class="row"><label for="webgpu">WebGPU preview</label><input id="webgpu" type="checkbox" role="switch" aria-describedby="gpuHelp"><p id="gpuHelp">Try the experimental renderer for this URL. Lighting, glass and weather can look different. Turn this off and apply to switch back.</p><button id="reGpu" type="button" hidden>Reload to apply</button></div>
+<button type="button" id="graphicsLog" hidden>Download last graphics log</button>
 <div class="row"><b>Speed test</b><button id="speedtest" type="button">Start</button><p>Rides the same street for a minute and shows how fast the game runs here.</p></div>
 </section>
 <div id="droneKeys" class="hud" hidden><button id="droneUp" type="button" aria-label="Hold to climb">▲</button><button id="droneDown" type="button" aria-label="Hold to come down">▼</button></div>
@@ -238,6 +241,7 @@ body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
 <div id="stops" class="hud" hidden><b>Skip to</b><div id="stopRows"></div></div>
 <div id="dim" aria-hidden="true"></div>
 <div id="tell" class="hud" role="status"></div>
+<div id="graphicsNotice" role="status" hidden><span></span><button type="button">Download crash log</button><button type="button" aria-label="Dismiss crash notice">Dismiss</button></div>
 <div id="jumping" role="status" hidden><span>Reticulating splines</span><div id="jumpBar"><i></i></div></div>
 <div id="map" hidden><canvas></canvas><div id="padReticle" aria-hidden="true" hidden></div><div id="mapBar"><input id="mapSearch" type="search" placeholder="Search street, metro, school, market…" autocomplete="off" spellcheck="false" aria-label="Search {{city}} places"><span id="mapHint">Tap any street to ride or pin · Click Metro/{{bikes}} to jump</span><span id="mapPadHint">D-pad or right stick to move focus · Left stick to pan · Triggers to zoom · X / Square to select the crosshair · Y / Triangle to recenter</span><ul id="mapHits" hidden role="listbox"></ul><div id="mapTours" aria-label="Guided tours"></div><button id="mapTrail" type="button" hidden>Clear my path</button></div><div id="mapPick" hidden><div class="info"><b id="mapPickName"></b><span id="mapPickMeta"></span></div><div class="btns"><button id="mapAuto" type="button" hidden>Autopilot</button><button id="mapGo" type="button">Ride here</button><button id="mapPin" type="button">Set pin</button><button id="mapDrop" type="button" aria-label="Dismiss">×</button></div></div><button data-do="map">Close</button><small>{{mapCredit}}</small><div id="padKeys" hidden><section aria-label="Map search keyboard"><output aria-label="Search text"></output><div></div></section></div></div>
 <div id="art" hidden role="dialog" aria-modal="true" aria-labelledby="artTitle">
