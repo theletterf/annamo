@@ -244,6 +244,13 @@ data = true
 run = "python tools/passes/street_bins.py --write"
 
 [[step]]
+name = "underground"
+about = "places below ground: their signs in the street, and the plans of those one can walk through"
+data = true
+run = "python tools/fetch/fetch_underground.py"
+outputs = ["{world}/underground.json"]
+
+[[step]]
 name = "marathon"
 about = "the course of the marathon"
 data = true

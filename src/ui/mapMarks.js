@@ -47,6 +47,13 @@ export function metroMark(g,x,y,r,tram=false) {
   g.textAlign='center';g.textBaseline='middle';g.fillText(tram?'T':'M',0,0);
   g.restore();
 }
+/** A place below ground: a green arch with an arrow down where one can go in, an empty brown one where there is only a sign. `out`: the way back up. */
+export function siteMark(g, x, y, r, down, out = false) {
+  g.save(); g.translate(x, y); g.beginPath(); g.moveTo(-r, r); g.lineTo(-r, 0); g.arc(0, 0, r, Math.PI, 0); g.lineTo(r, r); g.closePath();
+  g.fillStyle = down ? out ? '#7a431c' : '#1f7a40' : '#f6efe2'; g.strokeStyle = down ? '#fff' : '#7a431c'; g.lineWidth = Math.max(1.5, r * .24); g.fill(); g.stroke();
+  if (down) { if (out) { g.translate(0, r * .2); g.scale(1, -1); } g.fillStyle = '#fff'; g.beginPath(); g.moveTo(-r * .5, r * .05); g.lineTo(r * .5, r * .05); g.lineTo(0, r * .65); g.closePath(); g.fill(); g.fillRect(-r * .15, -r * .5, r * .3, r * .6); }
+  g.restore();
+}
 /** The way of a tour: a light edge under a strong line. */
 export function wayLine(g, legs, at, w) {
   g.save(); g.lineCap = g.lineJoin = 'round';

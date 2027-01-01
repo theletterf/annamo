@@ -69,7 +69,7 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
     if (u > GOES - 2.6 && u < GONE && !next(here.line, i, here.spec.name)) { you.z = t.group.position.z + t.d * (here.edge - here.gap / 2 + .5); ride = null; }
   }
   return {
-    you, plans, get riding() { return !!ride; }, get news() { const n = news; news = null; return n; }, get on() { return !!here; }, get station() { return here; }, get scene() { return scene; }, get show() { return show; },
+    you, plans, get riding() { return !!ride; }, get arrival() { const { spec, line } = here; return { place: spec.name, title: spec.name, text: line.line + ` · ${WORDS.towards} ` + line.ways.map(w => w.stops.at(-1)[0].split(' | ')[0]).join(' / ') }; }, get news() { const n = news; news = null; return n; }, get on() { return !!here; }, get station() { return here; }, get scene() { return scene; }, get show() { return show; },
     /** The entrance someone in the street stands in front of. */
     near(x, z) { let best = null, d = NEAR; for (const k of ways) { const l = Math.min(Math.hypot(k.front[0] - x, k.front[1] - z), Math.hypot(k.x - x, k.z - z)); if (l < d) { d = l; best = k; } } return best; },
     /** Down through an entrance. Where more lead to one end of a station than its hall has stairs, two share them. */
@@ -89,7 +89,7 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
       you.stride += gone / 1.5; you.eye = lerp(you.eye ?? you.y, you.y, 1 - Math.exp(-dt * 14)); if (Math.abs(you.eye - you.y) > 1) you.eye = you.y;
       const clock = [Math.floor(hour) % 24, Math.floor(hour % 1 * 60)].map(v => String(v).padStart(2, '0')).join(':'); run(); ticket(); show.boards.forEach((b, i) => b.show(clock, Math.floor(wait(age(i)))));
       for (const g of show.gates) { const near = Math.abs(you.x - g.x) < 1.7 && Math.abs(you.z - g.z) < .75 && you.y > here.top - .5, to = near ? 1 : 0; if (g.open === to) continue; g.open = Math.abs(g.open - to) < .02 ? to : lerp(g.open, to, 1 - Math.exp(-dt * 9)); g.turn(g.open); }
-      return leaving(here, you) ?? changing(here, you);
+      const way = leaving(here, you); return way ? { ...way, hall: here.spec.halls?.[way.e] } : changing(here, you);
     },
     /** What one hears of the trains: how fast and near the nearest is, and whether its doors are about to close. */
     get noise() { let roll = 0, brake = 0, warn = false; show.trains.forEach((t, i) => { if (!t.now) return; const x = Math.max(0, Math.abs(t.group.position.x - you.x) - TRAIN.long / 2), k = 1 / (1 + (x / 18) ** 2); if (t.now.v * k / 13 > roll) { roll = t.now.v * k / 13; brake = t.now.brake * k; } if (closing(age(i))) warn = true; }); return { roll, brake, warn }; },
