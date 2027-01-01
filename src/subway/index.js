@@ -55,6 +55,15 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
     you.x = stood + d * q.x - x; you.z += d * (here.gap - was.gap) / 2; show.dig(you.x); news = { place: to.name };
   }
   const changes = name => { const l = links(lines, here.line, name); return l.length ? ' · change for ' + l.map(l => l.line.line).join(', ') : ''; };
+  /** Who drives, seen through the windscreen of the leading end. */
+  function cabs() {
+    if (!behind?.begin(you)) return;
+    for (const t of show.trains) if (t.now && t.cab) {
+      const { eyes, low, high, half } = t.cab, d = t.d, z = t.group.position.z, X = x => t.group.position.x + d * x, front = TRAIN.long / 2 - TRAIN.car / 2;
+      behind.seated(X(front + BODY), eyes, z, -d * Math.PI / 2, .37, .5, { x: X(front + BODY + .64), z, nx: d, nz: 0, half, low, high });
+    }
+    behind.end();
+  }
   /** Which train one stands in, or steps into. */
   const riders = []; let moved = -1;
   const others = () => { if (moved !== T) { moved = T; riders.length = 0; riders.push(...show.people); for (const t of show.trains) if (t.now && Math.abs(you.z - t.group.position.z) < 1.7) for (const q of t.aboard) if (!q.sits) riders.push({ x: t.group.position.x + t.d * q.x, z: t.group.position.z + t.d * q.z }); } return riders; };
@@ -113,14 +122,7 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
         }
         walkers.end(); wet.uRain.value = rain;
       }
-      // who drives, seen through the windscreen of the leading end
-      if (behind?.begin(you)) {
-        for (const t of show.trains) if (t.now && t.cab) {
-          const { eyes, low, high, half } = t.cab, d = t.d, z = t.group.position.z, X = x => t.group.position.x + d * x, front = TRAIN.long / 2 - TRAIN.car / 2;
-          behind.seated(X(front + BODY), eyes, z, -d * Math.PI / 2, .37, .5, { x: X(front + BODY + .64), z, nx: d, nz: 0, half, low, high });
-        }
-        behind.end();
-      }
+      cabs();
       if (out) out(scene, cam); else { renderer.setRenderTarget(null); renderer.render(scene, cam); }
     },
     /** Where that is on the map above: [x, z, the way one faces]. */

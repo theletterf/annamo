@@ -55,6 +55,33 @@ void main(){
   #include <fog_fragment>
 }`;
 
+/** The open shops with a room behind them, the nearest first. */
+function openNear(me, near, hour) {
+  const found = [];
+  for (const t of near) for (const p of t.panes) {
+    if (!(p.room >= 0) || p.tall === undefined || p.w < 1.6) continue;
+    const d = Math.hypot(p.x - me.x, p.z - me.z);
+    if (d < SHOPS && openness(p.code, hour) > .9) found.push([d, p]);
+  }
+  return found.sort((a, b) => a[0] - b[0]).map(f => f[1]);
+}
+/** Some shops are empty; where one eats or drinks, two sit down to it at meal times. */
+const howMany = (p, rush) => hash(p.seed, 911) > .78 ? 0 : p.room < 4 && rush && p.w > 2.6 ? 2 : 1;
+const doing = seed => seed < .25 ? PHONE : seed < .5 ? TALK : WAIT;
+/** A car on the move, not a bus. */
+const moving = c => c.e && !c.board && !c.inside && c.y !== undefined;
+/** Whether somebody sits in this seat: the driver always. */
+const taken = (who, i, bench) => { const one = hash(who * 4096 | 0, i, 31); return i === 0 || (i === 1 ? one <= .36 : bench && one <= .2); };
+/** From the car's own axes to the city's. */
+const inCar = (c, x, z) => [c.x + Math.cos(c.yaw) * x + Math.sin(c.yaw) * z, c.z - Math.sin(c.yaw) * x + Math.cos(c.yaw) * z];
+/** The two sides of a car and its windscreen. */
+function carPanes(c, wide, { roof, head, sill, rear }) {
+  const sn = Math.sin(c.yaw), cs = Math.cos(c.yaw), band = { low: c.y + sill + .07, high: c.y + roof - .07 }, side = wide / 2 + .02, middle = (head - .4 + rear) / 2;
+  const at = (x, z) => { const [X, Z] = inCar(c, x, z); return { x: X, z: Z, ...band }; };
+  const panes = [-1, 1].map(s => ({ ...at(s * side, middle), nx: cs * s, nz: -sn * s, half: (rear - head + .4) / 2 - .06 }));
+  return [...panes, { ...at(0, head - .8), nx: -sn, nz: -cs, half: .62 }];
+}
+
 export class BehindGlass {
   constructor(scene) { this.g = new THREE.Group(); scene.add(this.g); this.k = null; }
   make() {
@@ -111,59 +138,59 @@ export class BehindGlass {
     for (const q of this.k) { q.mesh.visible = q.mesh.count > 0; if (!q.mesh.count) continue; for (const a of [q.mesh.instanceMatrix, q.iW, q.iP, q.iN, q.iY]) { a.clearUpdateRanges(); a.addUpdateRange(0, q.mesh.count * a.itemSize); a.needsUpdate = true; } }
   }
   shops(me, near, hour) {
-    const found = [];
-    for (const t of near) for (const p of t.panes) {
-      if (!(p.room >= 0) || p.tall === undefined || p.w < 1.6) continue;
-      const d = Math.hypot(p.x - me.x, p.z - me.z);
-      if (d < SHOPS && openness(p.code, hour) > .9) found.push([d, p]);
-    }
-    found.sort((a, b) => a[0] - b[0]);
     const evening = hour < 7.5 || hour > 20, rush = hour > 12.5 && hour < 16 || hour > 19.5;
     let left = SHOP_MOST;
-    for (const [, p] of found) {
-      const many = hash(p.seed, 911) > .78 ? 0 : p.room < 4 && rush && p.w > 2.6 ? 2 : 1;
-      const pane = { x: p.x + p.nx * .03, z: p.z + p.nz * .03, nx: p.nx, nz: p.nz, half: p.w * .43, low: p.y + p.tall * .045, high: p.y + p.tall * .64 };
-      for (let i = 0; i < many && left > 0; i++, left--) {
-        const deep = .6 + .9 * hash(p.seed, i, 912), side = p.w * (many > 1 ? (i - .5) * .42 + (hash(p.seed, i, 913) - .5) * .1 : (hash(p.seed, 913) - .5) * .5);
-        const seed = hash(p.seed, i, 914), turn = (hash(p.seed, i, 915) - .5) * 2.8;
-        this.put(p.x - p.nx * deep + p.nz * side, p.y, p.z - p.nz * deep - p.nx * side, Math.atan2(-p.nx, -p.nz) + turn,
-          many > 1 ? TALK : seed < .25 ? PHONE : seed < .5 ? TALK : WAIT, seed, evening ? 1 : .6, pane);
-      }
+    for (const p of openNear(me, near, hour)) left -= this.shop(p, Math.min(left, howMany(p, rush)), evening ? 1 : .6);
+  }
+  /** `many` people behind the window of one shop. Returns how many. */
+  shop(p, many, light) {
+    const pane = { x: p.x + p.nx * .03, z: p.z + p.nz * .03, nx: p.nx, nz: p.nz, half: p.w * .43, low: p.y + p.tall * .045, high: p.y + p.tall * .64 };
+    for (let i = 0; i < many; i++) {
+      const deep = .6 + .9 * hash(p.seed, i, 912), side = p.w * (many > 1 ? (i - .5) * .42 + (hash(p.seed, i, 913) - .5) * .1 : (hash(p.seed, 913) - .5) * .5);
+      const seed = hash(p.seed, i, 914), turn = (hash(p.seed, i, 915) - .5) * 2.8;
+      this.put(p.x - p.nx * deep + p.nz * side, p.y, p.z - p.nz * deep - p.nx * side, Math.atan2(-p.nx, -p.nz) + turn, many > 1 ? TALK : doing(seed), seed, light, pane);
     }
+    return many;
   }
   /** The same people one finds inside after boarding. */
   aboard(me, traffic, hour) {
     if (!traffic?.transit || traffic.off || traffic.quiet) return;
-    const light = hour < 7.5 || hour > 20 ? .7 : .42;
-    const close = (x, z) => Math.abs(x - me.x) < CARS && Math.abs(z - me.z) < CARS;
-    for (const [id, c] of traffic.transit.vehicles) {
+    const light = hour < 7.5 || hour > 20 ? .7 : .42, close = (x, z) => Math.abs(x - me.x) < CARS && Math.abs(z - me.z) < CARS;
+    this.buses(traffic.transit, close, light); this.trams(traffic.trams, close, light);
+  }
+  buses(transit, close, light) {
+    for (const [id, c] of transit.vehicles) {
       if (c.yaw === undefined || c.y === undefined || c.inside || !close(c.x, c.z)) continue;
       const bendy = c.m === 'bendy' && c.trailer?.yaw != null;
       this.vehicle(id, SHAPES[bendy ? 'bendy' : 'bus'], busFrames(c, bendy), light);
     }
-    for (const run of traffic.trams.runs()) {
-      const train = traffic.trams.fleet.get(run.id);
+  }
+  trams(trams, close, light) {
+    for (const run of trams.runs()) {
+      const train = trams.fleet.get(run.id);
       if (train?.frames?.length && !train.inside && close(train.frames[2].x, train.frames[2].z)) this.vehicle(run.id, SHAPES.tram, train.frames, light);
     }
   }
-  /** Who drives the cars nearby, and who rides with them. The seats are those the car's own windows show (traffic/carSeats.js). */
+  /** Who drives the cars nearby, and who rides with them. */
   driving(me, traffic, hour) {
     if (!traffic?.cars || traffic.off || traffic.quiet) return;
     const light = hour < 7.5 || hour > 20 ? .2 : .45;
     for (const c of traffic.cars) {
-      if (!c.e || c.board || c.inside || c.y === undefined || Math.abs(c.x - me.x) > NEAR || Math.abs(c.z - me.z) > NEAR) continue;
-      const kind = traffic.kinds[c.m], cab = kind?.geos[0]?.attributes.cab; if (!cab) continue;
-      const roof = cab.getX(0) / 80, head = cab.getY(0) / 80 - 1.6, sill = cab.getZ(0) / 80, rear = cab.getW(0) / 80 - 1.6, eye = roof - .2, bench = rear - head > 1.05;
-      const who = ((c.c[0] * 57) % 1 + 1) % 1, sn = Math.sin(c.yaw), cs = Math.cos(c.yaw), X = (x, z) => c.x + cs * x + sn * z, Z = (x, z) => c.z - sn * x + cs * z;
-      const band = { low: c.y + sill + .07, high: c.y + roof - .07 }, side = kind.w / 2 + .02, middle = (head - .4 + rear) / 2;
-      const panes = [-1, 1].map(s => ({ x: X(s * side, middle), z: Z(s * side, middle), nx: cs * s, nz: -sn * s, half: (rear - head + .4) / 2 - .06, ...band }));
-      panes.push({ x: X(0, head - .8), z: Z(0, head - .8), nx: -sn, nz: -cs, half: .62, ...band }); // through the windscreen
-      for (let i = 0; i < 4; i++) {
-        const one = hash(who * 4096 | 0, i, 31);
-        if (i === 1 && one > .36 || i > 1 && (!bench || one > .2)) continue;
-        const x = i === 0 || i === 2 ? -.36 : .36, z = head + (i > 1 ? .9 : 0), seed = hash(who * 4096 | 0, i, 32);
-        for (const pane of i > 1 ? panes.slice(0, 2) : panes) this.seated(X(x, z), c.y + eye - hash(who * 4096 | 0, i, 33) * .05, Z(x, z), c.yaw, seed, light, pane);
-      }
+      if (!moving(c) || Math.abs(c.x - me.x) > NEAR || Math.abs(c.z - me.z) > NEAR) continue;
+      const kind = traffic.kinds[c.m], cab = kind?.geos[0]?.attributes.cab;
+      if (cab) this.car(c, kind.w, cab, light);
+    }
+  }
+  /** The seats are those the car's own windows show (traffic/carSeats.js). */
+  car(c, wide, cab, light) {
+    const roof = cab.getX(0) / 80, head = cab.getY(0) / 80 - 1.6, sill = cab.getZ(0) / 80, rear = cab.getW(0) / 80 - 1.6, eye = roof - .2, bench = rear - head > 1.05;
+    const who = ((c.c[0] * 57) % 1 + 1) % 1, panes = carPanes(c, wide, { roof, head, sill, rear });
+    for (let i = 0; i < 4; i++) {
+      if (!taken(who, i, bench)) continue;
+      const x = i === 0 || i === 2 ? -.36 : .36, z = head + (i > 1 ? .9 : 0), seed = hash(who * 4096 | 0, i, 32), up = c.y + eye - hash(who * 4096 | 0, i, 33) * .05;
+      const [X, Z] = inCar(c, x, z);
+      // who sits behind is not seen through the windscreen
+      for (const pane of i > 1 ? panes.slice(0, 2) : panes) this.seated(X, up, Z, c.yaw, seed, light, pane);
     }
   }
   vehicle(id, shape, frames, light) {
