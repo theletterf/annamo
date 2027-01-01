@@ -20,8 +20,9 @@ function runStage(m, at, v = () => FRESH.walk, dt = .1) {
   return said;
 }
 
-test('the course of Rome is a marathon on open squares, without leaps', () => {
-  const m = new Marathon(plan), open = new Set(world('city.json', ROME).tiles.map(t => t.join()));
+for (const [city, dir] of [['Rome', 'roma'], ['Barcelona', 'barcelona']]) test(`the course of ${city} is a marathon on open squares, without leaps`, () => {
+  const at = dir === 'barcelona' ? undefined : ROME, course = world('marathon.json', at);
+  const m = new Marathon(course), open = new Set(world('city.json', at).tiles.map(t => t.join()));
   assert.ok(Math.abs(m.length - 42195) < 42, `${m.length} m`);
   assert.equal(m.stages.length, 12);
   for (let s = 0; s < m.length; s += 20) { const { x, z } = m.place(s); assert.ok(open.has(`${Math.floor(x / 400)},${Math.floor(z / 400)}`), `km ${s / 1000}`); }

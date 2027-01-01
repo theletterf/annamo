@@ -2,7 +2,7 @@
 # The steps and their order are in tools/rebuild.toml. The published map had more passes after these, so this
 # builds the core in a new folder and leaves the city as it is.
 apart = true
-data = ["cut", "heights", "trim", "tours", "trees", "gaps", "ground", "places", "uses", "structures"]
+data = ["cut", "heights", "trim", "tours", "trees", "gaps", "ground", "places", "uses", "structures", "marathon"]
 
 [vars]
 work = "data/raw"                       # what was downloaded; nothing is written into it

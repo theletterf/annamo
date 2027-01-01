@@ -298,3 +298,6 @@ export const WAITING = [
   [133.9, 39.3, 2.36, 'talk', 0.77],
   [137.2, 35.8, 3.63, 'phone', 0.64]
 ];
+
+/** The marathon can be run: its course is in marathon.json. `water`: what the tables along it say. */
+export const MARATHON = { water: 'AIGUA' };
