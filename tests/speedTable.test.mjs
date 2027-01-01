@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {LINES,compare,fpsTable,table,typical} from '../tools/checks/speed_table.mjs';
+import {LINES,compare,fpsTable,ratio,table,typical} from '../tools/checks/speed_table.mjs';
 
 const run=(more={})=>({...Object.fromEntries(LINES.map(l=>[l.key,10])),...more});
 
@@ -37,4 +37,13 @@ test('Fewer frames per second are slower, and small differences are none',()=>{
   assert.match(fpsTable('Test',side(20.8,10),side(20,10)),/no clear difference/);
   assert.doesNotMatch(fpsTable('Test',side(20),side(20,10)),/Graphics card/);
   assert.match(fpsTable('Test',side(20,10)),/This build/);
+});
+
+test('Builds are compared frame by frame, so that slow spells of the machine cancel out',()=>{
+  const way=Array.from({length:300},(_,i)=>i%30 ? 10+i%7 : 30), slow=[i=>i>100 && i<190,i=>i>200]; // a slow spell in each of two rounds
+  const rounds=f=>slow.map(s=>way.map((v,i)=>f(v,i)*(s(i) ? 2 : 1))), before=rounds(v=>v);
+  assert.ok(Math.abs(ratio(rounds(v=>v*1.1),before)-1.1)<1e-9);
+  assert.equal(ratio(rounds((v,i)=>i===50 ? v*40 : v),before),1,'a single hitch of the machine');
+  const few=ratio(rounds((v,i)=>i%30 ? v : v*3),before);
+  assert.ok(few>1.1 && few<1.2,'what makes only a few frames heavier counts: '+few);
 });

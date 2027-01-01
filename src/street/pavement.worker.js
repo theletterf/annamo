@@ -1,6 +1,7 @@
 import { drawLights, drawTracks } from './roadFields.js';
 import { land } from '../shared/land.js';
 import { preparePavement } from './pavement.js';
+import { ahead } from './ahead.js';
 
 self.onmessage=({data})=>{
   if(data.terrain){
@@ -19,5 +20,8 @@ self.onmessage=({data})=>{
     result.tracks=drawTracks(canvas,data.high ? 1024 : 512,edges);
     result.lights=drawLights(canvas,lamps.concat(data.border));
   }
-  self.postMessage(result,Object.values(result).map(x=>x.buffer));
+  const {mask}=result;
+  self.postMessage({...result,id:data.id,mask:mask.slice()},Object.values(result).filter(x=>x!==mask).map(x=>x.buffer));
+  try { for(const extra of ahead(data)) self.postMessage({id:data.id,extra}); }
+  catch(e) { console.warn('worked out on the page instead: '+e.message); }
 };

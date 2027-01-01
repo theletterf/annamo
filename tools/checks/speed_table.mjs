@@ -35,21 +35,43 @@ export function table(city,now,before) {
   return [`### ${city}: ${sum}`,'','| | Before | After | Change |','|---|---:|---:|---:|',...rows.map(r=>r.text)].join('\n');
 }
 
-/** From which share on a difference in frame times counts. Two rides of the same build came out up to 4% apart. */
+/** From which share on a difference in frame times counts. */
 export const CLEAR=.06;
+const PARTS=30;
 /** One time for a build, in ms. rounds: each a list of frame times along the same way. What holds a machine up hits other frames in
     every round, so each frame counts with its median, and the average of those stands for the ride. */
 export const typical=rounds=>rounds[0].reduce((sum,_,i)=>sum+median(rounds.map(r=>r[i])),0)/rounds[0].length;
 
+/** How many times as long the ride takes now as before. Each frame is compared with the same frame of the other build, drawn a moment
+    earlier or later, so that a slow spell of the machine hits both. Light and heavy frames, such as those that renew a reflection, are
+    judged apart, as what makes only a few frames heavier would otherwise not count: the median change of each thirtieth, by its weight. */
+export function ratio(now,before) {
+  const least=i=>Math.min(...now.map(r=>r[i]),...before.map(r=>r[i])), frames=before[0].map((_,i)=>[least(i),i]).sort((a,b)=>a[0]-b[0]);
+  let was=0, is=0;
+  for(let p=0;p<PARTS;p++) {
+    const part=frames.slice(Math.round(p*frames.length/PARTS),Math.round((p+1)*frames.length/PARTS));
+    const pairs=part.flatMap(([,i])=>now.map((r,k)=>[before[k][i],r[i]])).filter(([b,a])=>a>0 && b>0);
+    if(!pairs.length) continue;
+    const weight=median(pairs.map(([b])=>b))*part.length;
+    was+=weight; is+=weight*median(pairs.map(([b,a])=>a/b));
+  }
+  return is/was;
+}
+
+/** One time for each build, in ms: [now, before], or [now] alone. */
+const both=(now,before)=>{ if(!before) return [typical(now)]; const was=typical(before); return [was*ratio(now,before),was]; };
+
+/** more: how much more there is than before; good: whether more is better. */
+const shift=(more,good)=>Math.abs(more)<=CLEAR ? 'same' : `${more>0===good ? '🟢' : '🔺'} ${more>0 ? '+' : '−'}${n(Math.abs(more)*100,0)}%`;
+
 /** now, before: {frame, card}, lists of rounds as above. `card` is missing where the browser cannot time the graphics card. */
 export function fpsTable(city,now,before) {
-  const side=s=>s && {frame:typical(s.frame),card:s.card && typical(s.card)}, a=side(now), b=side(before), fps=t=>n(1000/t,1), ms=t=>n(t,1)+' ms';
-  const card=a.card && (!b || b.card);
+  const fps=t=>n(1000/t,1), ms=t=>n(t,1)+' ms', card=now.card && (!before || before.card);
+  const [frame,frameWas]=both(now.frame,before?.frame), [time,timeWas]=card ? both(now.card,before?.card) : [];
+  const a={frame,card:time}, b=before && {frame:frameWas,card:timeWas};
   if(!b) return [`### ${city}`,'','| | This build |','|---|---:|',`| Frames per second | ${fps(a.frame)} |`,...(card ? [`| Graphics card per frame | ${ms(a.card)} |`] : [])].join('\n');
-  /** more: how much more there is than before; good: whether more is better. */
-  const change=(more,good)=>Math.abs(more)<=CLEAR ? 'same' : `${more>0===good ? '🟢' : '🔺'} ${more>0 ? '+' : '−'}${n(Math.abs(more)*100,0)}%`;
   const faster=b.frame/a.frame-1, sum=Math.abs(faster)<=CLEAR ? 'no clear difference' : faster>0 ? 'faster' : 'slower';
   return [`### ${city}: ${sum}`,'','| | Before | After | Change |','|---|---:|---:|---:|',
-    `| Frames per second | ${fps(b.frame)} | ${fps(a.frame)} | ${change(faster,true)} |`,
-    ...(card ? [`| Graphics card per frame | ${ms(b.card)} | ${ms(a.card)} | ${change(a.card/b.card-1,false)} |`] : [])].join('\n');
+    `| Frames per second | ${fps(b.frame)} | ${fps(a.frame)} | ${shift(faster,true)} |`,
+    ...(card ? [`| Graphics card per frame | ${ms(b.card)} | ${ms(a.card)} | ${shift(a.card/b.card-1,false)} |`] : [])].join('\n');
 }

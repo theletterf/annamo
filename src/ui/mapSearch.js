@@ -1,13 +1,14 @@
 /* Pure searchable place catalog, waypoint math and ridden-trail recording for the city map. */
 
 import { WORDS } from '#city/facts';
+import { access } from '../underground/access.js';
 
 const DIACRITICS = /[\u0300-\u036f]/g;
 const DOCK_PREFIX = /^\d+\s*-?\s*/;
 
 export const normalize = s => String(s ?? '').normalize('NFD').replace(DIACRITICS, '').toLowerCase().trim();
 
-const KIND_PRIORITY = { launch: -.5, landmark: 0, hood: 1, metro: 2, tram: 2, bus: 2.8, public: 2.5, street: 3, dock: 4 };
+const KIND_PRIORITY = { launch: -.5, site: -.2, landmark: 0, hood: 1, metro: 2, tram: 2, bus: 2.8, public: 2.5, street: 3, dock: 4 };
 export const KIND_LABEL = { launch: 'Hang gliding', landmark: 'Landmark', hood: 'Neighborhood', metro: 'Metro', tram: WORDS.tram, bus: 'Bus stop', public: 'Public building', street: 'Street', dock: WORDS.bikes };
 
 // What people type in English, Catalan or Spanish for each kind of public building.
@@ -28,9 +29,12 @@ function nearestName(places, x, z, reach) {
 /** The neighborhood a spot belongs to, or nothing far from all of them. */
 const hoodOf = (city, x, z, reach = 1500) => nearestName(city.hoods, x, z, reach);
 
+/** A place below ground as the map has it: at its sign in the street. */
+export const siteOf = p => ({ name: p.name, x: p.front[0], z: p.front[1], kind: 'site', playable: !!p.plan, sub: `${p.plan ? '' : 'Sign only · '}${p.kind} · ${access(p)}`, key: normalize(`${p.name} ${p.sign} ${p.kind} underground${p.plan ? ' playable' : ''}`) });
+
 /** Build a deduplicated, searchable list of places from city.json (plus tram stops once loaded). */
 export function buildPlaces(city) {
-  const out = [];
+  const out = (city.sites ?? []).map(siteOf);
   for (const site of city.launches ?? []) {
     const terms = site.roof ? 'lift elevator rooftop' : 'hill slope';
     out.push({ ...site, key: normalize(site.name + ' launch glider hang gliding ' + terms) });
@@ -120,7 +124,7 @@ export function searchPlaces(places, query, limit = 8, me = null) {
     const near = me && p.also && tokens.every(t => (' ' + p.also).includes(' ' + t));
     scored.push([kindOnly && best === 3 ? 22 + pri : best * 10 + pri, near ? Math.hypot(p.x - me.x, p.z - me.z) / 100 : p.name.length, p]);
   }
-  scored.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].name.localeCompare(b[2].name));
+  scored.sort((a, b) => a[0] - b[0] || !!b[2].playable - !!a[2].playable || a[1] - b[1] || a[2].name.localeCompare(b[2].name));
   return scored.slice(0, limit).map(r => r[2]);
 }
 

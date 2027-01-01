@@ -4,11 +4,12 @@ import { cityFile } from '../street/cityFiles.js';
 import { makeDelivery } from './delivery.js';
 import { wireModes } from './modes.js';
 import { makeMarathon } from './marathon.js';
+import { makeSiteList } from './siteList.js';
 import { makeVanHunt } from './vanHunt.js';
 
-/** What one plays, one mode at a time: free, courier, the marathon, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
+/** What one plays, one mode at a time: free, courier, underground, the marathon, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
     and what is left of the time on screen. */
-export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, here, sound, say, stage }, game) {
+export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, journeys, sites, here, sound, say, stage }, game) {
   let mode = people.zombies ? 'zombies' : 'free';
   const courier = () => game.courier, head = $('#jobHead');
   const delivery = makeDelivery({ $, courier, me, here, store, sound, say });
@@ -32,8 +33,13 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   }
   const jobs = wireModes({ $, courier, by: () => me.travel, here, choose, drop: () => delivery.drop(), take });
   const hunt = makeVanHunt({ $, me, trip, store, traffic, sound, say, here });
+  const down = makeSiteList({ $, places: sites, here, async go(p) {
+    act.menu();
+    await journeys.jump([...p.front, p.name], { yaw: -p.post[2] });
+    say(p.name, p.plan ? 'The way down is here' : 'The sign tells more');
+  } });
   const race = makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say, stage }, game);
-  const draw = () => { jobs(mode); hunt.draw(); race.draw(); };
+  const draw = () => { jobs(mode); hunt.draw(); race.draw(); down.draw(mode === 'under'); };
 
   /** Who is out: the usual, only walkers after the rider (zombies), nobody at all (the last van, and the marathon, which
       brings its own people). `closed`: nothing is parked either. */

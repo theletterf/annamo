@@ -1,0 +1,20 @@
+{
+  "about": "The Underground Basilica of Porta Maggiore, not traced but built from measurements several guides agree on: a hall of 12 by 9 metres in three naves, parted by two rows of three square pillars, an apse 1.55 metres deep behind the middle nave, and a square vestibule of 3.6 metres. The size and the spacing of the pillars are estimates. Metres: x to the right, y down.",
+  "link": "https://en.wikipedia.org/wiki/Porta_Maggiore_Basilica",
+  "sure": false,
+  "up": 0,
+  "about_up": "The hall lies east to west. Exactly how is an estimate.",
+  "about_way": "The vestibule.",
+  "way": [-4.6, 4.5],
+  "floor": [
+    [-4.6,6.3,-1.0,6.3,-1.0,5.25,0.0,5.25,0.0,9.0,12.0,9.0,12.0,6.05,12.3,6.02,12.59,5.93,12.86,5.79,13.1,5.6,13.29,5.36,13.43,5.09,13.52,4.8,13.55,4.5,13.52,4.2,13.43,3.91,13.29,3.64,13.1,3.4,12.86,3.21,12.59,3.07,12.3,2.98,12.0,2.95,12.0,0.0,0.0,0.0,0.0,3.75,-1.0,3.75,-1.0,2.7,-4.6,2.7],
+    [2.5,1.95,3.5,1.95,3.5,2.95,2.5,2.95],
+    [5.5,2.95,5.5,1.95,6.5,1.95,6.5,2.95],
+    [8.5,2.95,8.5,1.95,9.5,1.95,9.5,2.95],
+    [2.5,6.05,3.5,6.05,3.5,7.05,2.5,7.05],
+    [5.5,7.05,5.5,6.05,6.5,6.05,6.5,7.05],
+    [8.5,7.05,8.5,6.05,9.5,6.05,9.5,7.05]
+  ],
+  "closed": [],
+  "frayed": []
+}
