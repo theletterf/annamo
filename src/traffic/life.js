@@ -64,6 +64,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
     const k = K[c.m], { y, pitch, roll } = stance(c, k, surface(c, ground)), far = Math.hypot(c.x - at.x, c.z - at.z);
     c.y = y;
     M.compose(V.set(c.x, y, c.z), Q.setFromEuler(E.set(pitch + (c.nod ?? 0), c.yaw, roll)), one);
+    if (far < 36 && k.geos[0]?.attributes.cab) (c.seatFrame ??= new THREE.Matrix4()).copy(M);
     if (c.board) {
       c.board.matrix.copy(M);
       c.board.matrixWorldNeedsUpdate = true;

@@ -5,7 +5,7 @@ import { sharing } from '../render/warm.js';
 import { sitting } from '../people/crowd.js';
 import { frontZ, radius, rearZ, scooterWheel } from '../player/scooterWheel.js';
 import { coachMeshes } from './busKit.js';
-import { dusk, plates, seat } from './carSeats.js';
+import { dusk, plates, seat, sedanGlass } from './carSeats.js';
 import { farCar } from './farCar.js';
 import { GLASS, MODELS, carPaint, dress, join } from './fleet.js';
 import { GLOSSY, METALLIC } from './carFinish.js';
@@ -98,7 +98,7 @@ const plainer = g => PLAIN ? cut(g) : g; // whoever sits on one, with fewer face
 /** All kinds of vehicles: length, width, materials and shapes, the finest first. And what lights their lamps. */
 export function kinds(hi) {
   const mat = carPaint({ hi }), go = carPaint({ hi, rolling:true }), cab = carPaint({ hi, taxi: true }), K = {}, sign = dress(merge([box(.34, .12, .15, 0, MODELS.sedan.h - .015, .05, '#38d66b')]), { rough: .4 });
-  const real = (n, far) => { const m = MODELS[n], g = m.lods.map((l, i) => { const p = i < 2 && plates(n); return seat(p ? join([l[0], p]) : sharing(l[0]), ['kombi','deux','q3'].includes(n)); }); K[n] = { l: m.l, w: Math.min(m.w, 1.95), mat, go, geos: [g[0], g[1], g[2], plain(farCar({ l: m.l, w: Math.min(m.w, 1.85), h: m.h, ...far }))] }; };
+  const real = (n, far) => { const m = MODELS[n], g = m.lods.map((l, i) => { if (n === 'sedan') sedanGlass(l[0]); const p = i < 2 && plates(n); return seat(p ? join([l[0], p]) : sharing(l[0]), ['kombi','deux','q3'].includes(n)); }); K[n] = { l: m.l, w: Math.min(m.w, 1.95), mat, go, geos: [g[0], g[1], g[2], plain(farCar({ l: m.l, w: Math.min(m.w, 1.85), h: m.h, ...far }))] }; };
   real('sedan',{hood:1.1,belt:.93,tail:.55});
   real('quatre',{hood:.7,tail:.45,belt:.89});
   real('alto', { hood: .7, tail: .1 }); real('fiat5', { hood: .6, tail: .15 }); real('deux', { hood: .9, tail: .3 }); real('q3', { belt: .95, tail: .2 }); real('tesla', { belt: 1, tail: .2 }); real('kombi', { hood: .3, belt: 1, tail: .05, van: 1 });

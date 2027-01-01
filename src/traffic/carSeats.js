@@ -1,3 +1,4 @@
+import { carPeople } from '../render/carPeople.js';
 import { PLATE as PLATE_STYLE } from '#city/facts';
 import { through } from '../render/glass.js';
 import * as THREE from 'three';
@@ -6,6 +7,18 @@ import * as THREE from 'three';
 
 /** Shared by every car paint: 0 by day, 1 at night, when the cabins are dark. */
 export const dusk = { value: 0 };
+
+// The sedan also uses plain black for the large sloping side panes.
+// Restore their glass tag before the taxi, parked and rolling meshes share it.
+export function sedanGlass(g) {
+  const { position: p, mt } = g.attributes;
+  for (let i = 0; i < p.count; i++) {
+    if (mt.getX(i) || mt.getY(i) || mt.getZ(i) || mt.getW(i)) continue;
+    const x = Math.abs(p.getX(i)), y = p.getY(i), z = p.getZ(i);
+    if (y > .93 && y < 1.34 && z > -.82 && z < 1.34 && Math.abs(x + .61 * y - 1.43) < .035)
+      mt.array[i * 4 + 1] = 10;
+  }
+}
 
 /** Where the seats of a model are, from its own panes: [roof, driver's head, sill, back wall] in bytes of 1/80 m, lengths counted from 1.6 m before the middle. */
 export function cabinOf(g, forward = false) {
@@ -53,8 +66,8 @@ function glyphs() {
 }
 
 const inside = `
-varying vec3 vCarRay; flat varying vec4 vCab; flat varying highp float vWho;
-uniform float uDusk; uniform sampler2D uGlyphs;
+varying vec3 vCarRay; flat varying vec4 vCab; flat varying highp float vWho, vDistance;
+uniform sampler2D uPeople; uniform float uDusk; uniform sampler2D uGlyphs;
 float whim(float k){ return fract(sin(vWho*917.3+k*12.9898)*4375.545); }
 vec3 numberPlate(vec2 q){
   if(q.x<.085) return length(vec2((q.x-.043)*4.5,q.y-.68))<.13 ? vec3(.75,.6,.05) : vec3(.01,.05,.4);
@@ -103,11 +116,13 @@ vec3 carInside(vec3 p, vec3 d){
 `;
 /** Lets one see into the cars drawn by carPaint. reach: how far off the cabins fade away, in metres. */
 export function applySeats(q, reach) {
+  q.uniforms.uPeople = carPeople;
   q.uniforms.uDusk = dusk; q.uniforms.uGlyphs = { value: glyphs() };
-  q.vertexShader = 'attribute vec4 cab; varying vec3 vCarRay; flat varying vec4 vCab; flat varying highp float vWho;\n' + q.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-    mat3 turned=mat3(modelViewMatrix); vWho=0.;
+  q.vertexShader = 'attribute vec4 cab; varying vec3 vCarRay; flat varying vec4 vCab; flat varying highp float vWho, vDistance;\n' + q.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    mat3 turned=mat3(modelViewMatrix); vWho=0.; vDistance=0.;
     #ifdef USE_INSTANCING
       turned*=mat3(instanceMatrix);
+      vDistance=length((modelViewMatrix*instanceMatrix[3]).xyz);
     #endif
     #ifdef USE_INSTANCING_COLOR
       vWho=fract(instanceColor.r*57.);
@@ -120,6 +135,11 @@ export function applySeats(q, reach) {
     if(glazed>.5 && vCab.x>1. && vP.y>vCab.z/80.-.04 && away<${reach.toFixed(1)}) {
       float clear=letThrough(normal,normalize(vViewPosition));
       outgoingLight+=carInside(vP,vCarRay/away)*clear*mix(.05,.012,uDusk)*(1.-smoothstep(${(reach * .6).toFixed(1)},${reach.toFixed(1)},away));
+      #ifdef DRIVEN
+        vec4 person=textureSize(uPeople,0).x>1 ? texelFetch(uPeople,ivec2(gl_FragCoord.xy),0) : vec4(0.);
+        if(person.a>0. && abs(person.a*255.-1.-vDistance*5.)<.6)
+          outgoingLight=mix(outgoingLight,person.rgb,clear);
+      #endif
     }
     #include <opaque_fragment>`);
 }
