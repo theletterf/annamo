@@ -26,26 +26,42 @@ function covers(walls, ax, az, dx, dz, len) {
   }
   return out;
 }
-/** What is missing along one edge: [from, to, bottom, top] in metres along it and above the floor of the house. */
-export function gaps(u, units, [ax, az, bx, bz], top, ground, walls = u.walls, least = .15) {
-  const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len, nx = dz, nz = -dx, have = covers(walls, ax, az, dx, dz, len);
-  const cuts = [...new Set([0, len, ...have.flatMap(h => [h[0], h[1]])])].sort((a, b) => a - b), out = [];
+/** From what height the wall is there above the place m of an edge: from `top` if there is none. */
+function bottom(have, m, top) {
+  let lo = top; for (const h of have) if (h[0] < m && h[1] > m && h[2] < lo) lo = h[2];
+  return lo;
+}
+/** How high the house next door to `u` covers the wall at (x, z), at least `from`; above the floor of `u`. */
+function hidden(u, units, x, z, from) {
+  for (const v of near(units, x, z)) if (v !== u && v.walls && !v.open && !v.drawn && inside(v.rings[0], x, z) && !v.rings.slice(1).some(r => inside(r, x, z))) from = Math.max(from, v.base + v.h - u.base);
+  return from;
+}
+/** Adds a gap to the list, or makes the last one longer if it goes on at the same height. */
+function addGap(out, [s, e, from, lo]) {
+  const last = out.at(-1);
+  if (last && Math.abs(last[1] - s) < .01 && Math.abs(last[2] - from) < .2 && last[3] === lo) { last[1] = e; last[2] = Math.min(last[2], from); } else out.push([s, e, from, lo]);
+}
+/** The edge in short pieces, [from, to], that begin and end where a wall does. */
+function* pieces(have, len) {
+  const cuts = [...new Set([0, len, ...have.flatMap(h => [h[0], h[1]])])].sort((a, b) => a - b);
   for (let k = 0; k + 1 < cuts.length; k++) {
     const n = Math.max(1, Math.ceil((cuts[k + 1] - cuts[k]) / STEP)), step = (cuts[k + 1] - cuts[k]) / n;
-    for (let i = 0; i < n; i++) {
-      if (step < .02) break; // two walls end at all but the same place
-      const s = cuts[k] + i * step, e = s + step, m = (s + e) / 2;
-      let lo = top; for (const h of have) if (h[0] < m && h[1] > m && h[2] < lo) lo = h[2];
-      // a wall from the floor up reaches the ground by itself, see house.js
-      if (lo < .1 && walls.length && have.some(h => h[0] < m && h[1] > m && h[2] < .1)) continue;
-      let from = Math.min(ground(ax + dx * s, az + dz * s), ground(ax + dx * m, az + dz * m), ground(ax + dx * e, az + dz * e)) - u.base - .3;
-      if (lo - from < least) continue;
-      const x = ax + dx * m + nx * .15, z = az + dz * m + nz * .15;
-      for (const v of near(units, x, z)) if (v !== u && v.walls && !v.open && !v.drawn && inside(v.rings[0], x, z) && !v.rings.slice(1).some(r => inside(r, x, z))) from = Math.max(from, v.base + v.h - u.base);
-      if (lo - from < least) continue;
-      const last = out.at(-1);
-      if (last && Math.abs(last[1] - s) < .01 && Math.abs(last[2] - from) < .2 && last[3] === lo) { last[1] = e; last[2] = Math.min(last[2], from); } else out.push([s, e, from, lo]);
-    }
+    if (step < .02) continue; // two walls end at all but the same place
+    for (let i = 0; i < n; i++) { const s = cuts[k] + i * step; yield [s, s + step]; }
+  }
+}
+/** What is missing along one edge: [from, to, bottom, top] in metres along it and above the floor of the house. */
+export function gaps(u, units, [ax, az, bx, bz], top, ground, walls = u.walls, least = .15) {
+  const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len, have = covers(walls, ax, az, dx, dz, len), out = [];
+  const level = s => ground(ax + dx * s, az + dz * s);
+  for (const [s, e] of pieces(have, len)) {
+    const m = (s + e) / 2, lo = bottom(have, m, top);
+    // a wall from the floor up reaches the ground by itself, see house.js
+    if (lo < .1 && bottom(have, m, Infinity) < .1) continue;
+    let from = Math.min(level(s), level(m), level(e)) - u.base - .3;
+    if (lo - from < least) continue;
+    from = hidden(u, units, ax + dx * m + dz * .15, az + dz * m - dx * .15, from); // just outside the wall
+    if (lo - from >= least) addGap(out, [s, e, from, lo]);
   }
   return out;
 }
