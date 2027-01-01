@@ -11,7 +11,7 @@ import { SHAPES, busFrames, passengers, place } from '../transit/rideLogic.js';
    same bodies as in the street, in three dimensions. The wall or the vehicle's side stands before them, so each of them is drawn
    as through a hole in it: only inside the window's outline, and as deep as the glass is, so that what stands in the street
    still hides them. */
-const SHOPS = 22, CARS = 40, SHOP_MOST = 40, MOST = 220; // metres, metres, people, drawings
+const SHOPS = 22, CARS = 40, NEAR = 24, HEAD = 5, SHOP_MOST = 40, MOST = 220; // metres, metres, people, drawings
 const vertex = `
 attribute vec4 skinIndex,skinWeight; attribute vec3 iW,iN; attribute vec4 iP; attribute vec2 iY;
 uniform highp sampler2D tBone; uniform float uFrames;
@@ -70,19 +70,44 @@ export class BehindGlass {
   }
   /** One body at (x, y, z), behind the window `pane`: { x, z, nx, nz, half, low, high, pillars }. */
   put(x, y, z, yaw, pose, seed, light, pane) {
-    const w = Math.floor(hash(seed * 977 | 0, 5) * variants), q = this.k[w], i = q.mesh.count; if (i >= MOST) return;
+    const w = this.body(seed), q = this.k[w], i = q.mesh.count; if (i >= MOST) return;
     this.m.makeRotationY(yaw).setPosition(x - this.g.position.x, y, z - this.g.position.z); q.mesh.setMatrixAt(i, this.m);
     q.iW.setXYZ(i, seed % 1, poseRow(pose, w, CROWD.list.length), light);
     q.iP.setXYZW(i, pane.x - this.g.position.x, 0, pane.z - this.g.position.z, pane.half); q.iN.setXYZ(i, pane.nx, pane.nz, pane.pillars ?? 0); q.iY.setXY(i, pane.low, pane.high);
     q.mesh.count++;
   }
-  /** `quiet`: nobody at all. */
-  update(me, near, world, quiet) {
-    if (RETRO || drawnNatively() || !CROWD.list.length) return;
+  /** Starts a new round of put() about `me`. False where nobody can be drawn this way. */
+  begin(me) {
+    if (RETRO || drawnNatively() || !CROWD.list.length) return false;
     if (!this.k) { this.make(); this.m = new THREE.Matrix4(); }
     for (const q of this.k) q.mesh.count = 0;
     this.g.position.set(Math.floor(me.x / 64) * 64, 0, Math.floor(me.z / 64) * 64);
-    if (!quiet) { this.shops(me, near, world.hour ?? 17); this.aboard(me, world.traffic, world.hour ?? 17); }
+    return true;
+  }
+  /** Where the eyes of one who sits are, over and before the spot the body is put at: [height, forward]. */
+  eyes(seed) {
+    const w = this.body(seed); this.sitting ??= [];
+    if (!this.sitting[w]) {
+      const row = poseRow(SIT, w, CROWD.list.length) * CROWD.frames, at = ((row >> 1) * 132 + (row & 1) * 66 + HEAD * 3) * 4, d = CROWD.bones.image.data, [x, y, z] = CROWD.list[w].joints[HEAD];
+      const move = i => d[at + i * 4] * x + d[at + i * 4 + 1] * y + d[at + i * 4 + 2] * z + d[at + i * 4 + 3];
+      this.sitting[w] = [move(1) + .07, .06 - move(2)];
+    }
+    return this.sitting[w];
+  }
+  body(seed) { return Math.floor(hash(seed * 977 | 0, 5) * variants); }
+  /** Somebody sitting whose eyes are at (x, y, z). */
+  seated(x, y, z, yaw, seed, light, pane) {
+    const [up, ahead] = this.eyes(seed);
+    this.put(x + Math.sin(yaw) * ahead, y - up, z + Math.cos(yaw) * ahead, yaw, SIT, seed, light, pane);
+  }
+  /** In the street: `quiet` leaves nobody at all. */
+  update(me, near, world, quiet) {
+    if (!this.begin(me)) return;
+    const hour = world.hour ?? 17;
+    if (!quiet) { this.shops(me, near, hour); this.aboard(me, world.traffic, hour); this.driving(me, world.traffic, hour); }
+    this.end();
+  }
+  end() {
     for (const q of this.k) { q.mesh.visible = q.mesh.count > 0; if (!q.mesh.count) continue; for (const a of [q.mesh.instanceMatrix, q.iW, q.iP, q.iN, q.iY]) { a.clearUpdateRanges(); a.addUpdateRange(0, q.mesh.count * a.itemSize); a.needsUpdate = true; } }
   }
   shops(me, near, hour) {
@@ -119,6 +144,26 @@ export class BehindGlass {
     for (const run of traffic.trams.runs()) {
       const train = traffic.trams.fleet.get(run.id);
       if (train?.frames?.length && !train.inside && close(train.frames[2].x, train.frames[2].z)) this.vehicle(run.id, SHAPES.tram, train.frames, light);
+    }
+  }
+  /** Who drives the cars nearby, and who rides with them. The seats are those the car's own windows show (traffic/carSeats.js). */
+  driving(me, traffic, hour) {
+    if (!traffic?.cars || traffic.off || traffic.quiet) return;
+    const light = hour < 7.5 || hour > 20 ? .2 : .45;
+    for (const c of traffic.cars) {
+      if (!c.e || c.board || c.inside || c.y === undefined || Math.abs(c.x - me.x) > NEAR || Math.abs(c.z - me.z) > NEAR) continue;
+      const kind = traffic.kinds[c.m], cab = kind?.geos[0]?.attributes.cab; if (!cab) continue;
+      const roof = cab.getX(0) / 80, head = cab.getY(0) / 80 - 1.6, sill = cab.getZ(0) / 80, rear = cab.getW(0) / 80 - 1.6, eye = roof - .2, bench = rear - head > 1.05;
+      const who = ((c.c[0] * 57) % 1 + 1) % 1, sn = Math.sin(c.yaw), cs = Math.cos(c.yaw), X = (x, z) => c.x + cs * x + sn * z, Z = (x, z) => c.z - sn * x + cs * z;
+      const band = { low: c.y + sill + .07, high: c.y + roof - .07 }, side = kind.w / 2 + .02, middle = (head - .4 + rear) / 2;
+      const panes = [-1, 1].map(s => ({ x: X(s * side, middle), z: Z(s * side, middle), nx: cs * s, nz: -sn * s, half: (rear - head + .4) / 2 - .06, ...band }));
+      panes.push({ x: X(0, head - .8), z: Z(0, head - .8), nx: -sn, nz: -cs, half: .62, ...band }); // through the windscreen
+      for (let i = 0; i < 4; i++) {
+        const one = hash(who * 4096 | 0, i, 31);
+        if (i === 1 && one > .36 || i > 1 && (!bench || one > .2)) continue;
+        const x = i === 0 || i === 2 ? -.36 : .36, z = head + (i > 1 ? .9 : 0), seed = hash(who * 4096 | 0, i, 32);
+        for (const pane of i > 1 ? panes.slice(0, 2) : panes) this.seated(X(x, z), c.y + eye - hash(who * 4096 | 0, i, 33) * .05, Z(x, z), c.yaw, seed, light, pane);
+      }
     }
   }
   vehicle(id, shape, frames, light) {

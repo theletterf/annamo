@@ -113,7 +113,6 @@ const FRONTS = {
     const shape = pts => { g.beginPath(); pts.forEach(([z, y, r], i) => { const p = pts[(i + 1) % pts.length], q = [(z + p[0]) / 2, (y + p[1]) / 2]; if (!i) { const l = pts.at(-1); g.moveTo(X((z + l[0]) / 2), Y((y + l[1]) / 2)); } g.arcTo(X(z), Y(y), X(q[0]), Y(q[1]), S(r)); }); g.closePath(); g.fill(); };
     const coal = g.createLinearGradient(0, Y(2.7), 0, Y(-.1)); coal.addColorStop(0, '#22262a'); coal.addColorStop(.45, '#17191c'); coal.addColorStop(1, '#1e2226'); g.fillStyle = coal; shape([[-1.3, 2.62, .34], [1.3, 2.62, .34], [1.36, .9, .3], [1.06, -.1, .26], [-1.06, -.1, .26], [-1.36, .9, .3]]);
     const pane = g.createLinearGradient(0, Y(2.1), 0, Y(1)); pane.addColorStop(0, '#3a444b'); pane.addColorStop(.55, '#59656c'); pane.addColorStop(1, '#2b3237'); g.fillStyle = '#0c0d0f'; shape([[-1.14, 2.12, .08], [1.14, 2.12, .08], [1.17, 1.02, .1], [-1.17, 1.02, .1]]); g.fillStyle = pane; shape([[-1.1, 2.08, .07], [.56, 2.08, .05], [.56, 1.08, .05], [-1.12, 1.08, .08]]); shape([[.62, 2.08, .05], [1.1, 2.08, .07], [1.12, 1.08, .08], [.62, 1.08, .05]]);
-    g.fillStyle = '#1c2023'; g.beginPath(); g.arc(X(.05), Y(1.52), S(.13), 0, 7); g.fill(); g.beginPath(); g.ellipse(X(.05), Y(1.12), S(.3), S(.28), 0, Math.PI, 0); g.fill(); g.fillStyle = '#c9e02c'; g.beginPath(); g.ellipse(X(.05), Y(1.1), S(.24), S(.16), 0, Math.PI, 0); g.fill(); // whoever drives
     g.strokeStyle = '#08090a'; g.lineWidth = 7; g.beginPath(); g.moveTo(X(-.3), Y(1.02)); g.lineTo(X(-.95), Y(1.34)); g.moveTo(X(.4), Y(1.02)); g.lineTo(X(-.2), Y(1.3)); g.stroke();
     g.fillStyle = '#250405'; g.fillRect(X(-.2), Y(.52), S(.4), S(.16)); text(g, '0122', X(0), Y(.437), 44, { align: 'center', color: '#ff4a3d', weight: 700 }); g.fillStyle = '#23479b'; g.fillRect(X(-.1), Y(.28), S(.2), S(.2)); icon(g, 'chair', X(-.085), Y(.265), S(.17), '#fff');
   },
@@ -123,7 +122,7 @@ const FRONTS = {
     const slab = (z0, z1, a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.roundRect(X(z0), Y(b), S(z1 - z0), S(b - a), S(r)); g.fill(); };
     if (line) slab(-1.31, 1.31, y0 - .035, y1, .2, line); slab(-1.3, 1.3, y0, y1, .2, '#101214');
     const pane = g.createLinearGradient(0, Y(p1), 0, Y(p0)); pane.addColorStop(0, '#333c42'); pane.addColorStop(.55, '#556168'); pane.addColorStop(1, '#262c30'); slab(-1.2, 1.2, p0, p1, .06, pane);
-    if (coat.driver) { g.fillStyle = '#1c2023'; g.beginPath(); g.arc(X(0), Y(p0 + .6), S(.13), 0, 7); g.fill(); g.beginPath(); g.ellipse(X(0), Y(p0 + .18), S(.3), S(.28), 0, Math.PI, 0); g.fill(); g.fillStyle = '#a9aca8'; g.beginPath(); g.roundRect(X(-1.1), Y(p0 + .24), S(2.2), S(.22), S(.08)); g.fill(); }
+    if (coat.driver) { g.fillStyle = '#a9aca8'; g.beginPath(); g.roundRect(X(-1.1), Y(p0 + .24), S(2.2), S(.22), S(.08)); g.fill(); }
     if (coat.sign) { slab(-1.1, 1.1, p1 + .06, p1 + .3, .02, '#1d1a14'); text(g, coat.sign, X(0), Y(p1 + .175), 58, { align: 'center', color: '#ffa42e', weight: 700, max: S(2) }); }
     g.strokeStyle = '#08090a'; g.lineWidth = 7; g.beginPath(); g.moveTo(X(-.75), Y(p0 - .06)); g.lineTo(X(.35), Y(p0 + .02)); g.stroke(); if (coat.arms) shield(g, X(0), Y(coat.lamps[0][1]), S(.24));
   }
@@ -156,3 +155,6 @@ export function flooring({ tone, dark, light, across }) {
 }
 /** The folds between two cars. */
 export const folds = () => picture(8, 64, (g, w, h) => { g.fillStyle = '#c9cdd0'; g.fillRect(0, 0, w, h); g.fillStyle = '#26292c'; g.fillRect(0, 0, w, 26); });
+
+/** The window of the cab that has somebody behind it: how high the eyes are, and from where to where one sees in. Null on a line without drivers. */
+export const cabWindow = () => coat.front === 'mask' ? { eyes: 1.55, low: 1.12, high: 2.06, half: 1.05 } : coat.driver ? { eyes: coat.windscreen[0] + .62, low: coat.windscreen[0] + .16, high: coat.windscreen[1] - .02, half: 1.1 } : null;

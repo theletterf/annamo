@@ -1,5 +1,7 @@
 /* Below ground. While someone is down here the city above is neither moved nor drawn: a station is a scene of its own, in its own
    metres (x along the tracks). main.js asks each frame whether `on`, and hands over the keys, the eye and the picture. */
+import { BehindGlass } from '../people/behindGlass.js';
+import { BODY } from './trainShape.js';
 import { WORDS } from '#city/facts';
 import { THREE, clamp, lerp } from '../shared/util.js';
 import { drive } from '../player/travel.js';
@@ -21,13 +23,13 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
   const ways = entrances(lines, metro), late = new Map(); let stock = null; // stock: the two trains of the line one is on
   /** A station of a line, laid out when it is first needed. */
   const at = (line, name) => { const key = line.line + ' ' + name; if (!plans.has(key)) plans.set(key, plan(look(line, name), line, ways.filter(w => w.line === line && w.name === name), links(lines, line, name))); return plans.get(key); };
-  let scene = null, here = null, show = null, walkers = null, out = null, T = 0, ride = null, news = null; const kept = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), A = new THREE.Vector3();
+  let scene = null, here = null, show = null, walkers = null, behind = null, out = null, T = 0, ride = null, news = null; const kept = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), A = new THREE.Vector3();
   const tracks = new Map(), you = { x: 0, y: 0, z: 0, yaw: 0, v: 0, stride: 0, travel: 'foot' };
   /** The station as a scene, built when somebody first goes down. */
   function open(p) {
     if (!scene) {
       scene = new THREE.Scene(); scene.background = new THREE.Color('#000'); scene.add(new THREE.HemisphereLight('#f3f6ff', '#8d8576', 2.1)); const key = new THREE.DirectionalLight('#f3f6ff', .9); key.position.set(.2, 1, .1); scene.add(key);
-      if (CROWD.list.length) walkers = new Walkers(scene, hi); out = native ? null : screen(renderer);
+      if (CROWD.list.length) walkers = new Walkers(scene, hi); behind = new BehindGlass(scene); out = native ? null : screen(renderer);
     }
     if (show && here !== p) scene.remove(show.group); if (stock?.line !== p.line) { for (const t of stock?.trains ?? []) { t.group.removeFromParent(); t.dispose(); } stock = null; }
     here = p; show = kept.get(p) ?? build(p, net); kept.delete(p); kept.set(p, show); scene.add(show.group);
@@ -110,6 +112,14 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
           M.compose(P.set(x, 0, z), Q.setFromAxisAngle(Y, q.yaw + (t.d > 0 ? 0 : Math.PI)), ONE); stay(q, d);
         }
         walkers.end(); wet.uRain.value = rain;
+      }
+      // who drives, seen through the windscreen of the leading end
+      if (behind?.begin(you)) {
+        for (const t of show.trains) if (t.now && t.cab) {
+          const { eyes, low, high, half } = t.cab, d = t.d, z = t.group.position.z, X = x => t.group.position.x + d * x, front = TRAIN.long / 2 - TRAIN.car / 2;
+          behind.seated(X(front + BODY), eyes, z, -d * Math.PI / 2, .37, .5, { x: X(front + BODY + .64), z, nx: d, nz: 0, half, low, high });
+        }
+        behind.end();
       }
       if (out) out(scene, cam); else { renderer.setRenderTarget(null); renderer.render(scene, cam); }
     },
