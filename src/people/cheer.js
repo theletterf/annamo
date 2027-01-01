@@ -3,9 +3,11 @@ import { bend } from './poses.js';
 /* How people cheer: arms and knees of any body of the crowd, for the table on the graphics card (see crowd.js). Only the marathon needs it. */
 const V = (...a) => new Vector3(...a), X = V(1, 0, 0), Y = V(0, 1, 0);
 export const CLAP = 0, WAVE = 1, PUMP = 2, SHOUT = 3, MOODS = 4;
+/** How often the hands meet in one round of the poses: each time in the middle between two of these steps. */
+export const CLAPS = 5;
 /** Where a hand is, seen from its shoulder. `s` is -1 on the left and 1 on the right, `p` the moment (0 to 2π), `w` the body. */
 const HANDS = [
-  (s, p, w, shoulder) => { const open = (.5 + .5 * Math.cos(p * 5)) ** 1.5; return V(s * (.03 + .17 * open) - shoulder.x, w % 3 ? -.1 : .2, -.34); },
+  (s, p, w, shoulder) => { const open = (.5 + .5 * Math.cos(p * CLAPS)) ** 1.5; return V(s * (.03 + .17 * open) - shoulder.x, w % 3 ? -.1 : .2, -.34); },
   (s, p) => V(s * .1 + .16 * Math.sin(p * 3), .5, -.07),
   (s, p) => s > 0 ? V(.06, .24 + .25 * Math.max(0, Math.sin(p * 4)), -.16) : V(-.1, -.3, -.2),
   (s, p, w, shoulder, mouth) => V(s * .075, .03 + .01 * Math.sin(p * 4), -.17).add(mouth).sub(shoulder)

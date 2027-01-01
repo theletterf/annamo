@@ -1,3 +1,4 @@
+import { Cheering } from './cheering.js';
 import { METRO } from '#city/facts';
 import * as FACTS from '#city/facts';
 import { motorClips, nearest } from './motorClips.js';
@@ -131,8 +132,8 @@ export function makeSound() {
     line: play(calls.line), vario: play(calls.vario), horn: play(calls.horn), vanHorn: play(calls.vanHorn), ring: play(calls.ring),
     flutter(o, me) { if (!s || s.now < wings) return; wings = s.now + .8; calls.flutter(s, o, me); },
     below(on) { if (!s) return; if (!on) voice?.hush(); hall ??= new Hall(s); hall.set(on ? .16 : 0, .5); if (!on) hall.wheels.set(0); },
-    /** People who cheer, from 0 to 1 loud. */
-    cheer(level) { if (s && (level || cheers)) (cheers ??= s.loop('cheer-loop', s.street, 2)).set(level * .3, .6); },
+    /** People who cheer, and those of them who clap at this moment. */
+    cheer(people, hands, me) { if (s && people.length) (cheers ??= new Cheering(s)).step(people, hands, me); },
     metro(noise) { hall?.train(noise); },
     /** The voice in the train: names the next stop, or only fetches its recording. */
     announce(name, now = true) { if (s && METRO.voice) speak(voice ??= announcer(s.c, s.out), name, now); },

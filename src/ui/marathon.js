@@ -133,7 +133,6 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     seen = null;
     others?.clear();
     fans?.clear();
-    sound.cheer(0);
     closed?.set(false);
     rest();
     draw();
@@ -175,7 +174,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
       if (on && begun) {
         fans ??= spectators(stage, race, closed);
         fans?.step(dt, at, me);
-        sound.cheer(fans?.loud ?? 0);
+        if (fans) sound.cheer(fans.near, fans.hands, me);
       }
       if (!race?.on) return;
       const news = race.step(dt, me.x, me.z, me.v), { run } = race;
