@@ -132,6 +132,9 @@ export const TRADES = [
 ], DINING = ['TRATTORIA', 'BAR', 'CAFFÈ', 'PIZZERIA'];
 /** Taxis are white, with the city's emblem on the front doors; here only its two colors. */
 export const TAXI = { body: [.86, .86, .84], doors: [.86, .86, .84], shield: [[.24, .012, .03], [.8, .42, .02]] };
+/** Where AMA has put its containers that are emptied from above, circles of [x, z, radius]: Prati, the Africano quarter, San Lorenzo, Via Appia Nuova as far as Arco di Travertino, and Magliana
+    (comune.roma.it, January and May 2025). The city names the quarters, not the streets, so the circles are estimates. Elsewhere stand those emptied from the side. */
+export const TOP_BINS = [[0, -30, 600], [4150, -2350, 700], [4000, 1050, 450], [3700, 2640, 300], [4000, 2980, 300], [4350, 3400, 300], [4720, 3780, 300], [5060, 4130, 300], [5300, 4400, 300], [5600, 4700, 300], [-520, 6720, 600]];
 /** The water of a nasone never stops. */
 export const TAP = { reach: .33, high: .69, speed: .1, runs: true };
 export const PIGEONS = [[SQUARE[0] + 30, SQUARE[1] + 18, 110, 14], [...at(12.4697, 41.9056), 50, 7], [...at(12.4581, 41.9067), 45, 6], [...at(12.4731, 41.8990), 70, 8], [...PANTHEON.map((v, i) => v - (i ? 70 : 0)), 40, 7], [...at(12.4763, 41.9107), 80, 8], [...at(12.4825, 41.8962), 60, 7], [...at(12.4823, 41.9057), 40, 6], [...at(12.4700, 41.8894), 35, 6], [925, 3206, 45, 7], [767, 3132, 40, 5], [1341, 3591, 50, 6], [3224, 2396, 45, 7], [3114, 1475, 60, 8], [2870, 800, 70, 9], [4095, 2222, 35, 5], [800, 5507, 50, 8], [1350, 5130, 30, 5], [3010, -1140, 25, 5], [40, -3080, 30, 5], [2290, -1720, 30, 5], [5050, 2010, 45, 6], [5364, 3890, 40, 6], [8178, 3170, 35, 5], [5789, 1152, 35, 5], [409, 8290, 60, 7], [60, 8800, 50, 6], [1450, 7041, 40, 6]];

@@ -153,7 +153,7 @@ test('Street furniture of a city stands on the ground and is light enough to be 
     for (const [name, make] of Object.entries(PROPS)) {
       if (name === 'bollards') assert.equal(make().length, 7, `${id}: one bollard for every kind`);
       if (name === 'men') { assert.equal(make.length, 2, id); continue; }
-      for (const g of name === 'bin' ? [0, 1, 2, 3, 4].map(k => make('#888888', k)) : [make()].flat()) {
+      for (const g of /^(bin|topBin)$/.test(name) ? [0, 1, 2, 3, 4].map(k => make('#888888', k)) : [make()].flat()) {
         g.computeBoundingBox(); if (name !== 'lampGlow') assert.ok(Math.abs(g.boundingBox.min.y) < .025 || name === 'bollards' && Math.abs(g.boundingBox.min.y + .1) < .001, `${id}: ${name} ${g.boundingBox.min.y}`);
         assert.ok(g.attributes.position.count / 3 < 1500, `${id}: ${name}`); for (const a of Object.values(g.attributes)) assert.ok(a.array.every(Number.isFinite), `${id}: ${name}`);
       }
