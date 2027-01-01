@@ -65,6 +65,8 @@ function glyphs() {
   sheet = new THREE.CanvasTexture(c); sheet.anisotropy = 4; return sheet;
 }
 
+/** How much of a driver or passenger shows by day, of what shows at night. */
+const BY_DAY = '.25';
 const inside = `
 varying vec3 vCarRay; flat varying vec4 vCab; flat varying highp float vWho, vDistance;
 uniform sampler2D uPeople; uniform float uDusk; uniform sampler2D uGlyphs;
@@ -137,8 +139,10 @@ export function applySeats(q, reach) {
       outgoingLight+=carInside(vP,vCarRay/away)*clear*mix(.05,.012,uDusk)*(1.-smoothstep(${(reach * .6).toFixed(1)},${reach.toFixed(1)},away));
       #ifdef DRIVEN
         vec4 person=textureSize(uPeople,0).x>1 ? texelFetch(uPeople,ivec2(gl_FragCoord.xy),0) : vec4(0.);
+        // By day the glass outshines whoever sits behind it; after dark they show in full.
+        float shows=mix(${BY_DAY},1.,smoothstep(.5,1.,uDusk));
         if(person.a>0. && abs(person.a*255.-1.-vDistance*5.)<.6)
-          outgoingLight=mix(outgoingLight,person.rgb,clear);
+          outgoingLight=mix(outgoingLight,person.rgb,clear*shows);
       #endif
     }
     #include <opaque_fragment>`);

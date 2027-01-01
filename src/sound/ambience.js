@@ -38,8 +38,8 @@ export function parkProximity(x, z, y = 0, trees = 0) {
   return clamp(Math.max(park, hill, trees * .65));
 }
 
-/** Master output gain accounting for mute, hidden tab, and unfocused window ducking. */
-export function masterGain({ on, hidden = false, blurred = false }) {
-  if (!on || hidden) return 0;
+/** Master output gain accounting for mute, the map view, hidden tab, and unfocused window ducking. */
+export function masterGain({ on, map = false, hidden = false, blurred = false }) {
+  if (!on || map || hidden) return 0;
   return blurred ? .2 : .8;
 }
