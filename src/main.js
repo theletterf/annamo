@@ -58,7 +58,7 @@ import { say, bigMap } from './ui/ui.js';
 import { loadWater } from './nature/water.js';
 import { makeDoor } from './player/parcel.js';
 import { keepRide, keptRide, store } from './shared/store.js';
-import { loadCity } from './street/cityFiles.js';
+import { cityFile, loadCity } from './street/cityFiles.js';
 import { Walls } from './street/walls.js';
 import { makeNoonGun } from './sound/noonGun.js';
 import { makeDayClock } from './ui/dayClock.js';
@@ -83,6 +83,10 @@ import { makeRoofLift } from './ui/roofLift.js';
 import { makeMetroTrips } from './ui/metroTrips.js';
 import { makeBoarding } from './ui/boarding.js';
 import { makeSubway } from './subway/index.js';
+import { makeUnderground } from './underground/index.js';
+import { makeBelow } from './underground/below.js';
+import { makePosts } from './underground/posts.js';
+import { makeSiteInfo } from './ui/siteInfo.js';
 import { makePhotoMode } from './ui/photoMode.js';
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search);
 const BENCH = Q.has('bench');
@@ -162,8 +166,7 @@ async function boot(saved = {}) {
     loadImages(()=>++n)]);
   gathered.catch(()=>{}); // told where it is waited for
   await step(.02, 'Unfolding the map');
-  const { city, metro, rails, tours, busNames } = await loadCity();
-  
+  const { city, metro, rails, tours, busNames, underground } = await loadCity();
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 9000), pace = new Pace(), solid = new Walls();
   // The scene never moves. Left to update itself, it had three.js work out the place of everything in it anew for every picture.
   scene.matrixAutoUpdate = false;
@@ -291,8 +294,11 @@ async function boot(saved = {}) {
   document.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => { act[b.dataset.do](); if (!pad.on) b.blur(); }));
   const steer = () => controls.steer(pad.ride);
   const onboard = makeBoarding({ $, me, trip, cam, hi, scene, tiles, traffic, people, names: busNames, metro, post, sound, say, way, travel: travelBy, journeys, steer }, game);
-  const below = makeSubway({ renderer, cam, lines: rails, metro, hi, native });
-  const trips = makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way, travel: travelBy, journeys }, game);
+  const subway = makeSubway({ renderer, cam, lines: rails, metro, hi, native });
+  const caves = makeUnderground({ renderer, cam, native, places: city.sites, load: id => cityFile(`underground-${id}.json`) });
+  const below = makeBelow(subway, caves), info = makeSiteInfo({ $, sources: underground?.sources ?? {}, checked: underground?.checked });
+  world.posts = makePosts({ scene, ground, places: city.sites });
+  const trips = makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, say, way, travel: travelBy, journeys }, game);
   const viewSize = makeViewSize({ renderer, view, cam, post, pace, finer, opt, dots: () => game.bench?.watch.dots });
   const debug = wireDebugPanel({ $, post, sky, viewSize, radio, muted: () => store.get('mute', false), me, people, traffic, onboard, say });
   wireHudPanels({ $, panels: [['#tune', '#tuner', yes => { $('#tuner').hidden = !yes; $('#tune').setAttribute('aria-expanded', yes); }], ['#bug', '#debug', debug.open]] });
@@ -312,7 +318,7 @@ async function boot(saved = {}) {
   traffic.setQuiet(people.zombies,me);
   const jobs = !!FACTS.COURIER && !PLACE; // the doors of the courier are in the city alone
   if (!jobs) { $('#courierMode').remove(); $('#vanMode').remove(); } // the van drives the courier's routes
-  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, here: whereabouts, sound, say, stage: { scene, hi, ground, tiles, cam, traffic, limit: far.limit } }, game), { delivery } = modes;
+  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, journeys, sites: city.sites, here: whereabouts, sound, say, stage: { scene, hi, ground, tiles, cam, traffic, limit: far.limit } }, game), { delivery } = modes;
   const marathon = !!FACTS.MARATHON && !PLACE;
   if (!marathon) $('#marathonMode').remove();
   Object.assign(game, { hunt: modes.hunt, race: modes.race, journeys });
@@ -320,6 +326,7 @@ async function boot(saved = {}) {
   else if (marathon && Q.has('marathon') && !BENCH && !people.zombies) modes.choose('marathon');
   else if (jobs && Q.has('van') && !BENCH && !people.zombies) modes.choose('van');
   else modes.draw();
+  if (!city.sites.length) $('#underMode').remove();
   let lastThud = -1;
   people.impact = () => {
     if(trip.time-lastThud>.09) { sound.thud(1); trip.shake=Math.max(trip.shake,.08); lastThud=trip.time; }
@@ -353,7 +360,7 @@ async function boot(saved = {}) {
   cover.open();
   // For the tests, the speed test and whoever looks around in the console.
   window.__game = {
-    behind, settled, onboard, aranya, lizard, below, weather, me, post, sky, sound, tiles, far, forest, port, city, solid, H, guide, pilot, radio, big, parcelAt, cam, scene, renderer, act, key, traffic, people,
+    behind, settled, onboard, aranya, lizard, below: subway, caves, weather, me, post, sky, sound, tiles, far, forest, port, city, solid, H, guide, pilot, radio, big, parcelAt, cam, scene, renderer, act, key, traffic, people,
     frame: loop.frame, fit: viewSize.later, picture: dt => picture.draw(dt, viewSize.height),
     ascend: trips.ascend, descend: trips.descend, ride: journeys.toRoad, choose: modes.choose, setHour: dayClock.set,
     get restart() { return standing(); },

@@ -41,7 +41,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     sound.motor(0, 0, 0, false, 'foot');
     // no snow in the stations, and no crunch
     snow[0] = 0; sound.wheelsInSnow(0, 0);
-    if (below.on) sound.metro(below.noise);
+    if (below.on && below.noise) sound.metro(below.noise);
     viewSize.settle();
     if (trip.mode === 'map' || !below.on) return;
     below.eye(look);
@@ -127,6 +127,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     
     port.step(x, z);
     world.airport.step(x, z);
+    world.posts.step(x, z);
   }
   function hear(alive) {
     const { birds } = people;
