@@ -26,7 +26,7 @@ const SILENT = new Set(['foot', 'bike', 'aranya', 'lizard', 'drone', 'vortex']);
 
 /** How loud everything is: muted, in the background, or in front. A hidden page stops the sound altogether. */
 class Master {
-  on = true; blurred = false; timer = null; samples = null;
+  on = true; map = false; blurred = false; timer = null; samples = null;
   constructor() {
     const page = typeof document !== 'undefined' ? document : null, isHidden = () => !!page?.hidden; this.hidden = isHidden();
     page?.addEventListener('visibilitychange', () => this.set({ hidden: isHidden() }, true));
@@ -35,7 +35,7 @@ class Master {
     addEventListener('focus', () => this.set({ blurred: false, hidden: isHidden() }));
   }
   get level() { return masterGain(this); }
-  get silent() { return !this.on || this.hidden; }
+  get silent() { return !this.on || this.map || this.hidden; }
   set(what, fast) { Object.assign(this, what); this.apply(fast); }
   apply(fast = false) {
     if (!this.samples) return;
@@ -127,7 +127,9 @@ export function makeSound() {
   const speak = (who, name, now) => now ? who.say(name) : who.load(name);
   return {
     start() { if (!s) return begin(); master.apply(true); return s.c.resume(); },
-    mute(v) { master.set({ on: !v }, true); }, get level() { return { c: s?.c ?? null }; },
+    mute(v) { master.set({ on: !v }, true); },
+    /** The map view is quiet. The radio is not played from here and goes on. */
+    map(v) { if (master.map !== v) master.set({ map: v }, true); }, get level() { return { c: s?.c ?? null }; },
     thunder: play(calls.thunder), gun: play(calls.gun), bell: play(calls.bell), thud: play(calls.thud), honk: play(calls.honk), stomp: play(calls.stomp), roar: play(calls.roar), click: play(calls.click),
     line: play(calls.line), vario: play(calls.vario), horn: play(calls.horn), vanHorn: play(calls.vanHorn), ring: play(calls.ring),
     flutter(o, me) { if (!s || s.now < wings) return; wings = s.now + .8; calls.flutter(s, o, me); },

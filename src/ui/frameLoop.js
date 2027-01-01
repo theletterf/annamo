@@ -192,6 +192,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     const interval = now - last, raw = Math.min(.25, interval / 1000), dt = Math.min(.05, raw);
     last = now;
     pad.poll(now, dt);
+    sound.map(trip.mode === 'map');
     if (below.on) under(dt);
     else above(now, dt, raw, interval);
     if (!first && !still) next();

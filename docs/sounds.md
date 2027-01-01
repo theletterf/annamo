@@ -50,7 +50,7 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 
 | File | Recording | Author | License |
 | --- | --- | --- | --- |
-| `rain-loop.mp3` | [Rain on street 1](https://freesound.org/people/Biavone/sounds/470486/) | Biavone | CC0 |
+| `rain-loop.mp3` | [180716 Rain, med wash, bright splashy details, street TORONTO](https://freesound.org/people/TRP/sounds/572422/) | TRP | CC0 |
 | `patter-loop.mp3` | [Rain Underneath Umbrella](https://freesound.org/people/TariqMK/sounds/497151/) | TariqMK | CC0 |
 | `spray-loop.mp3` | [Passing Car (Wet road)](https://freesound.org/people/Breviceps/sounds/462862/) | Breviceps | CC0 |
 | `scrub-loop.mp3` | [Tire.ogg](https://freesound.org/people/egomassive/sounds/536769/) | egomassive | CC0 |
@@ -62,7 +62,7 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `leafrain-loop.mp3` | [Tropical Rain - light in a forest with drop hitting the leaves](https://freesound.org/people/nyoz/sounds/615747/) | nyoz | CC0 |
 | `sea-loop.mp3` | [Ambiance_Ocean_Ribeira_Grande_Loop_Stereo_02](https://freesound.org/people/Nox_Sound/sounds/829629/) | Nox_Sound | CC0 |
 | `crickets-loop.mp3` | [Lone cricket with other background crickets](https://freesound.org/people/ellie.vanderlip/sounds/704380/) | ellie.vanderlip | CC0 |
-| `hall-loop.mp3` | [room tone large underground metro station heavy ventilation and distant echo voices](https://freesound.org/people/kyles/sounds/450924/) | kyles | CC0 |
+| `hall-loop.mp3` | [ventilation metro subway tunnel](https://freesound.org/people/kyles/sounds/453643/) | kyles | CC0 |
 | `thunder.mp3` | [thunder.rumble.ogg](https://freesound.org/people/xUMR/sounds/486557/) | xUMR | CC0 |
 | `thunder-close.mp3` | [Thunderclap](https://freesound.org/people/Fission9/sounds/534023/) | Fission9 | CC0 |
 | `cannon.mp3` | [Cannon Shot](https://freesound.org/people/qubodup/sounds/187767/) | qubodup | CC0 |
