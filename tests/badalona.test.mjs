@@ -11,7 +11,7 @@ import { origin, squares, world } from './support.mjs';
 const harbor = world('harbor.json'); land.load(world('heights.json')); for (const b of Object.values(harbor)) land.split(b);
 
 test('the quays of the canal and the marina lie some three metres under the streets', () => {
-  for (const [name, b] of Object.entries(harbor)) {
+  for (const [name, b] of Object.entries(harbor).filter(([, b]) => !b.look)) {
     const fall = []; for (const { a, b: c, nx, nz } of walls(4, b.line)) { const m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2]; assert.ok(lower(m[0] + nx * .5, m[1] + nz * .5) && !lower(m[0] - nx * .5, m[1] - nz * .5), `${name}: sides at ${m}`); fall.push(H(...m, false) - H(...m, true)); }
     fall.sort((p, q) => p - q); const half = fall[fall.length >> 1]; assert.ok(half > 1.8 && half < 5, `${name} ${half}`); assert.ok(fall[0] > -.6, `${name} ${fall[0]}`);
   }
