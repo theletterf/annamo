@@ -96,14 +96,14 @@ function sign(number,to) {
 function rails(segments,ground) {
   const p=[],idx=[];
   for(const [x,z,u,v,l] of segments) {
-    const nx=(z-v)/l,nz=(u-x)/l;
+    const nx=(z-v)/l,nz=(u-x)/l,n=Math.ceil(l/3); // in pieces of 3 m, or they would cut through the hump of a bridge
     for(const offset of [-.7175,.7175]) {
       const start=p.length/3;
-      for(const [a,b] of [[x,z],[u,v]]) {
-        const X=a+nx*offset,Z=b+nz*offset,h=level(ground,X,Z)+.029;
+      for(let i=0;i<=n;i++) {
+        const X=x+(u-x)*i/n+nx*offset,Z=z+(v-z)*i/n+nz*offset,h=level(ground,X,Z)+.029;
         for(const s of [-.064,.064]) p.push(X+nx*s,h,Z+nz*s);
+        if(i) { const k=start+i*2-2; idx.push(k,k+1,k+2,k+1,k+3,k+2); }
       }
-      idx.push(start,start+1,start+2,start+1,start+3,start+2);
     }
   }
   const geo=new THREE.BufferGeometry();
