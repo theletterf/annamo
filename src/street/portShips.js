@@ -75,7 +75,7 @@ function wake(L, B) {
     [length, beam, kind of ship, metres a second, where on the way it begins from 0 to 1, metres to the side of it]. */
 export function sail(group, mat, { way, boats }) {
   const legs = way.slice(1).map((b, i) => Math.hypot(b[0] - way[i][0], b[1] - way[i][1])), all = legs.reduce((a, b) => a + b, 0);
-  const foam = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const foam = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); // it is flat: two passes would draw it no differently, and had three.js rebuild its settings twice a picture
   for (const [L, B, kind, speed, from, aside] of boats) {
     const hull = new THREE.Mesh(ship(L, B, kind), mat), trail = new THREE.Mesh(wake(L, B), foam), boat = new THREE.Group();
     boat.add(hull, trail); group.add(boat); hull.name = trail.name = 'port';

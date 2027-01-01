@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { cullInstances } from '../src/shared/visibility.js';
+import { cullInstances, reflecting } from '../src/shared/visibility.js';
 import { indexProp } from '../src/shared/propGeometry.js';
 
 function view(x) {
@@ -61,4 +61,23 @@ test('indexed props expand to the identical ordered bits, including normals, sea
   for (const [name, a] of Object.entries(before)) {
     assert.deepEqual(expanded.attributes[name].array, a.array);
   }
+});
+
+test('a square whose things are specks in a reflection stays out of it, and stretched ones do not', () => {
+  const row = scale => {
+    const m = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 1);
+    m.setMatrixAt(0, new THREE.Matrix4().makeScale(scale, scale, scale));
+    m.computeBoundingSphere();
+    cullInstances(m, 1, true);
+    return m;
+  };
+  const small = row(1), stretched = row(20), seen = view(0);
+  reflecting.from = new THREE.Vector3(0, 0, 200);
+  try {
+    assert.ok(!small.intersectsFrustum(seen));
+    assert.ok(stretched.intersectsFrustum(seen));
+    reflecting.from.z = 10;
+    assert.ok(small.intersectsFrustum(seen));
+  } finally { reflecting.from = null; }
+  assert.ok(small.intersectsFrustum(seen));
 });
