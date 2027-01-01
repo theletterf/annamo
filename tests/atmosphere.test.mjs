@@ -61,4 +61,5 @@ test('Barcelona ambience proximity distinguishes coast, parks/hills, and tab-blu
   assert.equal(masterGain({ on: true, hidden: false, blurred: true }), .2);
   assert.equal(masterGain({ on: true, hidden: true, blurred: false }), 0);
   assert.equal(masterGain({ on: false, hidden: false, blurred: false }), 0);
+  assert.equal(masterGain({ on: true, map: true, hidden: false, blurred: false }), 0);
 });
