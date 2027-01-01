@@ -315,12 +315,16 @@ function product(op,l,r){
   if(isMatrix(l) || isMatrix(r)) return isMatrix(l) ? l : r;
   return width(l)>=width(r) ? l : r;
 }
+function rootOf(tree){ let a=tree; while(a.a) a=a.a; return a.n; }
+function handedOn(tree){ let b=tree; while(b.a && (b.k==='mem' || b.k==='idx')) b=b.a; return b.k==='id' ? b.n : undefined; }
+function written(tree){
+  if(tree.k==='assign' || tree.k==='step') return [rootOf(tree.a)];
+  return tree.k==='call' ? tree.args.map(handedOn) : []; // handed on as an out parameter it may be written to as well
+}
 // Names that are written to somewhere in a function: a parameter of WGSL cannot be.
 function assigned(tree,out=new Set()){
   if(!tree || typeof tree!=='object') return out;
-  if(tree.k==='assign' || tree.k==='step'){ let a=tree.a; while(a.a) a=a.a; if(a.n) out.add(a.n); }
-  // Handed on as an out parameter it may be written to as well.
-  if(tree.k==='call') for(const a of tree.args){ let b=a; while(b.a && (b.k==='mem' || b.k==='idx')) b=b.a; if(b.k==='id') out.add(b.n); }
+  for(const name of written(tree)) if(name) out.add(name);
   for(const v of Object.values(tree)) if(v && typeof v==='object' && !(v instanceof Set)) assigned(v,out);
   return out;
 }

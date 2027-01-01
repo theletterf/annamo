@@ -149,19 +149,21 @@ export class Reader{
   }
 }
 
+function choice(r){
+  r.need('('); const c=r.expression(); r.need(')');
+  const a=r.statement();
+  return {k:'if',c,a,b:r.take('else') ? r.statement() : null};
+}
+function loop(r){
+  r.need('('); const first=r.statement();
+  const c=r.now===';' ? null : r.expression(); r.need(';');
+  const after=r.now===')' ? null : r.expression(); r.need(')');
+  return {k:'for',first,c,after,body:r.statement()};
+}
 const ACTS={
   '{':r=>r.block(),
-  if(r){
-    r.need('('); const c=r.expression(); r.need(')');
-    const a=r.statement();
-    return {k:'if',c,a,b:r.take('else') ? r.statement() : null};
-  },
-  for(r){
-    r.need('('); const first=r.statement();
-    const c=r.now===';' ? null : r.expression(); r.need(';');
-    const after=r.now===')' ? null : r.expression(); r.need(')');
-    return {k:'for',first,c,after,body:r.statement()};
-  },
+  if:choice,
+  for:loop,
   while(r){ r.need('('); const c=r.expression(); r.need(')'); return {k:'for',first:null,c,after:null,body:r.statement()}; },
   do(r){ const body=r.statement(); r.need('while'); r.need('('); const c=r.expression(); r.need(')'); r.need(';'); return {k:'until',c,body}; },
   return(r){ const e=r.now===';' ? null : r.expression(); r.need(';'); return {k:'return',e}; },

@@ -68,7 +68,7 @@ function lamps(runways) {
     q.vertexShader = 'attribute vec3 at; uniform vec2 uView;\n' + q.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=at;').replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.xy+=position.xy*3.5/uView*gl_Position.w;');
   };
   look.customProgramCacheKey = () => 'runway lamps';
-  const m = new THREE.Mesh(g, look); m.onBeforeRender = renderer => renderer.getDrawingBufferSize(uView.value);
+  const m = new THREE.Mesh(g, look); m.onBeforeRender = renderer => renderer.getSize(uView.value);
   m.name = 'airport lamps';
   return m;
 }

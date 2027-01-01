@@ -47,7 +47,7 @@ function installInset() {
   `);
 }
 
-/** `native`: for WebGPU, which looks the two maps up its own way, see twoMaps in gpuPost.js. */
+/** `native`: for WebGPU, which looks the two maps up its own way, see twoMaps in gpu.js. */
 export function daylight(scene, high, native = false) {
   function cascade(radius, size, intensity, bias, normalBias) {
     const light = new THREE.DirectionalLight(0xffffff, intensity);

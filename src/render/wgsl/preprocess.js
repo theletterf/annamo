@@ -21,6 +21,7 @@ function argumentsAt(list,i){
   }
   return null;
 }
+const filled=({params,body},args)=>body.flatMap(b=>{ const k=params.indexOf(b); return k<0 ? [b] : args[k]; });
 function expand(list,macros,busy=new Set()){
   const out=[];
   for(let i=0;i<list.length;i++){
@@ -28,8 +29,7 @@ function expand(list,macros,busy=new Set()){
     if(!macro){ out.push(w); continue; }
     const found=macro.params && list[i+1]==='(' ? argumentsAt(list,i+1) : null;
     if(macro.params && !found){ out.push(w); continue; }
-    const body=found ? macro.body.flatMap(b=>{ const k=macro.params.indexOf(b); return k<0 ? [b] : found[0][k]; }) : macro.body;
-    out.push(...expand(body,macros,new Set(busy).add(w)));
+    out.push(...expand(found ? filled(macro,found[0]) : macro.body,macros,new Set(busy).add(w)));
     if(found) i=found[1];
   }
   return out;
@@ -41,14 +41,17 @@ function condition(text,macros){
   return !!evaluate(new Reader(list).expression());
 }
 
+function define(macros,text){
+  const m=/^(\w+)(\(([^)]*)\))?\s*(.*)$/s.exec(text);
+  if(m) macros.set(m[1],{params:m[2] && m[3].split(',').map(s=>s.trim()),body:words(m[4])});
+}
+const named=(chunks,text)=>chunks[/<\s*(.+?)\s*>/.exec(text)?.[1]] ?? '';
+const bare=text=>text.replace(/\/\*[\s\S]*?\*\//g,' ').replace(/\/\/[^\n]*/g,'').replace(/\\\n/g,' ').split('\n');
+
 /** \`chunks\` holds what #include names; one it does not hold is left out. \`defines\` is a plain object. */
 export function preprocess(source,chunks,defines={}){
   const macros=new Map(), out=[], open=[];
-  const define=text=>{
-    const m=/^(\w+)(\(([^)]*)\))?\s*(.*)$/s.exec(text);
-    if(m) macros.set(m[1],{params:m[2] && m[3].split(',').map(s=>s.trim()),body:words(m[4])});
-  };
-  for(const [k,v] of Object.entries(defines)) define(`${k} ${v===true?'':v}`);
+  for(const [k,v] of Object.entries(defines)) define(macros,`${k} ${v===true?'':v}`);
   const live=()=>open.every(o=>o.on);
   const branch=on=>{ const o=open.at(-1); o.on=!o.done && on; o.done||=o.on; };
   const orders={
@@ -58,13 +61,12 @@ export function preprocess(source,chunks,defines={}){
     elif:t=>branch(!open.at(-1).done && condition(t,macros)),
     else:()=>branch(true),
     endif:()=>open.pop(),
-    define:t=>{ if(live()) define(t); },
+    define:t=>{ if(live()) define(macros,t); },
     undef:t=>{ if(live()) macros.delete(t); },
-    include:t=>{ if(live()) read(chunks[/<\s*(.+?)\s*>/.exec(t)?.[1]] ?? ''); },
+    include:t=>{ if(live()) read(named(chunks,t)); },
   };
   function read(text){
-    const lines=text.replace(/\/\*[\s\S]*?\*\//g,' ').replace(/\/\/[^\n]*/g,'').replace(/\\\n/g,' ').split('\n');
-    for(const line of lines){
+    for(const line of bare(text)){
       const order=/^\s*#\s*(\w+)\s*(.*?)\s*$/.exec(line);
       if(order) orders[order[1]]?.(order[2]);
       else if(live()) out.push(...expand(words(line),macros));

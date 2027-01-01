@@ -68,13 +68,14 @@ function sunOf(scene){
   return sun;
 }
 
+const PICTURES={samplerCube:T.cubeTexture,sampler3D:T.texture3D};
+function picture(type,source){
+  const node=(PICTURES[type] ?? T.texture)(source() ?? SPOT);
+  return {node,renew(){ const t=source(); if(t && node.value!==t) node.value=t; }};
+}
 /** One uniform of the shader as a node. */
 function input(name,type,source){
-  if(isSampler(type)){
-    const now=source() ?? SPOT;
-    const node=type==='samplerCube' ? T.cubeTexture(now) : type==='sampler3D' ? T.texture3D(now) : T.texture(now);
-    return {node,renew(){ const t=source(); if(t && node.value!==t) node.value=t; }};
-  }
+  if(isSampler(type)) return picture(type,source);
   if(isArray(type)) return list(element(type),source);
   const made=first(type,source());
   const node=T.uniform(made,made?.isColor ? 'color' : type==='bool' ? 'uint' : type);

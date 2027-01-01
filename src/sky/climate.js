@@ -10,7 +10,6 @@ import { strideAt } from '../player/gait.js';
 
 /** What light and weather do to the city: lamps, wet streets, drops, lightning and their sound. `hour()` is the time of day. */
 export function makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple, hour }) {
-  // The experimental WebGPU picture has no snow yet.
   const flakes = makeSnowfall(scene, hi);
   const drops = makeRain(scene, hi), storm = makeStorm(scene), ahead = new THREE.Vector3();
   let dark = 0, stride = 0, aloft = false, shelter = 0; // shelter: 1 in a tunnel, where it does not rain
