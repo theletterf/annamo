@@ -254,6 +254,18 @@ def cover(W,houses):
         chains=[c for c in chains if tuple(c[:2]) not in holes]; unit[0]=round(high*10); unit[6]=unit[6][:1]
         unit[7]=chains[0]+[v for c in chains[1:] for v in (9999,*c)]
 
+def heights(W,houses):
+    """Another height for the parts of a house of one height: [square, number of the house, metres it has, metres it gets, floors]."""
+    for key,house,was,high,count in houses:
+        units=[u for u in W.square(key)['units'] if u[2]==house]; parts=[u for u in units if u[0] in(round(was*10),round(high*10))]; assert parts,house
+        for u in parts: u[:2]=[round(high*10),count]
+        for u in units:   # walls that begin over a neighbor of that height
+            k=2
+            while k<len(u[7]):
+                if u[7][k]==9999: k+=3; continue
+                if u[7][k+2]==round(was*10): u[7][k+2]=round(high*10)
+                k+=4
+
 # ---- a street as it is painted and furnished
 
 def lanes(W,square,street,begins,ends,values):
@@ -290,7 +302,7 @@ def furnish(W,square,lamps=None,things=(),park=None):
         for kind in list(cars): cars[kind]=[r for r in cars[kind] if not area.contains(at(r))]
         for kind,x,z,turn in park['add']: cars[kind].append([*decimetres((x,z),o),turn])
 
-STEPS={f.__name__:f for f in(tree_kinds,add_trees,ground,promenade,cut_paving,move_lane,lift_roads,off_water,clear_road,stand,looks,cover,floors,lanes,repaint,furnish)}
+STEPS={f.__name__:f for f in(tree_kinds,add_trees,ground,promenade,cut_paving,move_lane,lift_roads,off_water,clear_road,stand,looks,cover,heights,floors,lanes,repaint,furnish)}
 
 def apply(W,fixes):
     for step in fixes['steps']:
