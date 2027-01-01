@@ -98,12 +98,6 @@ vec3 homeInterior(vec2 metres,vec2 win,vec3 ray,vec3 n,bool office,float seed,fl
     vec2 lamp=vec2(.17+.66*home.z,home.y>.87?.4:.76), delta=p-lamp;
     level=mix(vec3(mix(.30,.66,b)),homeLight(seed)*(.45+1.1/(1.+7.*dot(delta,delta))),night);
   }
-  if(!office && uBusy>.5 && dist<24. && taste.y<.26 && night>.3){
-    float pass=mod(uMoment*.52+seed*131.,18.);
-    vec2 uv=metres+slope*1.35+vec2(3.-pass,1.25);
-    float visible=mix(1.,smoothstep(1.23,1.39,width*(1./max(.01,b)-1.)),geometry);
-    room=occupant(room,uv,3.,taste.z,visible*night*.78*(1.-smoothstep(16.,24.,dist)));
-  }
   room*=level*(.85+.3*taste.z);
   // What hangs at the glass: nothing, two curtains, a sheer one, or a blind partly down.
   float wave=.8+.2*sin(metres.x*46.+sin(metres.x*13.)*2.);

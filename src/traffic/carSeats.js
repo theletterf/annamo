@@ -1,8 +1,8 @@
 import { PLATE as PLATE_STYLE } from '#city/facts';
 import { through } from '../render/glass.js';
 import * as THREE from 'three';
-/* What one sees through the windows of a car: seats, steering wheel, the light from the other side, and whoever sits in it. Nothing of it is
-   built: the pane follows the line of sight into a box and draws what it meets, as the buses do (cabin.js). And the number plates. */
+/* What one sees through the windows of a car: seats, steering wheel, the light from the other side. Nothing of it is
+   built: the pane follows the line of sight into a box and draws what it meets, as the buses do (cabin.js). Who sits in it is drawn by people/behindGlass.js. And the number plates. */
 
 /** Shared by every car paint: 0 by day, 1 at night, when the cabins are dark. */
 export const dusk = { value: 0 };
@@ -74,32 +74,6 @@ bool ball(inout Hit m, vec3 p, vec3 d, vec3 c, vec3 r, vec3 paint){
   float t=(-B-sqrt(q))/A; if(t<0. || t>m.t) return false;
   m.t=t; m.n=normalize((a+t*b)/r); m.c=paint; return true;
 }
-/** An arm from a to b. */
-void limb(inout Hit m, vec3 p, vec3 d, vec3 a, vec3 b, float r, vec3 paint, vec3 skin){
-  vec3 ba=b-a, oa=p-a; float baba=dot(ba,ba), bard=dot(ba,d), baoa=dot(ba,oa), A=baba-bard*bard, B=baba*dot(d,oa)-baoa*bard, C=baba*(dot(oa,oa)-r*r)-baoa*baoa, h=B*B-A*C; if(h<0.) return;
-  float t=(-B-sqrt(h))/A, y=baoa+t*bard; if(t<0. || t>m.t || y<0. || y>baba) return;
-  m.t=t; m.n=(oa+t*d-ba*y/baba)/r; m.c=y>baba*.8 ? skin : paint;
-}
-/** Somebody sitting, p counted from between the eyes. */
-void passenger(inout Hit m, vec3 p, vec3 d, float k, bool drives){
-  vec3 mid=p-vec3(0.,-.2,-.1); float b=dot(mid,d); if(b*b-dot(mid,mid)+.3<0.) return;
-  float tone=whim(k+9.), dark=whim(k+13.), lean=whim(k+21.)*.3-.15; bool longHair=whim(k+25.)>.55;
-  vec3 skin=mix(vec3(.2,.1,.055),vec3(.68,.42,.28),sqrt(tone)), hair=mix(vec3(.02,.014,.01),vec3(.24,.15,.075),dark*dark), coat=mix(vec3(.035,.05,.09),whim(k+17.)>.5 ? vec3(.42,.4,.36) : vec3(.3,.07,.05),whim(k+15.));
-  ball(m,p,d,vec3(0.,-.46,.05),vec3(.175,.27,.115),coat); ball(m,p,d,vec3(0.,-.265,.045),vec3(.215,.085,.085),coat);
-  ball(m,p,d,vec3(0.,-.15,.025),vec3(.05,.1,.052),skin*.75);
-  if(drives) for(int s=0;s<2;s++){ float o=s==0 ? -1. : 1.; limb(m,p,d,vec3(o*.185,-.29,.03),vec3(o*.165,-.4,-.44),.045,coat*.9,skin); }
-  // The head looks a little to one side.
-  float c=cos(lean), s=sin(lean); mat3 turn=mat3(c,0.,s,0.,1.,0.,-s,0.,c); vec3 P=turn*p, D=turn*d; Hit h=m; bool any=false;
-  if(ball(h,P,D,vec3(0.),vec3(.077,.118,.097),skin)){
-    any=true; vec3 q=(P+h.t*D)/vec3(.077,.118,.097); float f=smoothstep(-.35,-.65,q.z);
-    float eyes=1.-smoothstep(.07,.13,length((vec2(abs(q.x),q.y)-vec2(.4,.06))*vec2(.8,1.5))), brow=smoothstep(.2,.1,abs(abs(q.x)-.4))*smoothstep(.07,.03,abs(q.y-.27)), mouth=smoothstep(.34,.2,abs(q.x))*smoothstep(.07,.03,abs(q.y+.5));
-    h.c=mix(h.c,vec3(.03,.02,.018),f*eyes*.85); h.c=mix(h.c,hair,f*brow*.7); h.c=mix(h.c,skin*vec3(.62,.36,.36),f*mouth);
-  }
-  any=ball(h,P,D,vec3(0.,-.015,-.095),vec3(.014,.026,.02),skin*1.05) || any;
-  any=ball(h,P,D,vec3(0.,.026,.022),vec3(.084,.116,.097),hair) || any;
-  if(longHair) any=ball(h,P,D,vec3(0.,-.075,.05),vec3(.088,.13,.06),hair) || any;
-  if(any){ h.n=h.n*turn; m=h; }
-}
 vec3 carInside(vec3 p, vec3 d){
   float roof=vCab.x/80., head=vCab.y/80.-1.6, sill=vCab.z/80., rear=vCab.w/80.-1.6, eye=roof-.2;
   vec3 inv=mix(vec3(-1.),vec3(1.),step(vec3(0.),d))/max(abs(d),vec3(.0001));
@@ -121,11 +95,6 @@ vec3 carInside(vec3 p, vec3 d){
 #ifdef DRIVEN
   float w=(head-.5-p.z)*inv.z; vec2 r=(p+w*d).xy-vec2(-.36,eye-.42);
   if(w>0. && w<m.t && abs(length(r)-.18)<.017){ m.t=w; m.c=vec3(.012); m.n=vec3(0.); }
-  for(int i=0;i<4;i++){
-    float k=float(i), one=whim(k+1.);
-    if(i==1 && one>.36 || i>1 && (!bench || one>.2)) continue;
-    passenger(m,p-vec3(i==0 || i==2 ? -.36 : .36,eye-whim(k+5.)*.05,head+(i>1 ? .9 : 0.)),d,k,i==0);
-  }
 #endif
   // Light comes in from above, through the windshield and from both sides.
   if(m.t<end) col=m.c*(dot(m.n,m.n)<.5 ? 1. : .5+.38*m.n.y+.22*abs(m.n.x)-.2*m.n.z);

@@ -63,7 +63,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | Files | Source | Terms |
 | --- | --- | --- |
 | ways of building, beach furniture and lines of hulls in Badalona (`cities/barcelona/facts.js`, `cities/barcelona/drawings/sand.js`, `marina.js`) | drawn anew after [Volta](https://github.com/jcllobet/volta), © 2026 jcllobet | MIT |
-| people and their walks in `public/models/`, and `public/roomPeople.webp` | Microsoft Rocketbox Avatar Library, © Microsoft Corporation | [MIT](public/models/ROCKETBOX-LICENSE.txt) |
+| people and their walks in `public/models/` | Microsoft Rocketbox Avatar Library, © Microsoft Corporation | [MIT](public/models/ROCKETBOX-LICENSE.txt) |
 | `public/models/citadis.json` | [Adelaide Alstom Citadis 302](https://sketchfab.com/3d-models/adelaide-alstom-citadis-302-original-6ee414e9f05347ca9b3f1e0e062b99c0) by MiguelRamos, changed | CC BY 4.0 |
 | other vehicles in `public/models/` | see [Vehicle sources](tools/assets/models/README.md#vehicle-sources); the buses, vans, hatchback, sedan, wagon and MPV are our own | CC0, except those below; our own are MIT |
 | Barcelona's landmarks in `public/monuments/` | Shapes made from a work of others, changed; measured with ICGC laser scans (CC BY 4.0). The statues on the two monuments are by the authors named in `cities/barcelona/credits.html` | [MIT](public/third-party-license.txt); ICGC and statues CC BY 4.0 |
