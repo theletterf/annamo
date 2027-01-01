@@ -1,7 +1,6 @@
 import { powered } from '../shared/aircraft.js';
 import { heading } from '../player/tours.js';
 import { ordinary } from '../player/travel.js';
-import { skinSettle } from '../buildings/skin.js';
 import { nearestRoad } from '../traffic/nearestRoad.js';
 import { waiting } from './wait.js';
 
@@ -49,7 +48,7 @@ export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, f
     Object.assign(me, { v: 0, h: 0, vy: 0, pitch: 0, slip: 0, spin: 0 });
     await tiles.settle(x, z, hi ? 300 : 180, p => wait.set(.1 + p * .75));
     wait.set(.88);
-    await skinSettle(x, z, 4000);
+    
     toRoad(x, z, name);
     if (exact) {
       Object.assign(me, { x, z, yaw: exact.yaw ?? me.yaw, gy: undefined });

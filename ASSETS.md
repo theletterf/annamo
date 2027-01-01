@@ -31,7 +31,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 
 | Files | Source | Terms |
 | --- | --- | --- |
-| `src/tex/parts.webp` and the façade pictures in `public/world/skin/` | Mapillary contributors, listed in [PHOTOS.md](PHOTOS.md) and each city's `PHOTOS.md` | CC BY-SA 4.0 |
+| `src/tex/parts.webp`, and the house fronts described in `public/world/fronts.json` | Mapillary contributors, listed in [PHOTOS.md](PHOTOS.md) and each city's `PHOTOS.md` | CC BY-SA 4.0 |
 | surface scans, leaves and skies in `src/tex/`, rooms behind the windows of homes and offices | ambientCG; some tree and soil textures from Poly Haven and BlenderKit | CC0 |
 
 ## Generated pictures

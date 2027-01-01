@@ -2,7 +2,6 @@ import { powered, streamingHeight } from '../shared/aircraft.js';
 import { snow } from '../shared/snowCover.js';
 import { moving } from '#city/scenery';
 import { inhabited, moment } from '../buildings/business.js';
-import { skinStep } from '../buildings/skin.js';
 import { wind } from '../nature/nature.js';
 import { ROUTE } from '../render/bench.js';
 import { guardFrame } from '../render/graphics.js';
@@ -120,7 +119,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     }
     const { x, z } = cam.position.y > 90 ? at : cam.position;
     tiles.update(x, z, cam.position.y);
-    skinStep(x, z);
+    
     port.step(x, z);
     world.airport.step(x, z);
   }

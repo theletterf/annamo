@@ -16,7 +16,7 @@ from tiles import walls as chain
 
 
 def inventory(world):
-    photos = json.loads((world/'skins.json').read_text())['tiles']
+    photos = json.loads((world/'fronts.json').read_text())
     for path in square_files(world):
         for key, tile in json.loads(Path(path).read_text()).items():
             offset = 400 * np.array(list(map(int, key.split('_'))))

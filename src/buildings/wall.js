@@ -1,5 +1,4 @@
 import { THREE } from '../shared/util.js';
-import { H } from '../shared/land.js';
 import { LAY } from './facadeSheets.js';
 export const WHITE = new THREE.Color('#fff');
 export const hexOf = c => '#' + c.getHexString();
@@ -28,9 +27,4 @@ export class Wall {
   /** Plain wall from under the pavement up to `y`. */
   plinth(s, e, y) { const g = Math.min(this.ground(s), this.ground(e), this.ground((s + e) / 2)); if (g < y - .03) this.foundation(s, e, g - .3, y); }
   foundation(s, e, from, y) { this.quad(s, e, from, y, 0, from / 3, (e - s) / 3, y / 3, LAY.plain, 1, this.color.clone().multiplyScalar(.82)); }
-  /** Under a photograph the wall goes down to the lowest ground instead. */
-  footing() {
-    const { x0, z0, x1, z1 } = this, { ox, oz } = this.site, g = Math.min(H(x0 + ox, z0 + oz), H(x1 + ox, z1 + oz), H((x0 + x1) / 2 + ox, (z0 + z1) / 2 + oz)) - this.base - .3;
-    if (g < -.35) this.foundation(0, this.len, g, 0);
-  }
 }

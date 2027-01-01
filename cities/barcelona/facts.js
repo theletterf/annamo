@@ -8,7 +8,6 @@ import frame from './frame.json' with { type: 'json' };
 import { metres } from '../../src/shared/frame.js';
 export { STATIONS as RADIO } from './radio.js';
 export { RHYTHMS } from './rhythms.js';
-export { PHOTO_TOPS } from './photos.js';
 export { BRICK_MARKETS, CHURCHES } from './halls.js';
 
 export const CITY = 'Barcelona', GAME = 'SimBarna';

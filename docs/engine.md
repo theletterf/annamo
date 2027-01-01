@@ -54,7 +54,7 @@ The city is cut into 400 m tiles that are fetched and built round the rider (`sr
 
 Light: two photographed skies turned to where the sun stands (`src/sky/sky.js`), the street itself photographed now and then to light the shade, and the finish of the picture, from shaded corners to film tones (`src/render/post.js`). The road is worn in `src/street/ground.js`.
 
-Windows use [interior mapping](https://www.gamedeveloper.com/programming/interior-mapping-rendering-real-rooms-without-geometry). Homes and offices draw from 20 panoramic views and 16 generated apartment layouts, each with a depth map (`src/buildings/homeRooms.js`), and one house keeps to one tone of curtains. If those pictures do not load, the rooms stay plain. Procedural windows have explicit glass masks. On photographed façades, only likely panes detected offline in the image sheets get the effect. All room layouts are illustrative.
+Windows use [interior mapping](https://www.gamedeveloper.com/programming/interior-mapping-rendering-real-rooms-without-geometry). Homes and offices draw from 20 panoramic views and 16 generated apartment layouts, each with a depth map (`src/buildings/homeRooms.js`), and one house keeps to one tone of curtains. If those pictures do not load, the rooms stay plain. Procedural windows have explicit glass masks. All room layouts are illustrative.
 
 The 48 shop interiors include 16 alternate layouts. Each occupied storefront picks a layout for its trade from its stable seed. The shader traces the view across 0.75 to 1.10 m of clear floor first. Rays that meet the sides, floor or ceiling stop there. In Barcelona, WebGL 2 draws furnished shops, homes and offices at full detail up to 80 metres from the glass. Between 80 and 88 metres it blends into the two-layer depth photographs. Add `?roomInteriors=photo` to compare the photographic version. The entrance is a visual effect and shops cannot be entered.
 
@@ -62,13 +62,11 @@ The 48 shop interiors include 16 alternate layouts. Each occupied storefront pic
 
 The browser chooses a season from the calendar month. Append `?season=autumn` to preview leaf clusters and autumn colours, or use `winter`, `spring` or `summer`. The game varies crown tint by tree group. Winter retains foliage. Leaves are static, with denser groups on the road side of nearby kerbs in autumn and winter.
 
-Run `python tools/assets/skin/panes.py` from the repository root to regenerate `src/buildings/panes.json`. A second pass accepts lighter windows in repeating rows or columns. Repeated tall openings can suggest balconies on residential photos. The hand-traced railings in `src/buildings/recess.js` take priority. Treat inferred details and neighbourhood palettes as visual approximations. The market arch trim follows the existing fanlight artwork. Café furniture reuses the credited CC0 derivatives below.
+Treat inferred details and neighbourhood palettes as visual approximations. The market arch trim follows the existing fanlight artwork. Café furniture reuses the credited CC0 derivatives below.
 
-Photographed fronts are not flat. `tools/assets/skin/balconies.py` finds the balconies in the sheets and `src/buildings/skin.js` brings each forward by up to 78 cm as its own piece of the photograph; add `--look DIR` to draw what it found, and correct it in its `LEAST` list. `src/render/photoRelief.js` works out the relief of the walls from the light and shade of the photograph, on the graphics card, when a sheet arrives. Both are estimates.
+## Fronts read from photographs
 
-## Photographed façades
-
-The material uses a filtered brightness difference for small-scale bump detail. Fully contained window detections cut real recesses into the photo quad, up to 15.5 cm for windows and 24 cm for shops. Their sides and sills use the surrounding photographic texture. Clipped and conflicting detections retain the original geometry. Recess depths are visual estimates.
+Some house fronts were read by eye from street photographs into `public/world/fronts.json` and are built in 3D like any other house (`src/buildings/readFronts.js`). No photograph of a front is drawn.
 
 ## Checking the first-person view
 
