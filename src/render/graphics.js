@@ -10,13 +10,13 @@ export function graphicsURL(href,native){
 // A replacement navigation also drops the failed device and its resources.
 export function guardDevice(renderer,reload){
   let pending=false;
-  const fail=reason=>{
+  const fail=(reason,source)=>{
     if(pending) return;
     pending=true;
-    reload(reason);
+    reload(reason,source);
   };
-  renderer.onDeviceLost=fail;
-  renderer.backend.device.addEventListener('uncapturederror',event=>fail(event.error));
+  renderer.onDeviceLost=info=>fail(info,'Device lost');
+  renderer.backend.device.addEventListener('uncapturederror',event=>fail(event.error,'GPU error'));
   return fail;
 }
 
@@ -25,7 +25,7 @@ export function guardDevice(renderer,reload){
 export function guardFrame(tick,fail){
   return now=>{
     try { tick(now); }
-    catch(error){ fail(error); }
+    catch(error){ fail(error,'Frame exception'); }
   };
 }
 
@@ -65,7 +65,7 @@ export function gpuFrames(queue,schedule,fail){
   const stop=error=>{
     if(stopped) return;
     stopped=true;
-    fail(error);
+    fail(error,'Queue failure');
   };
   function done(){
     pending--;
