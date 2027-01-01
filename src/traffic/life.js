@@ -10,6 +10,9 @@ import { Fleet, oneOfEach } from './fleet.js';
 import { unlock } from './gridlock.js';
 import { along } from './lane.js';
 import { Parked } from './parked.js';
+import { standing } from './parkedShapes.js';
+import { MOBILE } from '../shared/detail.js';
+import { RETRO } from '../render/retro.js';
 import { advance, wheelGrade } from './rolling.js';
 import { beat } from './signals.js';
 import { Bodies } from './solid.js';
@@ -44,7 +47,8 @@ function stance(c, k, sample) {
 
 export function buildTraffic(scene, ground, solid, hi, registerStops) {
   const transit = buses(scene), updateTrams = trams(scene, ground, registerStops, solid);
-  const { K, lights } = kinds(hi), parked = new Parked(scene, K, hi ? [30, 75, 140, 330] : [10, 30, 80, 230]);
+  const { K, lights } = kinds(hi), light = !!MOBILE && !RETRO, parked = new Parked(scene, K, hi ? [30, 75, 140, 330] : [10, 30, 80, 230], light);
+  if (light) standing(K);
   const shade = contacts(scene, 256), fleet = new Fleet(scene, hi ? [30, 75, 140, 520] : [10, 30, 80, 400]);
   const phase = [2, 0], solids = new Bodies(), streets = new StreetNet(), drivers = new Drivers(streets, K, solids, updateTrams, phase, hi);
   fetch(WORLD + 'traffic.json').then(r => r.json()).then(d => { streets.count(d); drivers.recount(); }).catch(() => {}); // a city without counts goes by the lanes

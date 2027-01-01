@@ -2,12 +2,12 @@ import { MOBILE, floorScale, pictureSize } from '../shared/detail.js';
 import { RETRO, blockSize } from './retro.js';
 
 /** The size of the picture: that of the window, times what the device can draw. `dots()` is a fixed number of dots, for the speed test. */
-export function makeViewSize({ renderer, view, cam, post, pace, opt, dots }) {
+export function makeViewSize({ renderer, view, cam, post, pace, finer, opt, dots }) {
   let pending = false, height = 1, zoom = 1;
   function fit() {
     const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight);
     pace.min = MOBILE ? .5 : floorScale(devicePixelRatio);
-    const { ratio, scale } = pictureSize(w, h, devicePixelRatio, opt.adapt ? pace.scale : 1, MOBILE, dots());
+    const { ratio, scale } = pictureSize(w, h, devicePixelRatio, opt.adapt ? pace.scale : 1, MOBILE, dots(), opt.adapt ? finer?.level ?? 0 : 0);
     // the 1990s look takes big square dots of its own, whatever sharpness is asked for
     const old = RETRO && 1 / blockSize(Math.min(w, h) * devicePixelRatio) * devicePixelRatio;
     const output = old || (post?.resize ? ratio : ratio * scale) * zoom;
