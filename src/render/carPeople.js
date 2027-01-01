@@ -8,7 +8,7 @@ const size = new THREE.Vector2();
 export function drawCarPeople(renderer, scene, camera) {
   carPeople.value = null;
   const people = scene.carPeople;
-  if (!people?.visible) return;
+  if (!renderer.isWebGLRenderer || !people?.visible) return;
   const previous = renderer.getRenderTarget();
   if (previous) size.set(previous.width, previous.height);
   else renderer.getDrawingBufferSize(size);

@@ -84,7 +84,7 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
       U.disc.value = 1;
       if (post) return post.draw(me, dt, dark());
       renderer.setRenderTarget(null);
-      if (!native) drawCarPeople(renderer, scene, cam);
+      drawCarPeople(renderer, scene, cam);
       renderer.render(scene, cam);
     }
   };
