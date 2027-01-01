@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Fans, mood } from '../src/people/fans.js';
-import { CLAP, MOODS, PUMP, WAVE, cheerPoses } from '../src/people/cheer.js';
+import { CLAP, MOODS, OFFER, POSES, PUMP, WAVE, cheerPoses, cupOf } from '../src/people/cheer.js';
 import { Marathon } from '../src/player/marathon.js';
 import { fences } from '../src/traffic/closed.js';
 import { measured } from '../src/shared/line.js';
@@ -112,7 +112,9 @@ test('arms go up, hands clap, feet stay', () => {
   assert.ok(Math.min(...gaps) < .12 && Math.max(...gaps) > .3, `${gaps}`);
   for (let f = 0; f < frames; f++) {
     for (const j of [9, 17]) assert.ok(at(WAVE, f, j)[1] > 1.75);
+    const hand = at(OFFER, f, 17), cup = cupOf({ joints: J });
+    assert.ok(hand[2] < -.4 && hand[1] > 1.2 && Math.hypot(hand[0] - cup.x, hand[1] - cup.y, hand[2] - cup.z) < .16, `${hand}, ${cup.toArray()}`);
     assert.ok(at(PUMP, f, 9)[1] < 1.3 && at(PUMP, f, 17)[1] > 1.55);
-    for (let pose = 0; pose < MOODS; pose++) for (const j of [12, 20]) assert.ok(Math.abs(at(pose, f, j)[1] - .08) < .01);
+    for (let pose = 0; pose < POSES; pose++) for (const j of [12, 20]) assert.ok(Math.abs(at(pose, f, j)[1] - .08) < .01);
   }
 });

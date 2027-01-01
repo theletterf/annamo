@@ -178,7 +178,7 @@ async function boot(saved = {}) {
     if (Q.has('gpu')) gpuReport(renderer, __VERSION__, tell(card));
   }
   const world = { scene, renderer, solid, metro, camera: cam }, tiles = new Tiles(world, city.tiles, hi);
-  const ground = { height: (x, z, y) => tiles.height(x, z, y), under: (x, z, y) => tiles.under(x, z, y), known: (x, z) => tiles.known(x, z), raised: (x, z) => tiles.raised(x, z) };
+  const ground = { height: (x, z, y) => tiles.height(x, z, y), under: (x, z, y) => tiles.under(x, z, y), known: (x, z) => tiles.known(x, z), raised: (x, z) => tiles.raised(x, z), surface: (x, z) => tiles.surface(x, z) };
   const me = startAt(saved.me, tiles);
   const radius=hi?330:Math.min(200,MOBILE?.near ?? 200);
   const release=aerial($('#atlas canvas'),tiles,me.x,me.z,radius,TILE);

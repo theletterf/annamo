@@ -13,7 +13,7 @@ const ease = t => t * t * t * (t * (t * 6 - 15) + 10);
 export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, pilot, solid, ground, far, controls, drone, arrived }) {
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
   const over = { a: new THREE.Vector3(), b: new THREE.Vector3(), to: null, path: null };
-  let roll = 0, trail = null, surge = 0, last = 0;
+  let roll = 0, trail = null, surge = 0, last = 0, nose = 0, glance = 0; // nose: the slope as the neck takes it; glance: into the turn
   const trailing = () => ['bike', 'scooter', 'car'].includes(me.travel);
   /** On wheels the view from behind swings after the vehicle, and drops back as it pulls away. */
   function chase(dt) {
@@ -49,12 +49,21 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
     const pitch = -.213 + (me.pitch || (me.dive ?? 0)) * .55 + (me.tilt ?? 0) * .8 - look.y;
     eyes(e, l, yaw, -.405, me.y + 1.425 + bob + Math.max(0, me.pitch) * .25, pitch);
   }
+  /** In the saddle: eyes that swing with the pedals, stay level over kerbs, look into the turn and shake on cobbles. */
+  function onBicycle(e, l, yaw) {
+    const turn = me.stride * 2 * Math.PI, work = (me.effort ?? 0) * (.5 + (me.risen ?? 0)), up = me.risen ?? 0, t = trip.time;
+    const shiver = (me.rattle ?? 0) * (me.h > 0 ? 0 : 1) * .0032 * (Math.sin(t * 61) + .6 * Math.sin(t * 97 + 1));
+    const aside = .011 * Math.sin(turn) * work, pitch = -.27 + nose * .8 + (me.dive ?? 0) * .6 + me.pitch * .5 - look.y + shiver * .4;
+    eyes(e, l, yaw + glance, -.28 + .1 * up, me.y + 1.57 + (me.bob ?? 0) * .6 + .05 * up + .006 * Math.cos(2 * turn) * work + Math.max(0, me.pitch) * .3 + shiver, pitch);
+    for (const q of [e, l]) { q.x += Math.cos(me.yaw) * aside; q.z += Math.sin(me.yaw) * aside; }
+  }
   function firstPerson(e, l, yaw) {
     if (me.travel === 'scooter') return onScooter(e, l, yaw);
+    if (me.travel === 'bike') return onBicycle(e, l, yaw);
     const foot = me.travel === 'foot' || me.travel === 'glider', car = me.travel === 'car';
     const bob = foot ? Math.sin(me.stride * 4 * Math.PI) * Math.min(.038, Math.abs(me.v) * .012) : 0;
     const slope = (car ? me.carGrade?.pitch : null) ?? me.tilt ?? 0;
-    const pitch = (me.travel === 'bike' ? -.27 : -.12) + slope * .8 + (car || me.travel === 'bike' ? (me.dive ?? 0) * .6 : 0) - look.y;
+    const pitch = -.12 + slope * .8 + (car ? (me.dive ?? 0) * .6 : 0) - look.y;
     eyes(e, l, yaw, foot ? 0 : -.28, me.y + (foot ? 1.64 : 1.57) + bob, pitch);
   }
   function outside(m, e, l, yaw) {
@@ -148,6 +157,8 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
   }
   function ride(dt) {
     chase(dt);
+    nose = lerp(nose, me.tilt ?? 0, 1 - Math.exp(-dt * 5));
+    glance = lerp(glance, clamp((me.yawRate ?? 0) * .1, -.13, .13), 1 - Math.exp(-dt * 4));
     place(trip.view, A, B);
     follow(dt);
     if (trip.shake > 0) {
@@ -171,7 +182,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
       cam.updateProjectionMatrix();
     },
     /** There at once, without following. */
-    snap() { trail = null; surge = 0; last = Math.abs(me.v); place(trip.view, eye, aim); },
+    snap() { nose = me.tilt ?? 0; glance = 0; trail = null; surge = 0; last = Math.abs(me.v); place(trip.view, eye, aim); },
     /** From the cover down to the rider. */
     leaveCover() {
       eye.copy(cam.position);

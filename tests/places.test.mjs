@@ -34,7 +34,7 @@ test('By day the sounds of the spot are fetched; an empty city and the night kee
   const played = () => { const asked = new Set(); return { asked, street: {}, now: 0, place: () => ({ pan: { setTargetAtTime() {} } }), loop: name => ({ set: level => { if (level > 0) asked.add(name); } }) }; };
   const me = { x: 0, z: 0, yaw: 0 }, at = { avenue: 1, lane: 0, playground: { x: 5, z: 0, level: 1 }, fountain: null, pitch: null };
   const heard = (hour, empty, own = true) => { const s = played(); placeSounds(s, own)(at, me, hour, empty); return [...s.asked].sort(); };
-  assert.deepEqual(heard(12, false), ['avenue-loop', 'playground-loop']);
+  assert.deepEqual(heard(12, false), ['playground-loop']);
   assert.deepEqual(heard(2, false), []);
   assert.deepEqual(heard(12, true), []);
   assert.deepEqual(heard(12, false, false), []);

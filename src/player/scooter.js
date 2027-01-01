@@ -26,13 +26,13 @@ export function makeRider(scene, probe) {
   const draw = cockpit(turn);
   const man = new Rider(tilt), V = (x, y, z) => new THREE.Vector3(x, y, z); let hands = 0, tuck = 0, down = 1, dark = 0;
   return { root, tilt, fork, man, brake(b) { on.y = b ? 2.3 : .4 + dark * 1.2; }, lights(v) { dark = v; on.x = .35 + v * 6; beam.visible = v > .05; },
-    /** Puts the headlamp where the bar is, lit only while the scooter is in the picture. */
-    headlamp() {
-      const lit = root.visible && root.parent.visible;
-      beam.intensity = lit ? dark * 60 : 0;
+    /** Puts the headlamp where the bar is, lit only while the scooter is in the picture, or on the fork of a bicycle that is. */
+    headlamp(bicycle) {
+      const lit = (bicycle || root.visible) && root.parent.visible, on = bicycle ?? turn;
+      beam.intensity = lit ? dark * (bicycle ? 34 : 60) : 0;
       if (!lit) return;
-      turn.updateWorldMatrix(true, false);
-      turn.matrixWorld.decompose(lamp.position, lamp.quaternion, lamp.scale);
+      on.updateWorldMatrix(true, false);
+      on.matrixWorld.decompose(lamp.position, lamp.quaternion, lamp.scale);
     },
     pose(s, dt, first) {
     root.position.set(s.x, s.y, s.z); root.rotation.y = -s.yaw; tilt.rotation.set(0, 0, 0); tilt.position.set(0, 0, 0); const pitch = s.pitch || (s.dive ?? 0), piv = pitch > 0 ? BX : AX; tilt.rotation.order = 'YXZ'; tilt.rotation.z = -s.lean; if (pitch) { tilt.rotation.x = pitch; const c = Math.cos(pitch), n = Math.sin(pitch); tilt.position.set(0, R - (R * c - piv * n), piv - (R * n + piv * c)); } turn.quaternion.setFromAxisAngle(COLUMN, -s.steer); wr.rotation.x = wf.rotation.x = -s.roll; const k = r => 1 - Math.exp(-dt * r); hands = lerp(hands, s.hands ? 1 : 0, k(8)); tuck = lerp(tuck, s.stand ? 1 : 0, k(5)); down = lerp(down, s.foot ? 1 : 0, k(9)); on.y = s.braking ? 4 : .25 + dark * 1.2; draw(Math.round(Math.abs(s.v) * 3.6), !!s.stand);
