@@ -17,13 +17,13 @@ export class Field {
     const [x, z, dx, dz] = along(this.line, Math.min(q.s, this.length)); // before the first metre the line goes on straight
     q.x = x - dz * q.w; q.z = z + dx * q.w; q.yaw = facing(dx, dz); q.y = undefined;
   }
-  /** Everybody lines up behind the start at s, no further than `reach` metres to each side, and leaves the player's place free. */
-  gather(s, reach = LANE) {
+  /** Everybody lines up behind the start at s, no further than `reach` metres to each side of the middle of the arch, `mid` metres to the right of the line, and leaves the player's place free. */
+  gather(s, { mid = 0, reach = LANE } = {}) {
     const gap = Math.min(GAP, (reach - .25) / (WIDE >> 1)), mine = 2 * WIDE + (WIDE - 1) / 2;
     this.list = Array.from({ length: this.count }, (_, i) => {
       const place = i < mine ? i : i + 1, row = Math.floor(place / WIDE);
-      const q = { kind: this.rnd() * this.kinds | 0, s: s - FIRST - row * ROWS - this.rnd() * .4, w: ((place % WIDE) - (WIDE >> 1)) * gap + (this.rnd() - .5) * .5, v: this.#pace(3.2, 4.5), go: 0, ph: this.rnd(), tone: .9 + this.rnd() * .2, h: .95 + this.rnd() * .09, wait: this.rnd() * .9 + row * .08 };
-      q.lane = q.w;
+      const q = { kind: this.rnd() * this.kinds | 0, s: s - FIRST - row * ROWS - this.rnd() * .4, w: mid + ((place % WIDE) - (WIDE >> 1)) * gap + (this.rnd() - .5) * .5, v: this.#pace(3.2, 4.5), go: 0, ph: this.rnd(), tone: .9 + this.rnd() * .2, h: .95 + this.rnd() * .09, wait: this.rnd() * .9 + row * .08 };
+      q.lane = q.w - mid; // back to the line once they run
       this.#put(q);
       return q;
     });

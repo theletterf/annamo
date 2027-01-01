@@ -22,7 +22,11 @@ export class Marathon {
     this.length = this.line.at(-1)[2];
     const ends = plan.ends ?? plan.stages.map((_, i, all) => this.length * i / all.length); // where a stage begins; the last one goes to the end of the line
     this.stages = plan.stages.map((name, i, all) => ({ name, from: ends[i], to: i + 1 < all.length ? ends[i + 1] : this.length }));
-    this.gates = plan.stages.map((_, i) => Math.min(...plan.arches?.slice(i * 5 + 3, i * 5 + 5) ?? [5])); // metres from the line to the nearer leg of the arch at each start
+    // Each start: how far to the right of the line the middle of the arch is, and from there how much room there is to each side.
+    this.gates = plan.stages.map((_, i) => {
+      const [left, right] = plan.arches?.slice(i * 5 + 3, i * 5 + 5) ?? [5, 5];
+      return { mid: (right - left) / 2, reach: (left + right) / 2 - 1 };
+    });
     this.tables = [];
     for (let s = plan.water; s < this.length; s += plan.water) this.tables.push(s);
     const best = Array.isArray(saved?.best) ? saved.best : [];
@@ -45,7 +49,8 @@ export class Marathon {
   /** Where the player waits for the start of a stage, `back` metres behind the line; the course goes on straight before its first metre. */
   grid(at, back) {
     const [x, z, dx, dz] = along(this.line, this.stages[at].from - back);
-    return { x, z, yaw: Math.atan2(dx, -dz) };
+    const { mid } = this.gates[at];
+    return { x: x - dz * mid, z: z + dx * mid, yaw: Math.atan2(dx, -dz) };
   }
   start(at) {
     const stage = this.stages[at];

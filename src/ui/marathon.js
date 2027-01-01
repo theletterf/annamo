@@ -96,7 +96,7 @@ class MarathonMode {
     stage.limit.keep(this.shield, ['Stay on the course', 'The streets beyond are closed for the race']);
     this.at = race.run.s;
     this.begun = true;
-    this.others?.gather(this.at, race.gates[which] - 1); // between the legs of the arch
+    this.others?.gather(this.at, race.gates[which]);
     this.count = 0;
     me.legs = race.legs;
     this.show();

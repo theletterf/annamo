@@ -83,7 +83,7 @@ export class Runners {
     this.stride = w.reduce((sum, v, i) => sum + v * CROWD.clips.list[i].stride, 0);
     this.world = { free: q => tiles.world.solid.out(q, .28), lift: q => ground.height(q.x, q.z, q.y) };
   }
-  gather(s, reach) { this.field.gather(s, reach); }
+  gather(s, gate) { this.field.gather(s, gate); }
   /** Nobody is left in the street. */
   clear() { this.field.list = []; this.#draw(0, { x: 0, z: 0 }); }
   step(dt, s, running, me) {

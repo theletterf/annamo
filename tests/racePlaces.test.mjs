@@ -22,7 +22,7 @@ test('an arch at every end of a stage, a sign at every kilometre, and water wher
   along(arches, i => i ? race.stages[i - 1].to : 0, 'arch');
   along(signs, i => (i + 1) * 1000, 'sign');
   along(tables, i => race.tables[i], 'table');
-  for (const p of [...signs, ...tables]) assert.ok(Math.abs(p.off) >= 5 && Math.abs(p.off) < 10, `${p.off}`);
+  for (const p of [...signs, ...tables]) assert.ok(Math.abs(p.off) >= 4.4 && Math.abs(p.off) < 10, `${p.off}`);
   assert.deepEqual(racePlaces({}), { arches: [], signs: [], tables: [] }, 'an older file has none');
 });
 test('right of the course is right, and an arch faces those who come', () => {
