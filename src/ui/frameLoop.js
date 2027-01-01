@@ -1,7 +1,7 @@
 import { powered, streamingHeight } from '../shared/aircraft.js';
 import { snow } from '../shared/snowCover.js';
 import { moving } from '#city/scenery';
-import { inhabited, moment } from '../buildings/business.js';
+import { moment } from '../buildings/business.js';
 import { wind } from '../nature/nature.js';
 import { ROUTE } from '../render/bench.js';
 import { guardFrame } from '../render/graphics.js';
@@ -62,7 +62,6 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   function live(dt, watch) {
     trip.time += dt;
     moment.value = wind.value = sky.U.t.value = trip.time;
-    inhabited.value = traffic.quiet ? 0 : 1;
     moving(trip.time, people.deserted);
     if (rides()) ride(dt);
     if (!watch?.still) {

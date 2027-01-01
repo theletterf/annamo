@@ -289,3 +289,12 @@ export const GRIT = { base: .42, places: [
   [-2170, 730, 650, .65], // Sants
   [90, 390, 330, .7], // Sant Antoni
 ] };
+
+/** Who waits at a door in the evening: x, z, the way they look, what they do, which body. By the Renoir Floridablanca, under its porch. */
+export const WAITING = [
+  [127.9, 45.2, 0.79, 'wait', 0.13],
+  [128.5, 45.5, 0.79, 'phone', 0.52],
+  [133.3, 39.9, -0.78, 'talk', 0.31],
+  [133.9, 39.3, 2.36, 'talk', 0.77],
+  [137.2, 35.8, 3.63, 'phone', 0.64]
+];

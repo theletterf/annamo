@@ -25,16 +25,15 @@ const poster = (s, x, k) => {
   const [sky, ground, ink, title] = [['#d98a4e', '#3b2b3a', '#fff3da', 'LA MAREA BAIXA'], ['#5c8a96', '#1d2b33', '#f4efe2', 'EL ÚLTIMO TRANVÍA'], ['#c9b48a', '#6b2f2a', '#fdf6e6', 'LES ORENETES'], ['#2d3a5e', '#11131f', '#f1c75b', 'NIT DE FANALS'], ['#8a9c6a', '#2f3a26', '#fbf4df', 'UN AGOSTO EN SANTS']][k % 5];
   s.r(x - .04, .58, .93, 1.94, STEEL).r(x, .62, .85, 1.86, sky).r(x, .62, .85, .75, ground);
   if (k % 2) s.disc(x + .6, 2.08, .17, ink).shape([[x, 1.37], [x + .32, 1.82], [x + .55, 1.54], [x + .85, 1.9], [x + .85, 1.37]], ground);
-  else s.disc(x + .3, 1.82, .15, ground).fill(x + .1, 1.2, .42, .5, 'round', ground).disc(x + .61, 1.7, .11, ground).fill(x + .47, 1.2, .3, .4, 'round', ground);
+  else s.disc(x + .26, 2.02, .13, ink).shape([[x, 1.37], [x, 1.52], [x + .85, 1.66], [x + .85, 1.37]], ground).shape([[x + .5, 1.6], [x + .6, 2.1], [x + .72, 1.62]], ink);
   s.text(title, x + .425, 1.02, .14, ink, '700 1px Helvetica, sans-serif', .76).r(x + .12, .84, .61, .025, ink).r(x + .2, .75, .45, .02, ink);
 };
 const glazing = (s, x0, x1, y0 = .1, y1 = 3.6, every = 1.05) => { s.r(x0, 0, x1 - x0, 3.7, FRAME).r(x0 + .06, y0, x1 - x0 - .12, y1 - y0, GLASS); const n = Math.max(1, Math.round((x1 - x0) / every)); if (y0 < .2) foyer(s, x0 + .06, x1 - .06); for (let i = 0; i <= n; i++) s.r(x0 + i * (x1 - x0) / n - .03, 0, .06, 3.7, FRAME); s.r(x0, 2.6, x1 - x0, .06, FRAME); };
-/** The lit foyer seen through the doors: a cream wall, lamps in the ceiling, the bar and a few people waiting. */
+/** The lit foyer seen through the doors: a cream wall, lamps in the ceiling, the bar. Those who wait stand in the porch, see WAITING in ../facts.js. */
 const foyer = (s, x0, x1) => {
   s.r(x0, 0, x1 - x0, 3.6, '#b98f55').r(x0, 2.85, x1 - x0, .75, '#7d5c3a').r(x0, 0, x1 - x0, .45, '#4c3a2c').r(x0, 1.9, x1 - x0, .6, '#d9b878');
   for (let x = x0 + .45; x < x1 - .2; x += .9) s.disc(x, 3.2, .09, '#fff3d0');
   s.r(x0 + .5, .45, 1.5, .85, '#5a2f28').r(x0 + .45, 1.3, 1.6, .09, '#e8d3a4');
-  for (const [d, c] of [[2.6, '#3b3440'], [3.15, '#5b4636'], [4.3, '#2f3c48']]) if (x0 + d < x1 - .3) s.fill(x0 + d - .22, .2, .44, 1.25, 'round', c).disc(x0 + d, 1.6, .14, c);
 };
 const porch = once(() => {
   const s = new Sheet(W, PORCH, 81).r(0, 0, W, PORCH, NAVY);

@@ -265,7 +265,8 @@ export function* raise(t) {
     if (special(site, ui, u)) { if (u.claimed) plinthOf(site, ui, u); continue; }
     if (u.foot = footOf(u)) underside(t, u);
     const house = survey(site, ui, u); if (++busy % 40 === 0) yield;
-    Up.by = u.base; build(site, house);
+    const panes = t.panes.length; Up.by = u.base; build(site, house);
+    for (const p of t.panes.slice(panes)) p.y += u.base; // drawn from the floor of the house
   }
   yield* bring(site);
 }
