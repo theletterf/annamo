@@ -3,6 +3,7 @@ import {roomGeometryGLSL} from './roomGeometry.js';
 import {schedule} from './business.js';
 import {hash} from '../shared/hash.js';
 import * as FACTS from '#city/facts';
+import {BAR_INTERIOR} from './barInterior.js';
 // Trade selection uses the original 32 rooms, including the lettering
 // choices in signStyle.js. Pick an alternate only after choosing the trade. Census category 0 includes all dining.
 const byTrade={2:10,3:12,4:8,5:16,7:13,8:14,9:11,10:17,11:18,12:19,14:20,15:21,16:22,17:23,18:9,19:24,20:25,22:15,23:7,24:27};
@@ -11,18 +12,18 @@ function roomOf(type,name,seed){
   const n=(name||'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
   if(type===26) return [17,19,23][seed%3]; // to let: a bare modern shop
   if(/\b(bici|bicicletes|bikes?|cycles|cicles)\b/.test(n)) return 28;
-  if(/discos|vinils|records/.test(n)) return 29;
-  if(/ferreter/.test(n)) return 30;
-  if(/optica|ulleres/.test(n)) return 31;
-  if(/gimnas|gym|fitness/.test(n)) return 26;
-  if(/\b(bodega|celler|vinoteca|vins|wine)\b/.test(n)) return 6;
+  if(/discos|vinils|records|dischi/.test(n)) return 29;
+  if(/ferreter|ferramenta/.test(n)) return 30;
+  if(/optica|ulleres|ottica|occhiali/.test(n)) return 31;
+  if(/gimnas|gym|fitness|palestra/.test(n)) return 26;
+  if(/\b(bodega|celler|vinoteca|vins|wine|enoteca)\b/.test(n)) return 6;
   if(type===0 || type===25){
     if(/pizz|trattoria|osteria/.test(n)) return 3;
-    if(/caf[eè]|coffee|granja|xocolat/.test(n)) return 2;
+    if(/caf[eè]|coffee|granja|xocolat|caffe|cioccolat/.test(n)) return 2;
     if(/\b(bar|pub|cocktail|vermut|cerveceria|cerveseria|cocteleria|taverna)\b/.test(n)) return 1;
-    if(type===0) return /restaurant|tapes|tapas|cuina|braseria/.test(n)?0:[0,1,2,0][seed%4];
+    if(type===0) return /restaurant|tapes|tapas|cuina|braseria|ristorante|cucina/.test(n)?0:[0,1,2,0][seed%4];
   }
-  if(type===1) return /pastis|pastel|dolc|cake/.test(n)?5:/forn|fleca/.test(n)?4:4+seed%2;
+  if(type===1) return /pastis|pastel|dolc|cake|pasticc/.test(n)?5:/forn|fleca|panific|panetter/.test(n)?4:4+seed%2;
   if(type===6) return [12,15,21,24][seed%4]; // sells something, but the census does not say what
   return byTrade[type]??17;
 }
@@ -63,7 +64,7 @@ export const ROOMS=[
 // calibrated scale there and let the sightline cross the entrance first.
 const WIDEST=4.6, SILL=.075, EASE=.35, KNEE=.72;
 const f=n=>n.toFixed(3);
-const measuredTile=FACTS.BAR_INTERIOR?.tile ?? -1;
+const measuredTile=BAR_INTERIOR.tile;
 export const pictureWidth=(tile,w,h)=>Math.max(ROOMS[tile][0],Math.min(WIDEST,Math.max(w,1.2*h)));
 const entries=ROOMS.map((_,i)=>{
   const trade=i<32?i:alternatives[i-32];
@@ -91,16 +92,16 @@ export const shopGLSL=`
 const float picturedHours[${ROOMS.length}]=float[${ROOMS.length}](${picturedHours.map(f)});
 float picturedOpening(float tile){ return openFor(picturedHours[int(tile+.5)]); }
 uniform sampler2D uDisplay,uDisplayBehind,uDisplayDepth;
-${shopGeometryGLSL(FACTS.BAR_INTERIOR)}
-${FACTS.ROOM_INTERIORS ? roomGeometryGLSL : ''}
+${shopGeometryGLSL(BAR_INTERIOR)}
+${roomGeometryGLSL}
 float displayGeometryWeight(int id,float dist) {
-  ${FACTS.ROOM_INTERIORS ? `if (id != ${measuredTile}) return builtRoomWeight(dist);` : ''}
+  if (id != ${measuredTile}) return builtRoomWeight(dist);
   return shopGeometryWeight(id,dist);
 }
 vec4 displayGeometry(int id, vec2 pos, vec2 slope, float wide, vec2 cell) {
-  ${FACTS.ROOM_INTERIORS ? `if (id != ${measuredTile})
+  if (id != ${measuredTile})
     return builtRoom(id,pos,slope,wide,uDisplay,id<32?cell:vec2(8.,47.-float(id)),
-                    id<32?vec2(4.5,8.):vec2(9.,16.));` : ''}
+                    id<32?vec2(4.5,8.):vec2(9.,16.));
   return shopGeometry(pos,slope,wide);
 }
 const vec4 shopSize[${ROOMS.length}]=vec4[${ROOMS.length}](${ROOMS.map(r=>`vec4(${r.map(f)})`)});

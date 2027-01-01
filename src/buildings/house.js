@@ -18,6 +18,8 @@ import { closeUp, underpin } from './closeUp.js';
 /* One house of a tile: its roof and its walls, from the pavement to the cornice. `site` is what its tile keeps while its houses go up,
    see raise() in city.js. */
 const SHEETS = ['#a9aaa6', '#bdbab2', '#9b9d9c'].map(c => new THREE.Color(c)), STEEL = new THREE.Color('#b9bdb9'), SLATE = new THREE.Color('#5d6068');
+/** How many metres of roof one sheet covers. */
+const ROOF_SIZE = FACTS.ROOF_SIZE ?? 1.6;
 /** How high over the floor the openings end, as a share of the floor: the moulding goes above. */
 const HEAD = { D: .825, G: .85 }, headOf = open => !WINDOWS.D && HEAD[open] || .93;
 /** The middle of an outline, its area and how many corners it has. */
@@ -51,7 +53,7 @@ export function build(site, house) {
   if (mine) {
     u.drawn = true;
     if (!mine.roof) { u.walls.forEach(w => w[4] < 2 && site.stop(w)); return; }
-    shell.poly(house.rings, mine.roof(house.h), 1 / 1.6, LAY.roof, WHITE);
+    shell.poly(house.rings, mine.roof(house.h), 1 / ROOF_SIZE, LAY.roof, WHITE);
   } else roof(site, house);
   for (const w of u.walls) buildWall(site, house, w);
   if (!mine) closeUp(site, house);
@@ -67,7 +69,7 @@ function roof(site, house) {
     u.roofSteps = steps;
     if (n <= 2 && !house.pub && u.walls.every(w => w[4] < .1 && w[5] < 2)) house.alone = true;
     const sheet = wide || u.roof[2] < 100;
-    for (const face of faces) shell.poly([face.ring], top, .625, sheet ? LAY.plain : LAY.roof,
+    for (const face of faces) shell.poly([face.ring], top, sheet ? .625 : 1 / ROOF_SIZE, sheet ? LAY.plain : LAY.roof,
       sheet ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE, face);
     const color = site.look(b, n, house.pub, house.part).col;
     for (const [[x,z],[X,Z],a,c] of ends) {
@@ -78,7 +80,8 @@ function roof(site, house) {
     }
     return;
   }
-  shell.poly(rings, h, 1 / 1.6, !wide && hash(b, 3) < .8 ? LAY.roof : LAY.plain, wide ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE);
+  const clay = !wide && hash(b, 3) < .8;
+  shell.poly(rings, h, clay ? 1 / ROOF_SIZE : 1 / 1.6, clay ? LAY.roof : LAY.plain, wide ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE);
   if (u.setback) setback(house);
   if (!wide && !pub && !house.booth && n > 1 && ar > 50) rooftop(site, house); else if (!u.setback && n > 3 && ar > 70) roofThings(site, house);
 }

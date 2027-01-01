@@ -26,6 +26,7 @@ dependencies = [
 [dependency-groups]
 dev = ["pytest", "ruff"]
 lidar = ["laspy[lazrs]"]                 # lidar_grid.py, roof_points.py, fit_roofs.py
+photo = ["rasterio"]                     # cities/roma/tools/photo.py
 models = ["onnxruntime", "torch"]        # home_rooms.py, shop_rooms.py, room_variants.py
 
 # Nothing is built to be shipped. `uv run` installs the project so that a script finds the modules of the other folders by their

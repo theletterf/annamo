@@ -1,6 +1,6 @@
 import { homeLightGLSL } from './homeLight.js';
 import { roomGeometryGLSL } from './roomGeometry.js';
-import * as FACTS from '#city/facts';
+import { ROOM_INTERIORS } from './roomInteriors.js';
 
 // The rooms behind the windows of homes and offices: panoramas and generated interiors, with a map of how near each
 // point stands (tools/assets/home_rooms.py). Row-major in homeRooms.webp and homeDepth.webp, four to a row;
@@ -22,7 +22,7 @@ const FAR = .4, EYE = 2.3;
 /** Stands in for interiorGLSL once the pictures have loaded (see displays.js). */
 export const homeGLSL = `
 uniform sampler2D uHomes,uHomesDepth;
-${FACTS.ROOM_INTERIORS ? roomGeometryGLSL : ''}
+${roomGeometryGLSL}
 const vec4 flatSize[${FLATS.length}]=vec4[${FLATS.length}](${FLATS.map(r=>`vec4(${r.map(v=>v.toFixed(3))})`)});
 ${homeLightGLSL}
 // Past its sides a room goes on as in a mirror. Its last row runs on as ceiling, its first as floor.
@@ -52,7 +52,7 @@ vec3 homeInterior(vec2 metres,vec2 win,vec3 ray,vec3 n,bool office,float seed,fl
   st.x+=(taste.y-.5)*.24; // no two flats hang behind their window in the same place
   if(home.z<.5){st.x=1.-st.x;slope.x=-slope.x;}
   vec2 cell=vec2(mod(tile,${ACROSS}.),${DOWN - 1}.-floor(tile/${ACROSS}.)), from=st, to=centre+slope;
-  float geometry = ${FACTS.ROOM_INTERIORS ? 'builtRoomWeight(dist)' : '0.'};
+  float geometry = builtRoomWeight(dist);
   float b=1., over=0.;
   vec2 p=from;
   vec3 room=vec3(0.);
@@ -77,17 +77,16 @@ vec3 homeInterior(vec2 metres,vec2 win,vec3 ray,vec3 n,bool office,float seed,fl
     float rim=.004*exp2(lod);
     room=textureLod(uHomes,(cell+vec2(behind*${ACROSS}.,0.)+clamp(homeAt(p),rim,1.-rim))/vec2(${2 * ACROSS}.,${DOWN}.),lod).rgb;
   }
-  ${FACTS.ROOM_INTERIORS ? `
   if (geometry>0.) {
     vec2 pos=vec2((st.x-.5)*width,metres.y+1.25);
-    vec4 built=builtRoom(${FACTS.ROOM_INTERIORS.shops.length}+int(tile),pos,slope*width/eye,width,
+    vec4 built=builtRoom(${ROOM_INTERIORS.shops.length}+int(tile),pos,slope*width/eye,width,
                          uHomes,cell,vec2(${2*ACROSS}.,${DOWN}.));
     float near=width/(width+built.a);
     room=mix(room,built.rgb,geometry);
     b=mix(b,near,geometry);
     p=mix(p,mix(to,from,near),geometry);
     over*=1.-geometry;
-  }` : ''}
+  }
   room=mix(room,vec3(dot(room,vec3(.21,.72,.07)))*vec3(1.05,1.,.92),.35); // muted, or the front turns into a patchwork
   room*=1.-.35*smoothstep(0.,.8,over);
   // Lights: by day the street, strongest near the glass; at night the lamps of the household.

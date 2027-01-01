@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ROOM_INTERIORS } from '../cities/barcelona/roomInteriors.js';
-import { BAR_INTERIOR } from '../cities/barcelona/barInterior.js';
+import { ROOM_INTERIORS } from '../src/buildings/roomInteriors.js';
+import { BAR_INTERIOR } from '../src/buildings/barInterior.js';
 import { ROOMS, shopGLSL } from '../src/buildings/shopRooms.js';
 import { HOMES, OFFICES, homeGLSL } from '../src/buildings/homeRooms.js';
 import { roomGeometryData, paneDetailGLSL } from '../src/buildings/roomGeometry.js';
 
-test('Barcelona has a distinct reconstruction for every tile in both atlases', () => {
+test('Every city has a distinct reconstruction for every tile in both atlases', () => {
   const {shops, upper} = ROOM_INTERIORS;
   assert.equal(shops.length, ROOMS.length);
   assert.equal(upper.length, HOMES + OFFICES);

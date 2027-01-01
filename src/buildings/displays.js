@@ -3,7 +3,7 @@ import { THREE } from '../shared/util.js';
 import { ACROSS, DOWN, HOMES } from './homeRooms.js';
 import { roomSheet } from './interiors.js';
 import { later, oneColor } from '../shared/later.js';
-import * as FACTS from '#city/facts';
+import { ROOM_INTERIORS } from './roomInteriors.js';
 import { roomGeometryData } from './roomGeometry.js';
 
 // The pictures behind every shop window: the rooms, the same rooms without what
@@ -23,9 +23,9 @@ const bare = oneColor(131, 112, 95), wall = oneColor(0, 0, 0);
 const get = (n, stand, packed) => { const t = later('./' + n + '.webp', stand, 1, packed); if (stand !== wall) t.colorSpace = THREE.SRGBColorSpace; return t; };
 const measure = (t, native) => { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.format = native ? THREE.RGBAFormat : THREE.RGFormat; return t; };
 export function bringDisplays(native = false) {
-  geometry = Number(!native && !photosOnly && !!FACTS.ROOM_INTERIORS);
+  geometry = Number(!native && !photosOnly);
   if (geometry && !bounds) {
-    const { data, width, height } = roomGeometryData(FACTS.ROOM_INTERIORS);
+    const { data, width, height } = roomGeometryData(ROOM_INTERIORS);
     bounds = new THREE.DataTexture(data, width, height, THREE.RGBAFormat, THREE.FloatType);
     bounds.needsUpdate = true;
   }

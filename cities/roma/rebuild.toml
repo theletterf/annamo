@@ -56,6 +56,8 @@ needs = ["{work}/DBT_Lazio_RM374"]
 run = """
 python cities/roma/tools/decks.py {work}/DBT_Lazio_RM374 {work}/ov {work}/b
 python cities/roma/tools/town.py picture {work}/DBT_Lazio_RM374 {work}/b
+# the aerial photographs, where somebody has asked for them (photo.py)
+if [ -d '{work}/agea' ]; then python cities/roma/tools/photo.py work {work}/agea {work}/b; fi
 mkdir -p {work}/nocity
 python tools/world/cut_city.py {work}/ov {work}/nocity {work}/b/plan.json {work}/b/cut
 """

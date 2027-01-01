@@ -289,6 +289,3 @@ export const GRIT = { base: .42, places: [
   [-2170, 730, 650, .65], // Sants
   [90, 390, 330, .7], // Sant Antoni
 ] };
-
-export { BAR_INTERIOR } from './barInterior.js';
-export { ROOM_INTERIORS } from './roomInteriors.js';
