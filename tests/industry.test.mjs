@@ -17,7 +17,7 @@ test('every factory is drawn from finite points', async () => {
   for (const [key, raw] of squares()) {
     if (!data.tiles[key] && !data.tanks[key]) continue;
     const [i, j] = key.split('_').map(Number), made = [];
-    const t = { i, j, ox: i * 400, oz: j * 400, solid: [], street: () => 0, lit: m => m, own: m => made.push(m) };
+    const t = { i, j, ox: i * 400, oz: j * 400, solid: [], W: { units: [] }, street: () => 0, lit: m => m, own: m => made.push(m) };
     const w = works(t);
     for (const [h, n, b, , base, , rings, chain] of raw.units ?? []) {
       const P = rings.map(metres);

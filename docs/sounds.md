@@ -84,4 +84,4 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `fountain-loop.mp3` | [Fountain](https://freesound.org/s/831431/) | Ultra-Edward | CC0 |
 | `pitch-loop.mp3` | [Soccer Practice and Church Bells (a stretch without the bells)](https://freesound.org/s/831447/) | Julian_Eftei | CC0 |
 
-`avenue`, `lane`, `playground`, `fountain` and `pitch` are heard only in a city whose facts say `PLACE_SOUNDS`: the streets and the playground were recorded in Barcelona.
+`avenue`, `lane`, `playground`, `fountain` and `pitch` are heard only in a city whose facts say `PLACE_SOUNDS`, which Barcelona and Rome do. The streets and the playground were recorded in Barcelona.
