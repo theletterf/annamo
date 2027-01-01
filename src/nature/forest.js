@@ -92,6 +92,8 @@ export function woodsOf(i, j) {
   const c = data.tiles && cellsOf(i + '_' + j);
   return c ? (x, z) => c[Math.min(N - 1, Math.max(0, z / CELL | 0)) * N + Math.min(N - 1, Math.max(0, x / CELL | 0))] > 0 : null;
 }
+/** Whether a tile or one beside it has woods. */
+export const hasWoods = (i, j) => [-1, 0, 1].some(b => [-1, 0, 1].some(a => data.tiles?.[(i + a) + '_' + (j + b)]));
 /** The trees of a tile that is being built, after its ground and houses. */
 export function* growForest(t, hi, free = () => true) {
   if (!t.mask || !data.tiles) return;
@@ -99,7 +101,7 @@ export function* growForest(t, hi, free = () => true) {
   const neighbour = (i, j) => cellsOf((t.i + i) + '_' + (t.j + j));
   if (!cells && ![-1, 0, 1].some(j => [-1, 0, 1].some(i => neighbour(i, j)))) return;
   kit ??= wares(hi);
-  const rule = ground(t.W, (x, z) => t.paved(x, z), free); yield;
+  const rule = ground(t.W, (x, z) => t.paved(x, z), free, t.ahead?.extra?.land); yield;
   const trees = [];
   t.scrub = [];
   for (const [x, z, kind, size, q, r] of (cells ? spots(cells, t.i, t.j) : [])) {

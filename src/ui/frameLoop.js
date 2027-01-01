@@ -6,6 +6,8 @@ import { wind } from '../nature/nature.js';
 import { ROUTE } from '../render/bench.js';
 import { guardFrame } from '../render/graphics.js';
 import { mobileBuildBudget } from '../street/stream.js';
+import { preloader } from '../street/preload.js';
+import { SLOW } from '../shared/detail.js';
 import { MobileClock } from '../render/pace.js';
 import { TOP } from '../render/fullness.js';
 import { MOBILE } from '../shared/detail.js';
@@ -24,6 +26,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   sky, traffic, people, rider, player, parcelAt, sound, steer }, game) {
   const { below, climate, onboard, camera, controls, flight, hud, metro, pad, picture, riding } = game;
   const { heard, listen } = makeHearing(me, tiles, people), count = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
+  const preload = preloader(tiles, { enabled: !benched && !still && !SLOW });
   const clock = MOBILE && !benched && !still ? new MobileClock(held) : null;
   const frame = native ? guardFrame(tick, recover) : tick;
   let last = performance.now(), before = null, slower = 9, turns = 0;
@@ -78,6 +81,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
       : raw > .025 ? 1.4 : hi ? 3.4 : 2.6;
     const height = at === me ? streamingHeight(me) : 0;
     const working = tiles.step(at.x, at.z, budget, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead], height);
+    preload.step(at.x, at.z); // on a fast line, fetch what lies further
     if (game.bench && rides()) {
       game.bench.sample(interval, working);
       hud.test(game.bench.left, ROUTE.speed);

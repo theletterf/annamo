@@ -6,7 +6,7 @@ import { terraceFar } from '../street/terrace.js';
 import { cloth } from './patina.js';
 import { LAY } from './facadeSheets.js';
 import { WHITE } from './wall.js';
-import { planRoof } from './roofPlan.js';
+import { planOf } from './roofPlan.js';
 import { shed } from './roofShed.js';
 /* The azoteas: penthouses with their glass doors, stair houses, tables and parasols, pergolas, pots and palms, washing, panels and
    chimneys. roofPlan.js says what goes where; here it is drawn, and stock() of city.js takes the shapes from rooftopKit(). */
@@ -17,8 +17,7 @@ const PLASTER = ['#e9e1d0', '#e3d3bb', '#efe9df', '#d9c2a4', '#d5cfc2'].map(c =>
 /** Furnishes the flat roof of a house at `house.h`; rows go to `site.things`, what one must not walk through to `site.t`. */
 export function rooftop(site, house) {
   const { u, b, ui, h, rings, shell } = house, { things, ox, oz } = site, t = site.t;
-  const setback = u.setback && Array.from({ length: 8 }, (_, i) => u.setback[i + 1] * .1);
-  const plan = planRoof({ rings, walls: u.walls, setback, seed: k => hash(b, ui, k) });
+  const plan = t.ahead?.extra?.roofs.get(ui) ?? planOf(u, ui);
   for (const s of plan.sheds) {
     const color = PLASTER[Math.floor(hash(b, ui, 91) * PLASTER.length)];
     shed(shell, s.ring, h, h + s.high, color, LAY.plain, WHITE);

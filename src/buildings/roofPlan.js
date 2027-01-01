@@ -201,3 +201,6 @@ export function planRoof({ rings, walls, setback = null, seed = k => hash(k, 1) 
   for (let i = 0, n = 1 + Math.min(2, Math.floor(size / 220)); i < n; i++) services(roof, use !== 'terrace' && use !== 'garden');
   return roof.out;
 }
+/** The plan of a house's flat roof, the `ui`th of its tile. The page and its worker must draw the same lots. */
+export const planOf = (u, ui) => planRoof({ rings: u.rings, walls: u.walls, seed: k => hash(u.b, ui, k),
+  setback: u.setback && Array.from({ length: 8 }, (_, i) => u.setback[i + 1] * .1) });
