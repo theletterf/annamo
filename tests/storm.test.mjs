@@ -4,7 +4,7 @@ import {Weather,KINDS,wet} from '../src/sky/weather.js';
 import {aim,bolt,SPIRES,NEAR,FAR} from '../src/sky/storm.js';
 import {land} from '../src/shared/land.js';
 
-Object.assign(land,{h:new Float32Array(4).fill(12),nx:2,nz:2,x0:0,z0:0});
+land.load({nx:2,nz:2,x0:0,z0:0,d:[12,0,0,0]});
 const dice=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647;
 const run=(w,seconds,each)=>{ for(let i=0;i<seconds*60;i++) { w.step(1/60); each?.(i/60); } };
 

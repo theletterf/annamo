@@ -10,6 +10,7 @@ import { setTrades } from '../buildings/shopRecords.js';
 import { setFronts } from '../buildings/readFronts.js';
 import { setBotany } from '../nature/nature.js';
 import { land } from '../shared/land.js';
+import { countryside } from '../nature/forestRules.js';
 import { loadMuseums } from '../museum/files.js';
 import { setStands } from '../transit/stands.js';
 import { setBorders } from './lamps.js';
@@ -33,7 +34,9 @@ export async function loadCity() {
     maybe('bus_names.json', d => { busNames = d; }), maybe('tours.json', d => { tours = d; }), maybe('seafront.json', d => { front = d; }), maybe('river.json', d => { river = d; }), maybe('harbor.json', d => { harbor = d; }),
     maybe('underground.json', d => { underground = d; }), PLACE ? null : loadMuseums().then(d => { museums = d; }), maybe('portground.json', setPortGround), loadIndustry()
   ]);
-  land.load(heights);
+  // a file with its heights in a string has them only near the map
+  const sparse = typeof heights.d === 'string'; land.load(heights, sparse ? city.tiles : null);
+  if (sparse) land.past = countryside(city.beyond);
   if (front) { land.split(front); setSeafront(front); }
   if (river) { land.split(river); setRiver(river); }
   for (const b of Object.values(harbor)) land.split(b);

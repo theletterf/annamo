@@ -83,7 +83,7 @@ for k in near(S):
             if S.contains(shapely.Point(x,z)): wet.append((kind,round(x),round(z),round(height(x,z)+LIFT-SEA,1)))
 print('standing on the sand:',len(wet),'of them in the water:',[w for w in wet if w[3]<.1])
 if '--write' in sys.argv:
-    squares.save(); Z['d']=steps(h); (W/'heights.json').write_text(dumps(Z))
+    squares.save(); Z['d']=steps(h,Z['d']); (W/'heights.json').write_text(dumps(Z))
     # the paper map, a tint of its own as in build_far.py
     c=json.loads((W/'city.json').read_text())['rect']; PX=pieces.PX
     im=pieces.read_map(W); m=np.zeros(im.shape[:2],np.uint8)

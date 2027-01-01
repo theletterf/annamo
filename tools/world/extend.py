@@ -193,7 +193,7 @@ def shore(coast,base=WORLD):
     for r in overture.rows(coast):
         if r.get('subtype')=='land' and r['geometry']['type']!='Point': dry|=shapely.contains_xy(G.geom(r).buffer(-30),X,Z)
     least=np.clip(distance_transform_edt(dry)*s/50,1,5).round(); low=dry&(h<least); h[low]=least[low]
-    b['d']=relief.steps(h); json.dump(c,open(base+'/city.json','w'),ensure_ascii=False,separators=(',',':')); print('far country lifted out of the sea',int(low.sum()),'of',low.size)
+    b['d']=relief.steps(h,b['d']); json.dump(c,open(base+'/city.json','w'),ensure_ascii=False,separators=(',',':')); print('far country lifted out of the sea',int(low.sum()),'of',low.size)
 if __name__=='__main__':
     if sys.argv[1]=='plan': plan(sys.argv[2],sys.argv[3],sys.argv[4:])
     elif sys.argv[1]=='heights': heights(*sys.argv[2:8])

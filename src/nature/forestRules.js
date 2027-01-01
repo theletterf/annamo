@@ -1,4 +1,6 @@
 import { noise } from '../shared/hash.js';
+import { land } from '../shared/land.js';
+import { unroll } from '../shared/steps.js';
 /* Where woodland may grow: the arithmetic of src/nature/forest.js, without any drawing. */
 export const TILE = 400, CELL = 8, N = TILE / CELL, FAR_STEP = 80, FAR_SINK = .35;
 export const OPEN = 0, WOOD = 1, SCRUB = 2;
@@ -152,16 +154,22 @@ export function forestStrips(cells, floor, neighbour = () => null) {
 }
 
 const slope = (p, e, s, t, a, b) => a >= b ? p + a * (e - p) + b * (t - e) : p + b * (s - p) + a * (t - s);
+/** The height of the country past the city's squares. */
+export function countryside(B) {
+  const h = B && unroll(B.d, B.n, B.m, Int16Array);
+  return (x, z) => {
+    const u = Math.min(B.n - 1.001, Math.max(0, (x - B.x0) / B.s)), v = Math.min(B.m - 1.001, Math.max(0, (z - B.z0) / B.s)), i = u | 0, j = v | 0, k = j * B.n + i;
+    return slope(h[k], h[k + 1], h[k + B.n], h[k + B.n + 1], u - i, v - j);
+  };
+}
 /** The height of the ground that src/buildings/far.js draws, which is coarser than H(): under a tile of the city a grid of 80 m, past them city.beyond. */
 export function farGround(city, H) {
-  const has = new Set(city.tiles.map(t => t.join())), B = city.beyond, h = B && new Float32Array(B.n * B.m);
-  if (B) for (let j = 0, i = 0; j < B.m; j++) for (let k = 0, v = j ? h[(j - 1) * B.n] : 0; k < B.n; k++) h[j * B.n + k] = v += B.d[i++];
+  const has = new Set(city.tiles.map(t => t.join())), past = land.past ?? countryside(city.beyond);
   return (x, z) => {
     if (has.has(Math.floor(x / TILE) + ',' + Math.floor(z / TILE))) {
       const i = Math.floor(x / FAR_STEP), j = Math.floor(z / FAR_STEP), X = i * FAR_STEP, Z = j * FAR_STEP, s = FAR_STEP;
       return slope(H(X, Z), H(X + s, Z), H(X, Z + s), H(X + s, Z + s), x / s - i, z / s - j) - FAR_SINK;
     }
-    const u = Math.min(B.n - 1.001, Math.max(0, (x - B.x0) / B.s)), v = Math.min(B.m - 1.001, Math.max(0, (z - B.z0) / B.s)), i = u | 0, j = v | 0, k = j * B.n + i;
-    return slope(h[k], h[k + 1], h[k + B.n], h[k + B.n + 1], u - i, v - j);
+    return past(x, z);
   };
 }

@@ -4,10 +4,11 @@ import { preparePavement } from './pavement.js';
 import { ahead } from './ahead.js';
 
 self.onmessage=({data})=>{
-  if(data.terrain){
-    Object.assign(land,data.terrain);
+  if(data.rings){
+    land.rings=data.rings;
     return;
   }
+  land.take(data.ground);
   const result=preparePavement(data.ox,data.oz,data.raised);
   if(typeof OffscreenCanvas!=='undefined' && typeof Path2D!=='undefined') {
     const canvas=size=>new OffscreenCanvas(size,size);
