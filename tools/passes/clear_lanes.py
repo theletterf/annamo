@@ -12,16 +12,15 @@ tools/world/audit.py looks at squares as they are built and only takes things aw
 from finished import Squares,rewrite
 from tiles import ground_edges,origin,outlines,own_side,polygons,run,tile_of,way
 from repo import known,world
+from things import CAR,LONG,shape
 import collections as C,json,math,os,sys
 import numpy as np,shapely
 from shapely import STRtree
 from shapely.geometry import LineString,Point,Polygon,box
 from shapely.ops import unary_union
 WRITE='--write' in sys.argv; CHECK='--check' in sys.argv; WORLD=os.path.join(world(),'')
-CAR=1.05      # half of what a car takes up, with a little air
 SURE=known('by_hand',(0,0,0))   # parked cars set by hand after photographs (cities/barcelona/fixes/sepulveda.json)
 squares=Squares(WORLD); W=squares.tiles
-def rect(x,z,a,l0,l1,w0,w1): c,s=math.cos(a),math.sin(a); return Polygon([(x+c*l-s*w,z+s*l+c*w) for l,w in((l0,w0),(l1,w0),(l1,w1),(l0,w1))])
 
 # ---- the ground, and the lines that wheels follow
 PAVE=[]; SOFT=[]; HOUSE=[]; PAINT=[]; lanes=[]; outs=C.defaultdict(list); ins=[]
@@ -46,15 +45,7 @@ lanes=np.array(lanes); turns=np.array(turns); PAVE,SOFT,HOUSE,PAINT=(np.array(v)
 LT,UT,PT,GT,HT,MT=(STRtree(v) for v in(lanes,turns,PAVE,SOFT,HOUSE,PAINT))
 
 # ---- the objects
-SIZE=dict(bench=(1.8,.6),rack=(3.4,1.8),bus=(3.9,1.3),flag=(.12,.12),fount=(.6,.6),basket=(.4,.4),table=(1.4,1.4),kiosk=(3.5,2.1),signal=(.24,.24)); LONG=dict(hatch=(4.2,1.8),suv=(4.5,1.85),van=(5,1.95),moto=(1.9,.7)); ROUND=dict(tree=.2,lamp=.12,sign=.06)
 ROADSIDE={'dock','bins','rack','tree',*LONG}
-def shape(kind,r,x,z):
-    if kind=='dock': return rect(x,z,r[2],-r[4]*.36-.75,r[4]*.36-.55,-.2,1.65)       # the pillar at one end, the bikes to one side: furnish() in src/nature/nature.js
-    if kind=='bins': return rect(x,z,-r[2],-.67,.67,-.55,.55)
-    if kind in LONG: l,w=LONG[kind]; return rect(x,z,math.atan2(-math.cos(r[2]),-math.sin(r[2])),-l/2,l/2,-w/2,w/2)
-    if kind in ROUND: return Point(x,z).buffer(ROUND[kind],quad_segs=2)
-    if kind=='stairs': w,h={'stairs':(2.35,1.3),'lift':(1.02,1.02),'post':(.1,.1)}[r[8]]; return rect(x,z,-r[7],-w,w,-h,h)
-    l,w=SIZE[kind]; return rect(x,z,r[2],-l/2,l/2,-w/2,w/2)
 # ---- shelters and posts stand square to the street they serve: not along the cut corner of a crossing, nor mirrored by a cross street
 EDGE=[]; ways=json.load(open(WORLD+'buses.json'))['paths']
 for k,t in W.items():
@@ -161,7 +152,7 @@ def rank(p,me,r0,k):
     return best
 
 # ---- containers: banks that keep to the edge of the street
-BIN=np.flatnonzero(KIND=='bins'); BINAT=np.array([spot('bins',OB[i][1],OB[i][2]) for i in BIN]).reshape(-1,2); HB=STRtree(shapely.boundary(HOUSE)); PB=STRtree(shapely.boundary(PAVE))
+BIN=np.flatnonzero(KIND=='bins'); BINAT=np.array([spot('bins',OB[i][1],OB[i][2]) for i in BIN]).reshape(-1,2); HB=STRtree(shapely.boundary(HOUSE)); KERBS=shapely.boundary(PAVE); PB=STRtree(KERBS)
 def between(p):   # a lane on either side: the middle of a street, or a narrow strip within it
     v=[]
     for l in around(p,LT,lanes,8):
@@ -171,7 +162,7 @@ def between(p):   # a lane on either side: the middle of a street, or a narrow s
 def astray(j):
     i=BIN[j]; p=Point(*BINAT[j])
     if inlane[i] or inturn[i]: return True
-    kerb=min((b.distance(p) for b in around(p,PB,shapely.boundary(PAVE),3)),default=9)
+    kerb=min((b.distance(p) for b in around(p,PB,KERBS,3)),default=9)
     if up[i]<.5 and soft[i]<.5: return kerb>1.05 or between(p)
     return up[i]>.9 and soft[i]-up[i]<.1 and kerb>2.2 and min((h.distance(p) for h in around(p,HT,HOUSE,3)),default=9)>2.5
 banks=[]; seen=set(); near=shapely.STRtree(shapely.points(BINAT)) if len(BIN) else None

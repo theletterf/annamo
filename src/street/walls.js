@@ -5,7 +5,7 @@ import { listAt } from '../shared/lists.js';
 const CELL = 8, SLIM = .45;
 
 /** Walls and the like that stop the wheel, each belonging to the tile that brought it. `low` marks what a giant steps over, and
-    `slim` trunks and posts. */
+    `slim` trunks and posts; one sees through or over what is `open`. */
 export class Solid {
   m = new Map(); by = new Map();
   push(s, tag = 0) {
@@ -66,7 +66,7 @@ export class Walls extends Solid {
     y ??= g;
     const steps = Math.ceil(Math.hypot(rx, rz) / 6), seen = new Set();
     for (let k = 0; k <= steps; k++) this.near(lerp(ax, bx, k / steps), lerp(az, bz, k / steps), s => {
-      if (seen.has(s) || this.noCars && s.car) return;
+      if (seen.has(s) || s.open || this.noCars && s.car) return;
       seen.add(s);
       if (over && (s.low || s.slim)) return;
       if (!this.met(s, y, g) || y > s.top - .6) return;

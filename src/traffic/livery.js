@@ -2,7 +2,8 @@ import { WORDS } from '#city/facts';
 import { THREE, canvas } from '../shared/util.js';
 
 // Project lettering onto painted panels only, leaving glass, wheels and trim intact.
-export function livery(material, medical) {
+// `bar` [y, z] says where the blue lights start and stand: they flash on a car that is on call.
+export function livery(material, medical, bar) {
   const sheet = canvas(1024, 512), g = sheet.getContext('2d');
   const rect = (color,x,y,w,h) => {
     g.fillStyle = color;
@@ -39,8 +40,8 @@ export function livery(material, medical) {
   material.customProgramCacheKey = () => key + (medical ? 'sem' : 'gub');
   material.onBeforeCompile = shader => {
     compile(shader);
-    if(medical) shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-      if(vSays>=8. && vP.y>2.65 && abs(vP.z+.76)<.13 && abs(vP.x)>.21)
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      if(vSays>=8. && vP.y>${bar[0].toFixed(3)} && abs(vP.z-(${bar[1].toFixed(3)}))<.13 && abs(vP.x)>.21)
         outgoingLight+=vec3(.055,.52,3.8)*mix(.1,1.,vP.x>0.?uFlash:1.-uFlash);
       #include <opaque_fragment>`);
     shader.uniforms.uLivery = {value:map};

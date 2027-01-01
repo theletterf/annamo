@@ -31,7 +31,7 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
   const root=new THREE.Group(),pose=new THREE.Matrix4(),rotation=new THREE.Euler(0,0,0,'YXZ');
   scene.add(root);
   root.add(rider.root);
-  let jet,quad,walker,wing,swinger,giant,bike,wheels,car,kind,cabin,cycle,fallback;
+  let jet,quad,walker,plain,racer,wing,swinger,giant,bike,wheels,car,kind,cabin,cycle,fallback;
   function makeBike(){
     const [frame,wheel]=ridingBike();
     fallback=new THREE.Group();
@@ -50,6 +50,13 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
     car=new Fleet(root,[Infinity]);
     // The player needs a separate spin buffer from the traffic batch.
     kind={mat:fiat.go,roll:true,geos:[rollingGeometry(fiat.geos[0],'fiat5',0,fiat.l)]};
+  }
+  /** On foot, in what one wears just now: `me.kit` is the outfit of a race. */
+  function onFoot(kit){
+    if(walker && (walker.kit ?? null)!==(kit ?? null)) walker.g.visible=false;
+    if(!kit) return walker=plain??=new WalkingPlayer(root);
+    if(racer?.kit!==kit) racer=new WalkingPlayer(root,kit);
+    return walker=racer;
   }
   const load=makeLoad(root);
   const thrown=new THREE.Group(); root.add(thrown);
@@ -130,8 +137,7 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
       }
       if(id==='drone'){
         // The pilot waits where the drone left, seen also through its lens.
-        walker??=new WalkingPlayer(root);
-        walker.g.visible=true;
+        onFoot(me.kit).g.visible=true;
         walker.update(drone.home,dt);
         if(!quad) root.add((quad=makeDroneModel()).root);
         quad.root.visible=!first;
@@ -145,7 +151,7 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
       }
       if(walking){
         if(first) return;
-        walker??=new WalkingPlayer(root);
+        onFoot(me.kit).g.visible=true;
         walker.update(me,dt);
         return;
       }

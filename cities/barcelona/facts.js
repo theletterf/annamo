@@ -8,7 +8,6 @@ import frame from './frame.json' with { type: 'json' };
 import { metres } from '../../src/shared/frame.js';
 export { STATIONS as RADIO } from './radio.js';
 export { RHYTHMS } from './rhythms.js';
-export { PHOTO_TOPS } from './photos.js';
 export { BRICK_MARKETS, CHURCHES } from './halls.js';
 
 export const CITY = 'Barcelona', GAME = 'SimBarna';
@@ -290,6 +289,3 @@ export const GRIT = { base: .42, places: [
   [-2170, 730, 650, .65], // Sants
   [90, 390, 330, .7], // Sant Antoni
 ] };
-
-export { BAR_INTERIOR } from './barInterior.js';
-export { ROOM_INTERIORS } from './roomInteriors.js';

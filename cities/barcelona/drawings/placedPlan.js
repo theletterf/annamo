@@ -30,4 +30,6 @@ const SOLID = [
   oval(-770.4, 1209.1, 30.4, 23.6), box(-750, 1269, 1.5), box(-744.6, 1266.5, 1.5), box(-739.4, 1263.7, 1.5), box(-734.2, 1261, 1.5),
 ];
 export const WALLS = SOLID.flatMap(r => r.map((p, i) => [...p, ...r[(i + 1) % r.length]]));
-export const taken = (x, z) => SOLID.some(r => inside(r, x, z));
+// Asked for every tree, lamp and bench of the city, so most are turned away by the box round each outline.
+const BOXES = SOLID.map(r => [Math.min(...r.map(p => p[0])), Math.min(...r.map(p => p[1])), Math.max(...r.map(p => p[0])), Math.max(...r.map(p => p[1]))]);
+export const taken = (x, z) => BOXES.some(([a, b, c, d], i) => x >= a && x <= c && z >= b && z <= d && inside(SOLID[i], x, z));

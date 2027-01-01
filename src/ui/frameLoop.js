@@ -2,11 +2,12 @@ import { powered, streamingHeight } from '../shared/aircraft.js';
 import { snow } from '../shared/snowCover.js';
 import { moving } from '#city/scenery';
 import { inhabited, moment } from '../buildings/business.js';
-import { skinStep } from '../buildings/skin.js';
 import { wind } from '../nature/nature.js';
 import { ROUTE } from '../render/bench.js';
 import { guardFrame } from '../render/graphics.js';
 import { mobileBuildBudget } from '../street/stream.js';
+import { preloader } from '../street/preload.js';
+import { SLOW } from '../shared/detail.js';
 import { MobileClock } from '../render/pace.js';
 import { TOP } from '../render/fullness.js';
 import { MOBILE } from '../shared/detail.js';
@@ -25,6 +26,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   sky, traffic, people, rider, player, parcelAt, sound, steer }, game) {
   const { below, climate, onboard, camera, controls, flight, hud, metro, pad, picture, riding } = game;
   const { heard, listen } = makeHearing(me, tiles, people), count = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
+  const preload = preloader(tiles, { enabled: !benched && !still && !SLOW });
   const clock = MOBILE && !benched && !still ? new MobileClock(held) : null;
   const frame = native ? guardFrame(tick, recover) : tick;
   let last = performance.now(), before = null, slower = 9, turns = 0;
@@ -54,6 +56,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     }
     game.courier?.tick(dt);
     game.hunt?.tick(dt);
+    if (!below.on) game.race?.step(dt);
   }
   /** Time passes: the rider, the traffic and the people move. */
   function live(dt, watch) {
@@ -78,6 +81,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
       : raw > .025 ? 1.4 : hi ? 3.4 : 2.6;
     const height = at === me ? streamingHeight(me) : 0;
     const working = tiles.step(at.x, at.z, budget, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead], height);
+    preload.step(at.x, at.z); // on a fast line, fetch what lies further
     if (game.bench && rides()) {
       game.bench.sample(interval, working);
       hud.test(game.bench.left, ROUTE.speed);
@@ -120,7 +124,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     }
     const { x, z } = cam.position.y > 90 ? at : cam.position;
     tiles.update(x, z, cam.position.y);
-    skinStep(x, z);
+    
     port.step(x, z);
     world.airport.step(x, z);
   }
@@ -128,7 +132,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     const { birds } = people;
     if (birds.rose && alive) sound.flutter(birds.rose, me);
     if (birds.rose) birds.rose = null;
-    sound.street(rides() || trip.mode === 'fly' && trip.fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies, trip.view === 0, Math.sin(me.yaw + cam.rotation.y));
+    sound.street(rides() || trip.mode === 'fly' && trip.fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies, trip.view === 0, Math.sin(me.yaw + cam.rotation.y), cam.position.y - (me.gy ?? me.y));
   }
 
   function above(now, dt, raw, interval) {
@@ -147,7 +151,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     if (trip.mode !== 'wait') build(raw, interval, at);
     watch?.at('logic');
     spill(tiles, me, traffic.cars, climate.dark);
-    parcelAt.update(game.courier?.goal, ground.height, me, trip.time);
+    parcelAt.update(game.race?.goal ?? game.courier?.goal, ground.height, me, trip.time);
     showRider(dt, sim);
     lookRound(at);
     hear(alive);

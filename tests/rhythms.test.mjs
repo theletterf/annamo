@@ -23,7 +23,8 @@ test('pedestrian, terrace and residential routines follow the game hour and dist
   assert.deepEqual(at('weekday', 1), at('weekday', 25));
   assert.ok(at('weekday', 8.7).school > 0);
   assert.equal(at('saturday', 8.7).school, 0);
-  assert.equal(rhythms(other.RHYTHMS, 'weekday', 8.5), undefined);
+  assert.ok(rhythms(other.RHYTHMS, 'weekday', 8.5).school > 0);
+  assert.ok(rhythms(other.RHYTHMS, 'weekday', 18).at(-132, 2172).footfall > 0);
 });
 
 test('Sunday shopfronts share a closure flag without changing weekday or overnight hours', () => {

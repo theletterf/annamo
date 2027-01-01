@@ -54,6 +54,8 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `patter-loop.mp3` | [Rain Underneath Umbrella](https://freesound.org/people/TariqMK/sounds/497151/) | TariqMK | CC0 |
 | `spray-loop.mp3` | [Passing Car (Wet road)](https://freesound.org/people/Breviceps/sounds/462862/) | Breviceps | CC0 |
 | `scrub-loop.mp3` | [Tire.ogg](https://freesound.org/people/egomassive/sounds/536769/) | egomassive | CC0 |
+| `claps.mp3` | [Clap.mp3](https://freesound.org/people/therabidfrog/sounds/76408/), twelve single claps, from the clips in [ESC-50](https://github.com/karolpiczak/ESC-50) | therabidfrog | CC0 |
+| `crowd.mp3` | 4.8 s each, without the low notes and leveled: five of [NYC Marathon crowd](https://freesound.org/people/pollysonic/sounds/833354/), three of [NYC Marathon / 11.2.2025 12:18pm](https://freesound.org/people/pollysonic/sounds/833355/), three of [SimSon_Marathon2014_005](https://freesound.org/people/simonlgr/sounds/517484/) (Montreal), three of [Marathon Germany - Medium Cheering Clapping and Rattle](https://freesound.org/people/jusufa/sounds/198942/) | pollysonic, simonlgr, jusufa | CC0 |
 | `city-loop.mp3` | [City Ambience, Night](https://freesound.org/people/HECKFRICKER/sounds/723696/) | HECKFRICKER | CC0 |
 | `murmur-loop.mp3` | the city's own spoken lines, mixed (below) | generated speech | see ASSETS.md |
 | `leaves-loop.mp3` | the same recording as `fx-leaves` | Valerie-Vivegnis | CC0 |
@@ -82,4 +84,4 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `fountain-loop.mp3` | [Fountain](https://freesound.org/s/831431/) | Ultra-Edward | CC0 |
 | `pitch-loop.mp3` | [Soccer Practice and Church Bells (a stretch without the bells)](https://freesound.org/s/831447/) | Julian_Eftei | CC0 |
 
-`avenue`, `lane`, `playground`, `fountain` and `pitch` are heard only in a city whose facts say `PLACE_SOUNDS`: the streets and the playground were recorded in Barcelona.
+`avenue`, `lane`, `playground`, `fountain` and `pitch` are heard only in a city whose facts say `PLACE_SOUNDS`, which Barcelona and Rome do. The streets and the playground were recorded in Barcelona.

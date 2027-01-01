@@ -30,9 +30,27 @@ test('speech follows the walker, fades and stops when disabled', async t => {
   person.x = 8;
   step(true);
   assert.ok(pan.value > 0 && gain.value < close);
+  // From the air the talk fades, and from 15 metres up there is none.
+  person.x = -1;
+  const up = height => tick(true, me, [person], {}, 12, false, [], height);
+  up(0);
+  const below = gain.value;
+  up(12.5);
+  assert.equal(gain.value, below / 2);
+  up(20);
+  assert.equal(gain.value, 0);
   step(false);
   assert.ok(stopped);
   assert.equal(calls.length, 1);
+});
+
+test('nobody starts talking to ears high above the street', t => {
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', url => { calls.push(url); return new Promise(() => {}); });
+  const tick = streetClips({ currentTime: 30 }, {});
+  const person = { x: 1, z: 0, yaw: 0, r: true, jump: { age: .1 } };
+  tick(true, { x: 0, z: 0, yaw: 0 }, [person], { trees: 0 }, 12, false, [], 40);
+  assert.ok(!calls.some(url => !url.includes('/fx-')));
 });
 
 import { lines, sayings, surroundings, undead } from '../src/sound/streetClips.js';
