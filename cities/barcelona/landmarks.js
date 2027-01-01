@@ -35,6 +35,7 @@ import * as squares from './drawings/plazas.js';
 import { STORE, PROW, CANOPY } from './drawings/cortePlan.js';
 import { GONE, gone } from './drawings/skylinePlan.js';
 import { turbineHall } from './drawings/xemeneies.js';
+import * as paralel from './drawings/paralel.js';
 import { mercat } from './drawings/mercat.js';
 import { parish, firstTownHall, townHall, brickCorner } from './drawings/santadria.js';
 import { firaHall, firaWalk, bellvitge, hermitage } from './drawings/hospitalet.js';
@@ -47,6 +48,7 @@ import { rocks } from './drawings/seafront.js';
 import { museum, santaMaria, station, vila } from './drawings/badalonaTown.js';
 import { palauEsports } from './drawings/palauEsports.js';
 import { temple15 } from './drawings/temple15.js';
+import { renoir } from './drawings/renoir.js';
 import { TAKEN, takes } from './drawings/placedPlan.js';
 import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from './drawings/halls.js';
 import { barcelonetaPlaza } from './drawings/barceloneta.js';
@@ -73,6 +75,8 @@ export const LANDMARKS = {
   1137995: { takes: near(235, -525, 88), build: university }, 539049: { takes: () => true, build: clinic }, 6972466: [{ takes: u => u.z > -3500 && Math.abs(u.x - 1120) < 85, build: santpau }, { takes: u => u.z < -3592 && u.h > 4 && u.area > 60, build: hospital }], 3634070: { build: diputacio }, 8338919: { takes: u => u.x < 2240, build: franca },
   5069834: { build: cathedral }, 5289418: { build: santamaria }, 5669028: { build: casaBatllo }, 3532154: { build: casaAmatller }, 3073984: { build: laPedrera },
   [STORE]: { build: corteIngles }, [PROW]: { with: STORE }, [CANOPY]: { build: corteCanopy, open: true },
+  // Les Tres Xemeneies of the Paral·lel, see drawings/paralel.js; the map takes the plinths of two things in the park for houses
+  3370014: { build: paralel.tall }, 2067814: { build: paralel.low }, 3333551: { build: paralel.dark }, 6365440: [{ takes: near(959, 845, 8), build() {} }, { takes: near(921, 845, 12), build() {}, open: true }],
   // round Plaça de la Universitat, Plaça d'Urquinaona and Plaça de Francesc Macià, see drawings/plazas.js
   6436328: { build: squares.carbonell }, 3855797: { build: squares.casademunt }, 4134296: { build: squares.aribau }, 7912220: { build: squares.uniCream }, 6552045: { build: squares.uniGrey }, 5047338: { build: squares.uniOchre }, 8643913: { build: squares.uniRose }, 8172240: { build: squares.uniPoint }, 6910904: { build: squares.uniIvory }, 1436259: { build: squares.uniGrey }, 52783: { build: squares.uniIvory }, 5482069: { build: squares.uniOchre },
   1732365: { build: squares.h10 }, 6524691: { build: squares.rodo }, 4640499: { build: squares.masana }, 8962069: { build: squares.borras }, 6744878: { build: squares.esteve }, 7398008: { build: squares.torreUrquinaona }, 1649154: { build: squares.fabregas }, 1189874: { build: squares.urquiGrey }, 8623971: { build: squares.urquiCream }, 8178363: { build: squares.urquiOchre }, 6067409: { build: squares.urquiSand }, 917574: { build: squares.urquiCream },
@@ -97,7 +101,7 @@ export const LANDMARKS = {
   2279431: { build: south.halls }, 8246441: { build: south.halls }, 6404904: { build: south.halls }, 7919013: { build: south.halls }, 449071: { build: south.halls }, 6451048: { build: south.halls }, 5002217: { build: south.halls }, 7434604: { build: south.halls },
   8100177: { build: south.silverBox }, 6506107: { build: south.redHall }, 2124291: { build: south.rustHall }, 7632191: { build: south.rustHall }, 5060839: { build: south.rustHall }, 2087534: { build: south.rustHall },
   4958297: { build: south.whiteFlats }, 2824686: { build: south.whiteFlats }, 7277025: { build: south.whiteFlats }, 4160071: { build: south.darkTower }, 488502: { build: south.cubes }, 932979: { build: south.boatShed }, 1540700: { build: south.quayRow },
-  925328: { build: vila }, 810450: { build: station }, 426624: { build: museum }, 1609892: { build: santaMaria }, 5252002: { build: palauEsports }, 6141571: { build: temple15 },
+  925328: { build: vila }, 810450: { build: station }, 426624: { build: museum }, 1609892: { build: santaMaria }, 5252002: { build: palauEsports }, 6141571: { build: temple15 }, 6986026: { build: renoir },
   7012167: { build() {}, open: true }, // the breakwater of Badalona's marina, no house
   4965023: { build: caixaForum }, 125073: { build: caixaTrees, open: true }, 6224741: { build: tresDragons }, 3663924: { build: drassanes },
   790986: { build: palauGuell }, 2634141: { build: lleoMorera }, 6104686: { build: fundacioMiro },

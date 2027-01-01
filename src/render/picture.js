@@ -3,6 +3,28 @@ import { powered } from '../shared/aircraft.js';
 import { THREE } from '../shared/util.js';
 import { H } from '../shared/land.js';
 
+const JUMP = 8; // metres: after a leap the old shadow map lies somewhere else
+
+/* The wide shadow map reaches 130 m but is only looked at past the close one, some 22 m off. There a shadow one picture old goes
+   unseen, so it is drawn every other picture, and a street's worth of casters goes to the graphics card half as often. `sun` is
+   that map's light. Not with WebGPU, and not where there is no close map inside it. */
+function shadowTurns(shadowMap, native, sun) {
+  const wide = !native && sun.userData.wide ? sun : null;
+  const drawn = new THREE.Vector3();
+  let old = 0;
+  if (wide) {
+    wide.shadow.autoUpdate = false;
+    wide.shadow.needsUpdate = true; // until it has been drawn once, whoever asks: a map never drawn into cannot be looked at
+  }
+  return () => {
+    shadowMap.needsUpdate = true; // the close one in every picture: what moves would leave an older shadow behind and flicker
+    if (!wide || ++old < 2 && drawn.distanceTo(wide.position) < JUMP) return;
+    wide.shadow.needsUpdate = true;
+    drawn.copy(wide.position);
+    old = 0;
+  };
+}
+
 /** Draws what the camera sees, with its shadows and what puddles, glass and paint reflect. `edges` is the rectangle with something to see in it; near the city's `limit` the haze draws back, to show what lies past it. */
 export function makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges, limit, hour, dark }) {
   const ahead = new THREE.Vector3(), { shadowMap } = renderer, { U, probe } = sky;
@@ -23,6 +45,7 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     if (wait-- <= 0) { wait = 20; open += (.5 + .5 * Math.min(1, Math.max(0, limit.distance(me.x, me.z) - 80) / 600) - open) * .2; }
     sky.follow(me, cam.position, low ? [ahead.x / l, ahead.z / l] : [0, 0], above, edge, open);
   }
+  const shadows = shadowTurns(shadowMap, native, sky.sun);
   /** WebGPU schedules shadows per light. Only the main view refreshes them. */
   function reflectNative(at) {
     const { shadow } = sky.sun;
@@ -31,7 +54,7 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     shadow.needsUpdate = true;
   }
   function reflect(at) {
-    shadowMap.needsUpdate = true; // in every picture: what moves would leave an older shadow behind and flicker
+    shadows();
     U.lod.value = 4;
     U.disc.value = 0;
     if (caught === hour() && trip.mode !== 'wait') return probe.step(...lens(at));

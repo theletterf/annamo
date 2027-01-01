@@ -6,6 +6,8 @@ import { wind } from '../nature/nature.js';
 import { ROUTE } from '../render/bench.js';
 import { guardFrame } from '../render/graphics.js';
 import { mobileBuildBudget } from '../street/stream.js';
+import { preloader } from '../street/preload.js';
+import { SLOW } from '../shared/detail.js';
 import { MobileClock } from '../render/pace.js';
 import { TOP } from '../render/fullness.js';
 import { MOBILE } from '../shared/detail.js';
@@ -24,6 +26,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   sky, traffic, people, rider, player, parcelAt, sound, steer }, game) {
   const { below, climate, onboard, camera, controls, flight, hud, metro, pad, picture, riding } = game;
   const { heard, listen } = makeHearing(me, tiles, people), count = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
+  const preload = preloader(tiles, { enabled: !benched && !still && !SLOW });
   const clock = MOBILE && !benched && !still ? new MobileClock(held) : null;
   const frame = native ? guardFrame(tick, recover) : tick;
   let last = performance.now(), before = null, slower = 9, turns = 0;
@@ -38,7 +41,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     sound.motor(0, 0, 0, false, 'foot');
     // no snow in the stations, and no crunch
     snow[0] = 0; sound.wheelsInSnow(0, 0);
-    if (below.on) sound.metro(below.noise);
+    if (below.on && below.noise) sound.metro(below.noise);
     viewSize.settle();
     if (trip.mode === 'map' || !below.on) return;
     below.eye(look);
@@ -78,6 +81,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
       : raw > .025 ? 1.4 : hi ? 3.4 : 2.6;
     const height = at === me ? streamingHeight(me) : 0;
     const working = tiles.step(at.x, at.z, budget, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead], height);
+    preload.step(at.x, at.z); // on a fast line, fetch what lies further
     if (game.bench && rides()) {
       game.bench.sample(interval, working);
       hud.test(game.bench.left, ROUTE.speed);
@@ -123,6 +127,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     
     port.step(x, z);
     world.airport.step(x, z);
+    world.posts.step(x, z);
   }
   function hear(alive) {
     const { birds } = people;
@@ -158,7 +163,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
         viewSize.later();
       }
       if (opt.adapt && !fixed && !clock?.held) {
-        const eased = clock?.rate === 30;
+        const eased = clock ? clock.rate === 30 : held; // a computer that saves power gives 30 at most
         if (finer && (eased ? finer.drop() : finer.step(raw, pace.scale === 1))) viewSize.later();
         // while the finer picture is on, it is what gives way first
         if (!finer?.level) {

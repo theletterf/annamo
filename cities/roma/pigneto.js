@@ -99,7 +99,7 @@ export const BARRIERS = [
   ...sidesOf(LAKE), ...[HELENA, GORDIANI, HALL, TORRIONE].flatMap(q => sidesOf(circle(...q))), ...footings(FURBA, 14, [[0, 3.1]], 1.3), ...sidesOf([[-3, .8], [3, .8], [3, -.8], [-3, -.8]].map(p => place(CLEMENT, p))),
 ];
 export const PIGNETO = Object.fromEntries([
-  [4379360, bridge], [4779824, bridge], [650886, bridge], [3457685, atrium], [1143146, atrium],
+  [4379360, bridge], [650886, bridge], [1143146, atrium],
   ...[6409300, 339319, 1599112, 1245672, 4671585].map(b => [b, nothing]),
   [5979248, church(5979248, { color: 1, look: [.62, .78], wide: 34 })], ...all([7113242, 7086264, 4853915, 2664104, 362059, 6950817, 6897514], tower),
   front(8476450, [-.95, .32], 24, 0), front(4372956, [.67, .75], 24, 1), front(401018, [0, 1], 22, 2), front(7247392, [0, 1], 24, 0), front(6985335, [.43, -.9], 20, 1), front(4308549, [.2, .98], 22, 0),

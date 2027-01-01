@@ -16,7 +16,7 @@ export function wirePictureSettings({ $, store, native, lighter, ride }) {
   const engine = $('#webgpu'), quality = $('#quality'), looks = $('#looks'), again = $('#re'), anew = $('#reGpu'); // one in the menu, one beside WebGPU
   const look = RETRO ? 'retro' : 'today', asked = new URLSearchParams(location.search).has('webgpu');
   engine.checked = native;
-  if (lighter && !MOBILE) $('#qualityHelp').textContent = 'The graphics card of this computer seems to be a slow one, so the game starts with Lighter. Pick Full to see everything anyway.';
+  if (lighter && !MOBILE) $('#qualityHelp').textContent = `${lighter === 'power' ? 'Your computer seems to be saving power' : 'The graphics card of this computer seems to be a slow one'}, so the game starts with Lighter. Pick Full to see everything anyway.`;
   else if (lighter) {
     quality.prepend(new Option('Mobile, lighter', ''));
     $('#qualityHelp').textContent = `${WHY[lighter]} Pick Mobile to see more anyway.`;

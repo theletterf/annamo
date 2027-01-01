@@ -2,19 +2,20 @@
 # The steps and their order are in tools/rebuild.toml. Run it from a clean branch: they write into cities/roma/
 # (with --build NEW_DIRECTORY, into a copy there). About an hour on four cores.
 # `needs` names what has to be fetched by hand, `outputs` what a step has to leave behind.
-data = ["tours", "furniture", "ground", "twins", "stops", "roads", "traffic", "water", "strolls", "clear", "pigeons", "levels", "marathon"]
+data = ["tours", "furniture", "ground", "twins", "stops", "roads", "traffic", "water", "strolls", "clear", "pigeons", "levels", "bins", "marathon", "underground"]
 
 [vars]
 work = "data/raw/roma"                  # downloads, and what is built on the way
 ov = "{work}/ov"
-levels = "{work}/DBT_Lazio_RM374"       # the map with the heights of bridges and tunnels
+region = "{work}/DBT_2020"              # the regional map, put together by the step survey
+levels = "{region}"                     # the map with the heights of bridges and tunnels
 counts = "{work}/ov"                    # the traffic is estimated from the streets themselves
 squares = "{work}/b/sq"
 plan = "{work}/b/plan.json"
 world = "cities/roma/public/world"
-box = "12.370 41.785 12.680 41.978"     # west south east north: the map and a margin
-far = "12.36 41.76 12.76 41.99"         # the transit lines run far out of the map
-hills = "12.28 41.72 12.72 42.04"       # the ground around, for what is seen from afar
+box = "12.355 41.750 12.685 42.002"     # west south east north: the map and a margin
+far = "12.34 41.73 12.78 42.02"         # the transit lines run far out of the map
+hills = "12.26 41.68 12.74 42.07"       # the ground around, for what is seen from afar
 
 [env]
 OVERTURE_RELEASE = "2026-12-16.0"       # a newer one gives the houses other numbers
@@ -41,21 +42,22 @@ outputs = ["{work}/gtfs.zip", "{work}/ov/special.json", "{work}/ov/nidi.csv", "{
 
 [step.survey]
 about = "the regional 1:5000 map in the game's frame"
-# Sheet RM374 of the DBGT (CC BY 4.0), about 580 MB, unpacked. From dati.lazio.it, or the file browser of
-# geoportale.regione.lazio.it/cartografia: 2014_DBGT_5K_SHP/strati-informativi/Roma/DBT_Lazio_RM374.zip
-needs = ["{work}/DBT_Lazio_RM374"]
+# From the file browser of geoportale.regione.lazio.it/cartografia (CC BY 4.0), unpacked: of 2020_DBGT_5K_SHP the towns
+# Roma (1.2 GB, 9.5 unpacked), Ciampino, Frascati and Grottaferrata into DBT_towns, and for the Vatican and some ruins sheet RM374
+# of 2014, 2014_DBGT_5K_SHP/strati-informativi/Roma/DBT_Lazio_RM374.zip
+needs = ["{work}/DBT_towns/Roma", "{work}/DBT_Lazio_RM374"]
 run = """
-python cities/roma/tools/survey.py {work}/DBT_Lazio_RM374 {work}/ov {work}/relief.npz {work}/b
+python cities/roma/tools/region.py {work}/DBT_Lazio_RM374 {work}/ov {region} {work}/DBT_towns/Roma {work}/DBT_towns/Ciampino {work}/DBT_towns/Frascati {work}/DBT_towns/Grottaferrata
+python cities/roma/tools/survey.py {region} {work}/ov {work}/relief.npz {work}/b
 cp {work}/b/river.json cities/roma/river.json
 """
 outputs = ["{work}/b/plan.json", "{work}/b/heights.npz", "{work}/b/survey.pkl", "cities/roma/river.json"]
 
 [step.cut]
 about = "viaducts, the picture from above, the data of each square"
-needs = ["{work}/DBT_Lazio_RM374"]
 run = """
-python cities/roma/tools/decks.py {work}/DBT_Lazio_RM374 {work}/ov {work}/b
-python cities/roma/tools/town.py picture {work}/DBT_Lazio_RM374 {work}/b
+python cities/roma/tools/decks.py {region} {work}/ov {work}/b
+python cities/roma/tools/town.py picture {region} {work}/b
 # the aerial photographs, where somebody has asked for them (photo.py)
 if [ -d '{work}/agea' ]; then python cities/roma/tools/photo.py work {work}/agea {work}/b; fi
 mkdir -p {work}/nocity
@@ -75,7 +77,7 @@ about = "the whole from the squares, and into cities/roma/public/world"
 run = """
 rm -rf '{work}/world'
 python tools/world/build_far.py {plan} {work}/b/heights.npz {work}/relief.npz {work}/b/ortho.webp {squares} {work}/world
-python cities/roma/tools/decks.py {work}/DBT_Lazio_RM374 {work}/ov {work}/b {work}/world
+python cities/roma/tools/decks.py {region} {work}/ov {work}/b {work}/world
 # off with the squares and pictures of the last build; the rest of the folder is written anew or kept
 find {world} -maxdepth 1 -type f \\( -name '[-0-9]*_*.json' -o -name 'far-*.json' -o -name 'ortho*.webp' -o -name 'map-*.webp' -o -name 'paper*.webp' \\) -delete
 cp {work}/world/* {world}/
