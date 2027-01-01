@@ -65,7 +65,7 @@ def survey(path,write):
     grid=np.load(path)
     origin=np.array([int(key[:3]),4000+int(key[3:])])*1000
     i,j=np.floor(frame.loc([origin+[500,500]])[0]/400).astype(int)
-    photos=json.loads((WORLD/'skins.json').read_text())['tiles']
+    photos=json.loads((WORLD/'fronts.json').read_text())
     count=0
     matched=[]
     for ix in range((i-2)//2,(i+2)//2+1):

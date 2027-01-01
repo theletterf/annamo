@@ -7,7 +7,7 @@ import { setPortGround } from './portGround.js';
 import { setPlaces, setUses } from '../buildings/places.js';
 import { setSeen } from '../buildings/quarters.js';
 import { setTrades } from '../buildings/shopRecords.js';
-import { setSkins } from '../buildings/skin.js';
+import { setFronts } from '../buildings/readFronts.js';
 import { setBotany } from '../nature/nature.js';
 import { land } from '../shared/land.js';
 import { setStands } from '../transit/stands.js';
@@ -20,12 +20,12 @@ export async function cityFile(name) {
   return answer.json();
 }
 
-/** Brings what is known about the city and hands each part to those who use it. Only the first four files must be there. */
+/** Brings what is known about the city and hands each part to those who use it. Only the first three files must be there. */
 export async function loadCity() {
   const maybe = (name, use) => cityFile(name).then(use).catch(() => {});
   let front = null, river = null, harbor = {}, tours = [], busNames = [], underground = null;
-  const [city, heights, houses, skins, trades, botany, borders, metro, rails] = await Promise.all([
-    cityFile('city.json'), cityFile('heights.json'), cityFile('facades.json'), cityFile('skins.json'),
+  const [city, heights, houses, fronts, trades, botany, borders, metro, rails] = await Promise.all([
+    cityFile('city.json'), cityFile('heights.json'), cityFile('facades.json'), cityFile('fronts.json').catch(() => ({})),
     cityFile('trades.json').catch(() => []), cityFile('botany.json').catch(() => ({})), cityFile('lights.json').catch(() => ({})),
     cityFile('metro.json').catch(() => []), cityFile('subway.json').catch(() => []),
     maybe('places.json', setPlaces), maybe('uses.json', setUses), maybe('ages.json', setAges), maybe('platforms.json', setStands),
@@ -38,7 +38,7 @@ export async function loadCity() {
   for (const b of Object.values(harbor)) land.split(b);
   setBasins(Object.values(harbor));
   setSeen(houses, agesSeen(houses));
-  setSkins(skins);
+  setFronts(fronts);
   setTrades(trades);
   setBotany(botany);
   setBorders(borders);

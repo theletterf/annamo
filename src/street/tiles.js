@@ -90,7 +90,6 @@ class Tile {
     yield;
     for (const u of this.W.units) u.walls = null; this.W.green = this.W.marks = this.W.bars = null; this.W.blocks = this.W.blocks.map(b => b.map((v, k) => v + (k % 2 ? this.oz : this.ox))); yield;
     // The photographs were asked for when the walls went up. Give them a moment, unless the rider is nearly here.
-    for (const end=performance.now()+1500; !world.hurry && this.pics && !this.pics.ready && performance.now()<end && Math.hypot(this.ox+TILE/2-world.camera.position.x,this.oz+TILE/2-world.camera.position.z)>TILE*.8;) yield 1;
     this.update(world.camera.position.x,world.camera.position.z,world.camera.position.y);
     if (world.renderer) yield* warm(world.renderer,this.group,world.sent??=new WeakSet(),world.shaders,!!MOBILE && !world.hurry);
     if (REACH.hide) yield* hideAll(this.group);
@@ -108,7 +107,7 @@ class Tile {
   update(x, z, y) { x -= this.ox; z -= this.oz; for (const f of this.ups) f(x, z, y); this.shelf.settle(); }
   end(world) {
     behind.drop(this);
-    this.pics?.drop(); this.dropSigns?.(); this.dropStops?.(); this.dropPlaques?.(); world.traffic.drop(this); world.solid.drop(this); world.scene.remove(this.group); world.far.hide(this.i, this.j, false);
+    this.dropSigns?.(); this.dropStops?.(); this.dropPlaques?.(); world.traffic.drop(this); world.solid.drop(this); world.scene.remove(this.group); world.far.hide(this.i, this.j, false);
     world.bin.add(this.leftovers());
     this.spots.length = 0; this.ready = false; world.changed++;
   }

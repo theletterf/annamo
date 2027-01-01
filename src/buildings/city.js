@@ -27,7 +27,7 @@ import { build, survey, plinthOf } from './house.js';
 import { inside } from '../shared/ring.js';
 import { civic, placesAt } from './places.js';
 import { claim } from '../landmarks/index.js';
-import { Skins } from './skin.js';
+import { frontsOf } from './readFronts.js';
 import { facadeSheets, LAY } from './facadeSheets.js';
 import { tex, plasterBoth, meanOf, railing } from './textures.js';
 import { night } from '../render/night.js';
@@ -241,7 +241,7 @@ function prepare(t) {
     at(x, z) { const k = (x > 200 ? 1 : 0) + (z > 200 ? 2 : 0); return cells.get(k) ?? cells.set(k, new Shell()).get(k); },
     /** Lets a wall stop the wheel. */
     stop(w) { t.solid.push([w[0] + ox, w[1] + oz, w[2] + ox, w[3] + oz]); } };
-  site.known = known(site); site.pics = t.pics = RETRO ? { ready: true, put() {}, drop() {} } : new Skins(t.i, t.j); // no photographs in the old look
+  site.known = known(site); site.read = frontsOf(t.i, t.j);
   site.look = dresser(t);
   t.rims = []; t.bays = []; t.lofts = []; // for who walks on the roofs, see blocks.js
   t.roofFolk = []; // who is up there, see people/streetLife.js
@@ -250,11 +250,11 @@ function prepare(t) {
   return site;
 }
 /** Houses that are not built like the others. */
-function special({ t, own, pics, known, plants }, ui, u) {
+function special({ t, own, read, known, plants }, ui, u) {
   if (u.pub === OVER) return false; // a street runs beneath: no model of a hall may stand there
   if (small(t, u) || openRoof(t, u)) return u.open = true; // a roof on posts, see blocks.js
   if (smallBlock(t, u)) return true; // a tank or a shed
-  return known(u) || !own[u.b] && !pics.of?.get(u.b) && plants.take(u, t.places.part.get(ui) ?? t.places.kind.get(u.b)); // factories and warehouses, see factories.js
+  return known(u) || !own[u.b] && !read?.get(u.b) && plants.take(u, t.places.part.get(ui) ?? t.places.kind.get(u.b)); // factories and warehouses, see factories.js
 }
 /** The houses of one tile. */
 export function* raise(t) {
@@ -270,11 +270,11 @@ export function* raise(t) {
   yield* bring(site);
 }
 /** Everything drawn so far goes into the tile. */
-function* bring({ t, things, rims, cells, plants, pics }) {
+function* bring({ t, things, rims, cells, plants }) {
   const { slab, balc, tanks, dorm, gables, rail } = things, runs = {};
   t.ledges = [...slab, ...balc]; t.tops = { tanks: [...tanks], dorm: [...dorm], gables: [...gables] };
   if (rims.i.length) { const m = new THREE.Mesh(rims.geo(), t.lit(kit.wall, true)); m.receiveShadow = true; t.own(m); t.parapets = m; }
-  yield* plants.put(); pics.put(t); putSmallBlocks(t);
+  yield* plants.put(); putSmallBlocks(t);
   for (const s of cells.values()) { yield; const m = new THREE.Mesh(s.geo(), t.lit(kit.wall, true)); m.castShadow = m.receiveShadow = true; t.own(m); if (SHROUD) t.own(shroud(m)); }
   // The old look keeps houses to their walls, floors and roofs.
   for (const k of RETRO ? ['slab', 'gables', 'tops'] : THINGS) if (things[k].length) { t.many(kit[k], things[k]); yield; }

@@ -72,7 +72,7 @@ def setback(unit,offset,origin,grid):
 
 
 def process(folder,write,details_only=False):
-    photos=json.loads((WORLD/'skins.json').read_text())['tiles']
+    photos=json.loads((WORLD/'fronts.json').read_text())
     grids={int(p.stem):np.load(p,mmap_mode='r') for p in folder.glob('??????.npy')}
     counts=Counter()
     for file in map(Path,square_files(WORLD)):
