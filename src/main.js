@@ -27,7 +27,6 @@ import { buildFar, loadFar } from './buildings/far.js';
 import { buildForest } from './nature/forest.js';
 import { buildPort } from './street/port.js';
 import { buildAirport } from './street/airport.js';
-import { setUploader, skinSettle } from './buildings/skin.js';
 import { buildTraffic } from './traffic/life.js';
 import { buildPeople } from './people/walkers.js';
 import { loadModels } from './traffic/fleet.js';
@@ -163,7 +162,7 @@ async function boot(saved = {}) {
   gathered.catch(()=>{}); // told where it is waited for
   await step(.02, 'Unfolding the map');
   const { city, metro, rails, tours, busNames } = await loadCity();
-  setUploader(renderer);
+  
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 9000), pace = new Pace(), solid = new Walls();
   // The scene never moves. Left to update itself, it had three.js work out the place of everything in it anew for every picture.
   scene.matrixAutoUpdate = false;
@@ -223,7 +222,7 @@ async function boot(saved = {}) {
   await forest.loaded; // the first tiles need the woodland mask before they are built
   await tiles.settle(me.x,me.z,radius,p=>progress(.44+p*.27));
   await step(.72,'Fitting windows and balconies');
-  await skinSettle(me.x,me.z);
+  
   await step(.74,'Reticulating splines');
   me.y=me.gy=ground.height(me.x,me.z);
   const found = new Set(store.get('streets', [])), seen = new Set(store.get('lands', []));
