@@ -4,11 +4,13 @@ import {RenderPipeline,RenderTarget,PerspectiveCamera,HalfFloatType} from 'three
 import {pass,screenUV,vec2,vec4,textureSize} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {ao} from 'three/addons/tsl/display/GTAONode.js';
+import {makeCrowd,OWN} from './gpuCrowd.js';
 
 // One rear view shared by the two mirrors. Keep it out of its own pass.
 export function rearView(renderer,scene,hi){
   const w=hi?256:128, rt=new RenderTarget(w,w,{type:HalfFloatType});
   const eye=new PerspectiveCamera(88,1,.4,500);
+  eye.layers.enable(OWN); // what the card gathers for the main view stands here in its own squares
   let next=0;
   return {rt,update(me,cam){
     const now=performance.now();
@@ -31,6 +33,9 @@ export function rearView(renderer,scene,hi){
 export function finish(renderer,scene,cam,hi){
   if(!hi && !MOBILE) return null;
   const pipeline=new RenderPipeline(renderer);
+  const crowd=new URLSearchParams(location.search).get('cull')==='card' ? makeCrowd(renderer,scene,cam) : null;
+  renderer.crowd=crowd;
+  const render=()=>{ crowd?.update(); pipeline.render(); };
   const city=pass(scene,cam,{samples:0}); // GTAO gathers single-sample depth.
   const color=city.getTextureNode(), depth=city.getTextureNode('depth');
   if(MOBILE){
@@ -39,7 +44,7 @@ export function finish(renderer,scene,cam,hi){
     const pair=d=>color.sample(screenUV.add(d)).rgb.add(color.sample(screenUV.sub(d)).rgb);
     const c=color.rgb, avg=pair(x).add(pair(y)).mul(.25);
     pipeline.outputNode=vec4(c.add(c.sub(avg).mul(.32).clamp(c.mul(-.14),c.mul(.14))),1);
-    return {warm:()=>renderer.compileAsync(scene,cam),draw:()=>pipeline.render(),
+    return {warm:()=>renderer.compileAsync(scene,cam),draw:render,
       resize:scale=>city.setResolutionScale(scale),cut(){}};
   }
   const shade=ao(depth,null,cam);
@@ -51,5 +56,5 @@ export function finish(renderer,scene,cam,hi){
   const vignette=edge.dot(edge).mul(.31).oneMinus();
   const light=shade.getTextureNode().r.mul(.45).add(.55);
   pipeline.outputNode=vec4(fxaa(color).rgb.mul(light).add(glow.rgb).mul(vignette),1);
-  return {warm:()=>renderer.compileAsync(scene,cam),draw:()=>pipeline.render(),cut(){}};
+  return {warm:()=>renderer.compileAsync(scene,cam),draw:render,cut(){}};
 }

@@ -58,7 +58,7 @@ export function makeBench(game,about) {
   function finish() {
     done=true;
     const r=summary(frames,busy);
-    const all={...about, stationary:ROUTE.speed===0, why:[...breakdown(rows),...(from!==null ? (lapsOf(about.why)===LAPS ? lapReport(lapped) : turnsReport(lapped,about.why)) : [])], gpu:gpu ? 'WebGPU' : gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+    const all={...about, stationary:ROUTE.speed===0, why:[...breakdown(rows),...(from!==null ? (lapsOf(about.why)===LAPS ? lapReport(lapped) : turnsReport(lapped,about.why)) : [])], gpu:gpu ? 'WebGPU'+(game.renderer.crowd ? ', trees and furniture culled on the card' : '') : gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
       width:game.renderer.domElement.width, height:game.renderer.domElement.height,
       memory:performance.memory ? Math.round(performance.memory.usedJSHeapSize/1048576)+' MB' : 'not reported'};
     window.__bench={...r,...all};
