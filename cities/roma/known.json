@@ -1,5 +1,11 @@
 {
   "drawn_water": [[-716, 744.3], [-716, 624.7], [1443, 827.5], [-133.8, 2172]],
   "plazas": ["Piazza", "Piazzale", "Piazzetta", "Largo", "Slargo"],
-  "kiosks": ["edicola", "\\bfior|\\bpiante\\b"]
+  "kiosks": ["edicola", "\\bfior|\\bpiante\\b"],
+  "bins": {
+    "floor": 16000,
+    "mix": [[0, 10000], [0, 8400], [1, 7700], [3, 10000], [2, 10000], [4, 8500]],
+    "without": ["Borgo", "Campitelli", "Campo Marzio", "Città del Vaticano", "Colonna", "Parione", "Pigna", "Ponte", "Regola", "Sant'Angelo", "Sant'Eustachio", "Trastevere", "Trevi",
+      "EUR", "Fonte Ostiense", "Giuliano-Dalmata", "Tor di Valle", "Torrino"]
+  }
 }
