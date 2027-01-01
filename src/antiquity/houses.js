@@ -4,8 +4,9 @@ import { TILES } from './site.js';
 
 /* The houses between the monuments, all made up: blocks of flats, town houses round a court, and flat roofs where an outline is too odd for tiles. */
 export const HOUSE = { flats: 0, town: 1, terrace: 2 };
-const WALLS = ['#d9bd9c', '#cba683', '#e3d2b4', '#c2937a', '#dccbab', '#b58e75', '#e6dcc8', '#cfae95'], ROOFS = [TILES, '#a0634a', '#b87a58', '#a67150'];
+export const WALLS = ['#d9bd9c', '#cba683', '#e3d2b4', '#c2937a', '#dccbab', '#b58e75', '#e6dcc8', '#cfae95'], ROOFS = [TILES, '#a0634a', '#b87a58', '#a67150'];
 const FOOT = .6, EAVES = .38, BAY = 3.3, PITCH = .42;
+const SEEDS = 251;
 
 /** A row of the file: its kind, height in metres, colour, and the outline in metres. */
 export function readHouse([kind, high, tint, x, z, ...more]) {
@@ -58,15 +59,31 @@ function terrace(mesh, part, { ring }, y) {
   for (const t of THREE.ShapeUtils.triangulateShape(v, [])) mesh.face(part, [t[0], t[2], t[1]].map(i => [ring[i][0], y, ring[i][1]]), '#b8a184');
 }
 
-/** Puts up one house on the ground. */
-export function raiseHouse(house, ground, { mesh, solid }) {
+/** The height of a wall and how the street before it runs, as one whole number that a float keeps: tenths of a metre of height, then twentieths of a metre that the street
+    climbs with each bay, then tenths of a metre from the floor of the house to the street at bay 0. */
+export function packWall(high, lift, climb, bay) {
+  const clip = (v, n) => Math.min(n - 1, Math.max(-n, Math.round(v))), b = clip(climb * 20, 32), a = clip((lift - b / 20 * bay) * 10, 256);
+  return { pack: Math.min(511, Math.round(high * 10)) + 512 * (b + 32 + 64 * (a + 256)), street: i => a / 10 + b / 20 * (i + .5) };
+}
+/** The walls of an outline from corner to corner: how many bays wide, and the number of the first. */
+function sides(ring) {
+  let bay = 0;
+  return ring.map((p, i) => {
+    const q = ring[(i + 1) % ring.length], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / BAY));
+    bay += n;
+    return { p, q, n, bay: bay - n };
+  });
+}
+/** Puts up one house on the ground. `seed` tells it from the others, so that no two have the same windows. */
+export function raiseHouse(house, ground, { mesh, solid }, seed = 0) {
   const { kind, high, tint, ring } = house, mid = middle(ring), part = mesh.part(...mid), heights = ring.map(([x, z]) => ground.land(x, z));
   const low = Math.min(...heights), street = heights.reduce((a, b) => a + b) / heights.length, y = street + high, look = kind === HOUSE.town ? LOOK.town : LOOK.flats;
-  ring.forEach((p, i) => {
-    const q = ring[(i + 1) % ring.length], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / BAY)), foot = low - FOOT - street;
-    // `tint` in the whole part tells houses apart, so that no two have the same windows
-    const from = tint * 37 + i * 11;
-    mesh.face(part, [[q[0], low - FOOT, q[1]], [p[0], low - FOOT, p[1]], [p[0], y, p[1]], [q[0], y, q[1]]], WALLS[tint], look, [[from + n, foot], [from, foot], [from, high], [from + n, high]], high);
+  const foot = low - FOOT - street;
+  Object.assign(house, { street, seed: seed % SEEDS, walls: [] });
+  sides(ring).forEach(({ p, q, n, bay }, i) => {
+    const at = heights[i], { pack, street: step } = packWall(high, at - street, (heights[(i + 1) % ring.length] - at) / n, bay);
+    house.walls.push({ p, q, n, bay, street: step });
+    mesh.face(part, [[q[0], low - FOOT, q[1]], [p[0], low - FOOT, p[1]], [p[0], y, p[1]], [q[0], y, q[1]]], WALLS[tint], look, [[bay + n, foot], [bay, foot], [bay, high], [bay + n, high]], kind === HOUSE.town ? high : pack, house.seed);
   });
   solid.ring(ring);
   if (kind === HOUSE.town) atrium(mesh, part, house, y, mid, street);

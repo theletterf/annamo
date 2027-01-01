@@ -54,7 +54,7 @@ What to know:
 | Main streets, bridges, aqueduct | Their course is known; drawn by hand with few points |
 | Ten monuments above their plans | The reconstruction of [Roma · AD 180](https://github.com/res-publicae/roma) (MIT), 140 years older than the city around it |
 | What else stood above the ground plans | A simplified guess from the kind of building: columns, roof, rows of seats, vaults |
-| Houses, the lanes between them, trees, people | Made up, always the same ones |
+| Houses, the lanes between them, trees, people | Made up, always the same ones. What a street front looks like follows the houses of Roma · AD 180 |
 | Ground and river | Those of today, smoothed. The ancient ground lay lower |
 
 | File | Holds |
@@ -74,6 +74,15 @@ node --test tests/antiquity.test.mjs
 ```
 
 The tests drive from the start to every large monument, and fail if `city.json` is older than `ancient.json`. Run the tool again when the heights or the river of today's map change. A city without `ancient.json` gets no such page.
+
+### The houses
+
+Blocks of flats have shops on the street, brick or plaster above, balconies and lean-to roofs, after the examples of Roma · AD 180, in our own code. Town houses stay nearly bare outside, as they were. Nothing of this is downloaded:
+
+- `src/antiquity/surface.js` draws the walls: the rooms behind the shops, the depth of the windows, bricks and worn plaster. Each house has its own number, and the shader throws its dice with it.
+- `src/antiquity/fronts.js` adds what stands out from a wall, only for houses near the rider. It throws the same dice, so a shutter hangs by a window that is open.
+
+Nobody bumps into what stands out.
 
 ### The ten models
 

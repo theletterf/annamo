@@ -71,7 +71,7 @@ function makeLoop({ me, world, biga, people, eye, air, sound, controls, hud, tri
     biga.man.visible = !eye.own;
     people.update(me, dt);
     eye.step(me, controls.look, dt);
-    air.follow(cam.position, me); thin(world.many, me);
+    air.follow(cam.position, me); thin(world.many, me); world.fronts.update(me);
     renderer.render(scene, cam);
   }
   return {
@@ -100,7 +100,7 @@ async function boot() {
   const me = newRide(roomNear(at, world)), biga = makeBiga(), people = new People(scene, MOBILE ? 46 : 110, world), eye = makeCamera(cam, world), sound = makeSound(), pace = new Pace(), fit = makeSize(renderer, cam, pace);
   scene.add(biga.all); settle(me, world.ground, 0);
   const trip = { mode: 'menu' }, plan = drawPlan(city, world.houses);
-  const jump = spot => { Object.assign(me, newRide(roomNear(spot, world))); settle(me, world.ground, 0); eye.snap(); };
+  const jump = spot => { Object.assign(me, newRide(roomNear(spot, world))); settle(me, world.ground, 0); world.fronts.update(me, 9); eye.snap(); };
   const hud = makePages({ $, city, plan, names: makeNames(city), me, trip, sound, jump, store, today: from });
   const act = { menu: hud.menu, map: hud.map, view: () => eye.next(), back: () => jump([me.x, me.z, me.yaw]), hide: hud.hide, bell: () => { sound.whip(); me.v = Math.min(14, me.v + (me.v > 1 ? 2.5 : 0)); } };
   act.hop = act.bell;

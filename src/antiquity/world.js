@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Fronts } from './fronts.js';
 import { Ground } from './ground.js';
 import { raiseHouse, readHouse } from './houses.js';
 import { Mesher } from './mesher.js';
@@ -19,7 +20,7 @@ export function* gather(city, models = {}) {
   if (city.aqueduct) aqueduct(city.aqueduct, ground, tools);
   yield .1;
   const houses = city.houses.map(readHouse);
-  for (let i = 0; i < houses.length; i++) { raiseHouse(houses[i], ground, tools); if (i % BATCH === BATCH - 1) yield .1 + .9 * i / houses.length; }
+  for (let i = 0; i < houses.length; i++) { raiseHouse(houses[i], ground, tools, i); if (i % BATCH === BATCH - 1) yield .1 + .9 * i / houses.length; }
   return { solid, ground, mesh, columns, statues, houses };
 }
 
@@ -44,7 +45,7 @@ export async function build(scene, { city, picture, models }, air, tell) {
   let step = work.next();
   while (!step.done) { await tell(step.value); step = work.next(); }
   const { solid, ground, mesh, columns, statues, houses } = step.value;
-  const many = [...plant(city.trees, ground, solid), standColumns(columns), standStatues(statues)];
-  scene.add(mesh.build(wallMaterial()), ground.build(groundMaterial(picture, city.box)), river(city, air), beyond(city, air.haze), ...many);
-  return { solid, ground, houses, many };
+  const walls = wallMaterial(), fronts = new Fronts(houses, { solid, ground }, walls), many = [...plant(city.trees, ground, solid), standColumns(columns), standStatues(statues)];
+  scene.add(mesh.build(walls), fronts.group, ground.build(groundMaterial(picture, city.box)), river(city, air), beyond(city, air.haze), ...many);
+  return { solid, ground, houses, many, fronts };
 }

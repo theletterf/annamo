@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gait } from '../src/antiquity/biga.js';
 import { drive, newRide, PACE, settle, turning } from '../src/antiquity/driving.js';
+import { dice, fit, Fronts } from '../src/antiquity/fronts.js';
+import { HOUSE, packWall } from '../src/antiquity/houses.js';
+import { Mesher, Part } from '../src/antiquity/mesher.js';
 import { readModels } from '../src/antiquity/models.js';
 import { kinds } from '../src/antiquity/monuments.js';
 import { inFrontOf } from '../src/antiquity/pages.js';
@@ -112,4 +115,53 @@ test('the models change what one sees and not what one bumps into', () => {
   const count = w => [...w.mesh.parts.values()].reduce((n, p) => n + p.index.length / 3, 0), more = count(s.value) - count(world);
   assert.ok(more > 50000 && more < 260000, `${more} triangles more`);
   for (const p of s.value.mesh.parts.values()) assert.ok(p.at.every(Number.isFinite) && p.face.every(Number.isFinite));
+});
+test('the height of a wall and the run of its street come back out of one number, as the shader reads them', () => {
+  for (const [high, lift, climb, bay] of [[17.3, -.4, .12, 0], [21, 1.9, -1.1, 14], [9.5, -3, 1.55, 3], [51, 40, 9, 60], [4, -40, -9, 60]]) {
+    const { pack, street } = packWall(high, lift, climb, bay), rest = Math.floor(pack / 512), b = rest % 64 - 32, a = Math.floor(rest / 64) - 256;
+    assert.ok(Number.isInteger(pack) && pack >= 0 && pack < 2 ** 24 && Math.fround(pack) === pack);
+    assert.ok(Math.abs(pack % 512 / 10 - high) < .06);
+    assert.ok(Math.abs(a / 10 + b * .05 * (bay + .5) - street(bay)) < 1e-9);
+    if (Math.abs(lift) < 5) assert.ok(Math.abs(street(bay) - lift - climb / 2) < .1);
+  }
+});
+test('the game and the shader throw the same dice', () => {
+  const shader = readFileSync(new URL('../src/antiquity/surface.js', import.meta.url), 'utf8');
+  assert.match(shader, /mod\(\(34\.\*x\+1\.\)\*x,289\.\)/);
+  const seen = new Set();
+  for (let seed = 0; seed < 251; seed++) for (const bay of [0, 7, 90]) { const d = dice(bay, 50, seed); assert.ok(d >= 0 && d < 1); seen.add(d); }
+  assert.ok(seen.size > 150);
+});
+/** How far a point lies outside an outline; 0 within. */
+const beyond = (ring, x, z) => inside(ring, x, z) ? 0 : Math.min(...ring.map(([a, b], i) => {
+  const [c, d] = ring[(i + 1) % ring.length], t = Math.min(1, Math.max(0, ((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)));
+  return Math.hypot(x - a - (c - a) * t, z - b - (d - b) * t);
+}));
+test('what stands out from a house stays by its walls, and on its own height', () => {
+  let built = 0;
+  for (const house of world.houses.filter((h, i) => i % 40 === 0)) {
+    const part = new Part(), { ring, street, high, kind } = house, low = Math.min(...ring.map(([x, z]) => ground.land(x, z)));
+    fit(house, { mesh: new Mesher(), part, solid, around: [] });
+    if (kind !== HOUSE.flats) assert.equal(part.count, 0);
+    built += part.count > 0;
+    for (let i = 0; i < part.at.length; i += 3) {
+      const [x, y, z] = part.at.slice(i, i + 3);
+      assert.ok(beyond(ring, x, z) < 1.6, `${x}, ${z}`);
+      assert.ok(y > low - 2 && y < street + high + .5, `${x}, ${z}: ${y}`);
+    }
+  }
+  assert.ok(built > 50);
+});
+test('fronts are built round the rider, and thrown away behind', () => {
+  const fronts = new Fronts(world.houses, { solid }, null), me = { x: 1876, z: 1526 };
+  fronts.update(me);
+  assert.equal(fronts.made.size, 1);
+  for (let i = 0; i < 60; i++) fronts.update(me);
+  const here = [...fronts.made.keys()], thrown = [];
+  assert.ok(here.length > 3 && here.length < 30);
+  for (const mesh of fronts.group.children) mesh.geometry.addEventListener('dispose', () => thrown.push(mesh));
+  const standing = fronts.group.children.length;
+  fronts.update({ x: 2584, z: 1135 }, 9);
+  assert.equal(thrown.length, standing);
+  assert.ok(here.every(k => !fronts.made.has(k)));
 });
