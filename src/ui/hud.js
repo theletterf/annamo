@@ -7,7 +7,7 @@ const EVERY = .12; // seconds between two looks at it
 
 /** The labels over the picture: speed, street, places, the little map, the way to the waypoint and what may be used here.
     `way` holds the waypoint and the tour, `doors` the entrances to the metro. */
-export function makeHud({ $, drone, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier, hunt, pilot, way, doors, found, seen, trail, liftSite, past }) {
+export function makeHud({ $, drone, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier, hunt, race, pilot, way, doors, found, seen, trail, liftSite, past }) {
   const map = $('#mini'), speed = $('#speed'), here = $('#here'), spot = $('#spot');
   const pin = $('#pinHud'), pinName = $('#pinName'), pinFar = $('#pinFar');
   const lift = $('#lift'), takeoff = $('#takeoff'), instruments = $('#flightInfo'), streets = streetFinder(tiles);
@@ -97,13 +97,13 @@ export function makeHud({ $, drone, trip, me, city, tiles, store, say, sound, ar
       if (!due(dt)) return;
       wings();
       if (!onboard.aboard) {
-        doors.look(aloft() || me.travel === 'lizard' || hunt.on ? null : below.near(me.x, me.z));
+        doors.look(aloft() || me.travel === 'lizard' || hunt.on || race.running ? null : below.near(me.x, me.z));
         place();
       }
       if (!aloft() && recordTrail(trail, me.x, me.z)) store.set('trail', trail);
       if (onboard.aboard) delivery.show();
       else delivery.step(trip.time);
-      mini(map, tiles, me, city.docks, city.metro, hunt.pin ?? courier()?.goal ?? way.pin, courier()?.leg ?? way.guide.leg, past());
+      mini(map, tiles, me, city.docks, city.metro, hunt.pin ?? race.goal ?? courier()?.goal ?? way.pin, race.leg ?? courier()?.leg ?? way.guide.leg, past());
       if (!aloft()) tour();
       waypoint();
       fast(me.travel === 'aranya' ? aranya.swing.speed : Math.abs(me.v));

@@ -12,7 +12,9 @@ export function inFrontOf({ at: [x, z], front, size: [, l] }) {
 }
 
 const make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text, ...more });
-function credit(into, { name, link, license, terms }) {
+function credit(into, source) {
+  if (!source) return;
+  const { name, link, license, terms } = source;
   const a = (text, href) => make('a', text, { href, target: '_blank', rel: 'noopener' }), t = text => document.createTextNode(text);
   into.append(t('Plans: '), a(name, link), t(', '), a(license, terms), t(', adapted.'));
 }
@@ -55,7 +57,9 @@ function makeLarge({ $, city, plan: { canvas, at }, names, me, go }) {
   };
 }
 /** The links back to today: to where one came from, or to where one is now. */
-function homeward([x, z, yaw = 0]) {
+function homeward(from) {
+  if (!from) return;
+  const [x, z, yaw = 0] = from;
   for (const a of document.querySelectorAll('.today')) a.href = `./?past=empire&at=${[x, z, yaw].map(v => +v.toFixed(2)).join(',')}`;
 }
 function wireSound(loud, sound, store) {
@@ -99,8 +103,7 @@ export function makePages({ $, city, plan, names, me, trip, sound, jump, store, 
   function go(m) { jump(inFrontOf(m)); on(); }
 
   $('#age').textContent = city.name;
-  if (city.source) credit($('#source'), city.source);
-  if (today) homeward(today);
+  credit($('#source'), city.source); homeward(today);
   wireSound($('#loud'), sound, store);
   for (const [id, f] of [['#pause', menu], ['#on', on], ['#toMap', map], ['#mini', map], ['#map .close', on]]) $(id).addEventListener('click', f);
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.hush(); else if (trip.mode === 'ride') sound.begin(); });

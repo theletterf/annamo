@@ -27,7 +27,6 @@ import { buildFar, loadFar } from './buildings/far.js';
 import { buildForest } from './nature/forest.js';
 import { buildPort } from './street/port.js';
 import { buildAirport } from './street/airport.js';
-import { setUploader, skinSettle } from './buildings/skin.js';
 import { buildTraffic } from './traffic/life.js';
 import { buildPeople } from './people/walkers.js';
 import { loadModels } from './traffic/fleet.js';
@@ -164,7 +163,6 @@ async function boot(saved = {}) {
   gathered.catch(()=>{}); // told where it is waited for
   await step(.02, 'Unfolding the map');
   const { city, metro, rails, tours, busNames, past } = await loadCity();
-  setUploader(renderer);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .2, 9000), pace = new Pace(), solid = new Walls();
   // The scene never moves. Left to update itself, it had three.js work out the place of everything in it anew for every picture.
   scene.matrixAutoUpdate = false;
@@ -224,7 +222,7 @@ async function boot(saved = {}) {
   await forest.loaded; // the first tiles need the woodland mask before they are built
   await tiles.settle(me.x,me.z,radius,p=>progress(.44+p*.27));
   await step(.72,'Fitting windows and balconies');
-  await skinSettle(me.x,me.z);
+  
   await step(.74,'Reticulating splines');
   me.y=me.gy=ground.height(me.x,me.z);
   const found = new Set(store.get('streets', [])), seen = new Set(store.get('lands', []));
@@ -242,7 +240,7 @@ async function boot(saved = {}) {
   const cameraLook = { get x() { return look.x + pad.look.x + (pad.ride.rear ? Math.PI : 0); }, get y() { return clamp(look.y + pad.look.y, -.7, .5); } };
   const trail = store.get('trail', []);
   // The parts that need one another. Those that are made later are added once they are all there.
-  const game = { courier: null, bench: null, hunt: null };
+  const game = { courier: null, bench: null, hunt: null, race: null };
   const pilot = new Autopilot(solid, (...a) => traffic.light(...a), (...a) => traffic.lane(...a));
   const way = makeWay({ $, me, store, tours, pilot, map: () => big }), { guide } = way;
   const weather = new Weather();
@@ -261,14 +259,14 @@ async function boot(saved = {}) {
   city.public = [...listed()];
   // Towns far off have a world of their own: the page loads anew for them, and again on the way back.
   const travelTo = id => {
-    if (game.courier?.on || game.hunt?.job) return say('Finish the job first');
+    if (game.courier?.on || game.hunt?.job || game.race?.running) return say('Finish the job first');
     const url = new URL(location.href);
     if (id) url.searchParams.set('place', id); else url.searchParams.delete('place');
     again(url, {}, opt.hour);
   };
   const places = PLACE ? [{ label: `← Back to ${CITY}`, go: () => travelTo() }]
     : Object.entries(FACTS.TOWNS ?? {}).map(([id, t]) => ({ label: `Go to ${t.name} →`, go: () => travelTo(id) }));
-  const big = bigMap(city, journeys.jump, { places, seen, trail, tours, guide, job: () => game.hunt?.job ?? (game.courier?.on ? { goal: game.courier.goal, leg: game.courier.leg, carrying: game.courier.carrying, parcel: game.courier.job.parcel } : null),
+  const big = bigMap(city, journeys.jump, { places, seen, trail, tours, guide, job: () => game.hunt?.job ?? game.race?.job ?? (game.courier?.on ? { goal: game.courier.goal, leg: game.courier.leg, carrying: game.courier.carrying, parcel: game.courier.job.parcel } : null),
     slopeAt: flight.slopeAt,
     onLaunch: journeys.toLaunch, onTour: journeys.tour, open: (x, z) => tiles.open(x, z), pin: way.pin, onTrail: t => store.set('trail', t), onClose: () => act.map(),
     onPin(p) {
@@ -315,9 +313,12 @@ async function boot(saved = {}) {
   const history = makeHistory({ scene, load: id => cityFile(`history-${id}.json`) });
   if (!past) $('#pastMode').remove();
   big.past = () => history.plans;
-  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, here: whereabouts, sound, say, journeys, history, past }, game), { delivery } = modes;
-  game.hunt = modes.hunt; game.past = modes.past;
+  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, here: whereabouts, sound, say, journeys, history, past, stage: { scene, hi, ground, tiles, cam, traffic, limit: far.limit } }, game), { delivery } = modes;
+  const marathon = !!FACTS.MARATHON && !PLACE;
+  if (!marathon) $('#marathonMode').remove();
+  Object.assign(game, { hunt: modes.hunt, race: modes.race, past: modes.past, journeys });
   if (jobs && Q.has('courier') && !BENCH && !people.zombies) modes.choose('courier');
+  else if (marathon && Q.has('marathon') && !BENCH && !people.zombies) modes.choose('marathon');
   else if (jobs && Q.has('van') && !BENCH && !people.zombies) modes.choose('van');
   else if (past && Q.has('past') && !BENCH && !people.zombies) modes.choose('past', Q.get('past'));
   else modes.draw();
@@ -341,7 +342,7 @@ async function boot(saved = {}) {
     hints.ride();
   } });
   const hints = makeHints({ trip, me, pad, say, launches: () => city.launches.length > 0 });
-  const hud = makeHud({ $, drone, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, hunt: modes.hunt, pilot, found, seen, trail, liftSite: lift.site,
+  const hud = makeHud({ $, drone, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, hunt: modes.hunt, race: modes.race, pilot, found, seen, trail, liftSite: lift.site,
     way, doors: trips, past: () => history.plans });
   const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
   const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, native, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
@@ -359,6 +360,7 @@ async function boot(saved = {}) {
     ascend: trips.ascend, descend: trips.descend, ride: journeys.toRoad, choose: modes.choose, setHour: dayClock.set,
     get restart() { return standing(); },
     get courier() { return game.courier; },
+    get race() { return game.race; },
     photo,
     get fullness() { return full?.level; },
     get mode() { return trip.mode; },
