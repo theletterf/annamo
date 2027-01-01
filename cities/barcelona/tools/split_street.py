@@ -25,26 +25,38 @@ def weights(p):
     """The three corners of the ground there and how much each counts, as H() in src/shared/land.js."""
     x,z=p[0]/G,p[1]/G; i,j=int(np.floor(x)),int(np.floor(z)); a,b=x-i,z-j
     return [((i,j),1-a),((i+1,j),a-b),((i+1,j+1),b)] if a>=b else [((i,j),1-b),((i,j+1),b-a),((i+1,j+1),a)]
-out=json.loads((W/'harbor.json').read_text()); h,D=relief.ground(W)
-for name,wall in STREETS.items():
-    L=LineString(wall); ring=Polygon(L.buffer(REACH+4,single_sided=True).exterior) if L.buffer(1,single_sided=True).area else None; ring=max(shapely.get_parts(ring.buffer(0)),key=lambda g:g.area)
-    store=Path(sys.argv[1])/f'{name}.npz'
+def survey(store,L):
+    """Places within reach of the wall and their heights, asked for once and then kept."""
     if not store.exists():
         b=L.buffer(REACH).bounds; P=[(x,z) for x in np.arange(b[0],b[2],4) for z in np.arange(b[1],b[3],4) if 1.5<L.distance(Point(x,z))<REACH]
         with ThreadPoolExecutor(20) as ex: np.savez(store,p=P,y=list(ex.map(ask,P)))
-    s=np.load(store); ok=~np.isnan(s['y']); P,Y=s['p'][ok],s['y'][ok]; rows=[]; at={}   # unknown: the height of a corner of the grid, (corner, side)
-    def row(w,y,*parts):
-        rows.append((w,y,[(at.setdefault((c,side),len(at)),k*f) for p,side,f in parts for c,k in weights(p)]))
-    for p,y in zip(P,Y): far=L.distance(Point(p)); row(3 if far<12 else .5,y,(p,int(ring.contains(Point(p))),1))
+    s=np.load(store); ok=~np.isnan(s['y']); return s['p'][ok],s['y'][ok]
+class Fit:
+    """Least squares for the two grounds. Unknown: the height of each corner of the grid, (corner, side)."""
+    def __init__(self): self.rows=[]; self.at={}
+    def row(self,w,y,*parts): self.rows.append((w,y,[(self.at.setdefault((c,side),len(self.at)),k*f) for p,side,f in parts for c,k in weights(p)]))
+    def solve(self):
+        A=np.zeros((len(self.rows),len(self.at))); B=np.zeros(len(self.rows))
+        for n,(w,y,l) in enumerate(self.rows):
+            B[n]=w*y
+            for k,f in l: A[n,k]+=w*f
+        return np.linalg.lstsq(A,B,rcond=None)[0]
+def grounds(L,ring,P,Y,h,D):
+    """The fitted heights, {(corner, side): metres}, and how far off they are near the wall."""
+    F=Fit()
+    for p,y in zip(P,Y): F.row(3 if L.distance(Point(p))<12 else .5,y,(p,int(ring.contains(Point(p))),1))
     for p in shapely.segmentize(ring.exterior,3).coords:   # where the outline is no wall, both grounds are one
-        if L.distance(Point(p))>.5: row(6,0,(p,0,1),(p,1,-1))
-    for (c,side),k in list(at.items()):
-        far=L.distance(Point(c[0]*G,c[1]*G)); rows.append((20 if far>REACH-2 else .3,h[c[1]-D['z0'],c[0]-D['x0']],[(k,1)]))
-    A=np.zeros((len(rows),len(at))); B=np.zeros(len(rows))
-    for n,(w,y,l) in enumerate(rows):
-        B[n]=w*y
-        for k,f in l: A[n,k]+=w*f
-    v=np.linalg.lstsq(A,B,rcond=None)[0]; off=[abs(sum(v[k]*f for k,f in l)-y) for w,y,l in rows if w==3]; print(name,round(L.length),'m;',len(Y),'heights asked; within 12 m of the wall off by',np.percentile(off,[50,90,100]).round(2))
-    up,low=([[(c[1]-D['z0'])*D['nx']+c[0]-D['x0'],round(float(v[k])*10)] for (c,side),k in at.items() if side==q] for q in(0,1))
-    out[name]=dict(line=[list(p) for p in wall],ring=[round(float(q),2) for c in ring.exterior.coords[:-1] for q in c],up=up,low=low,look='brick')
-if '--write' in sys.argv: (W/'harbor.json').write_text(json.dumps(out,separators=(',',':')))
+        if L.distance(Point(p))>.5: F.row(6,0,(p,0,1),(p,1,-1))
+    for (c,side),k in F.at.items():   # far from the wall the ground stays as it was
+        far=L.distance(Point(c[0]*G,c[1]*G)); F.rows.append((20 if far>REACH-2 else .3,h[c[1]-D['z0'],c[0]-D['x0']],[(k,1)]))
+    v=F.solve(); return {c:float(v[k]) for c,k in F.at.items()},[abs(sum(v[k]*f for k,f in l)-y) for w,y,l in F.rows if w==3]
+def split(name,wall,h,D,work):
+    L=LineString(wall); ring=max(shapely.get_parts(Polygon(L.buffer(REACH+4,single_sided=True).exterior).buffer(0)),key=lambda g:g.area)
+    P,Y=survey(work/f'{name}.npz',L); fit,off=grounds(L,ring,P,Y,h,D); print(name,round(L.length),'m;',len(Y),'heights asked; within 12 m of the wall off by',np.percentile(off,[50,90,100]).round(2))
+    up,low=([[(c[1]-D['z0'])*D['nx']+c[0]-D['x0'],round(y*10)] for (c,side),y in fit.items() if side==q] for q in(0,1))
+    return dict(line=[list(p) for p in wall],ring=[round(float(q),2) for c in ring.exterior.coords[:-1] for q in c],up=up,low=low,look='brick')
+def main(work,*args):
+    out=json.loads((W/'harbor.json').read_text()); h,D=relief.ground(W)
+    for name,wall in STREETS.items(): out[name]=split(name,wall,h,D,Path(work))
+    if '--write' in args: (W/'harbor.json').write_text(json.dumps(out,separators=(',',':')))
+if __name__=='__main__': main(*sys.argv[1:])
