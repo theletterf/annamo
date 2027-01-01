@@ -77,7 +77,6 @@ const seaGLSL = `uniform sampler2D uShore,uRip; uniform vec4 uShoreR; uniform fl
   float surf(vec2 p,vec3 s){ if(s.y<.01) return 0.; float a=surfAt(p,s.x), c=.5+.5*sin(a-.5*cos(a)); c*=c; return .62*(1.+uGust)*c*c*s.y*size(p,a)*smoothstep(.5,11.,s.x)*(1.-smoothstep(30.,80.,s.x)); }`;
 /** The sea's own look, for the wide flat one, for the harbor's basins and, with `fan`, for the waves near the eye. */
 export function dressSea(mat, L, hi, fan = false) {
-  mat.sea = { fan, U, SWELL, SEA, wet };
   mat.onBeforeCompile = q => {
     Object.assign(q.uniforms, { uDay: L.day, uSun: L.sun, uMoon: L.moon, uGold: L.gold, uCloud: L.cloud, uRain: wet.uRain, uTime: wet.uTime, uGust: wet.uGust }, U);
     q.vertexShader = q.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vP; varying vec2 vS; ${fan ? `uniform vec3 uEye; uniform float uTurn,uReach; ${noiseGLSL}${seaGLSL}` : ''}`)

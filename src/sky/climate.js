@@ -9,9 +9,8 @@ import { snow } from '../shared/snowCover.js';
 import { strideAt } from '../player/gait.js';
 
 /** What light and weather do to the city: lamps, wet streets, drops, lightning and their sound. `hour()` is the time of day. */
-export function makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple, hour, native }) {
-  // The experimental WebGPU picture has no snow yet.
-  const flakes = native ? null : makeSnowfall(scene, hi);
+export function makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple, hour }) {
+  const flakes = makeSnowfall(scene, hi);
   const drops = makeRain(scene, hi), storm = makeStorm(scene), ahead = new THREE.Vector3();
   let dark = 0, stride = 0, aloft = false, shelter = 0; // shelter: 1 in a tunnel, where it does not rain
   weather.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -39,7 +38,7 @@ export function makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffi
   }
   /** The crunch of lying snow: a step at each footfall, a running one under wheels. */
   function tread(dt, me, live) {
-    const much = live && weather.cover > .2 && !native ? Math.min(1, weather.cover * 1.4) : 0;
+    const much = live && weather.cover > .2 ? Math.min(1, weather.cover * 1.4) : 0;
     const afoot = me.travel === 'foot' || me.travel === 'lizard' || (me.travel === 'glider' && !me.flight);
     const wheels = me.travel === 'bike' || me.travel === 'scooter' || me.travel === 'car';
     const up = me.h > .08 && !me.roof, speed = Math.abs(me.v);

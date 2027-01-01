@@ -99,7 +99,12 @@ Run `npm run check:start -- --mobile` after building to exercise the touch defau
 
 WebGL 2 remains the default. On HTTPS or localhost, open **Pause → Picture → WebGPU preview** and select **Reload to apply**, or add `?webgpu=1`. Look for **WebGPU** beside the frame rate to confirm which renderer is running. The choice lives in the URL. Turn the switch off and apply, or remove the parameter, to return to WebGL. Unsupported browsers keep WebGL. If the device is lost, the GPU reports an uncaught error, or a frame throws an exception, the game reloads in WebGL. It saves your position and hour when session storage is available.
 
-Both renderers use the same city and simulation. The preview has different lighting, glass, shadows and weather. Full detail uses ambient occlusion, bloom and FXAA. Dynamic environmental reflections, wet-road reflections and some custom materials still need work.
+Both renderers use the same city, simulation and shaders. Effects are written once, as GLSL in `onBeforeCompile` or a `ShaderMaterial`. `src/render/wgsl/` translates them to WGSL while the game runs, and `src/render/gpuPatched.js` puts them into the node materials of three.js. Don't write separate WebGPU versions. A few things differ underneath:
+
+- A projected depth runs from 0 to 1 and not from -1. Our own shaders can ask for `DEPTH_FROM_ZERO`.
+- Points are one dot wide, so flakes and lamps are small instanced squares.
+- A picture takes one or four looks at each dot. Railings need four, since their bars come from `alphaToCoverage`.
+- A texture that is `NearestFilter` both ways has no sampler. Read it with `texelFetch`.
 
 Compare `?bench&q=high` and `?bench&q=high&webgpu=1` on the same machine, browser, viewport and power setting. Repeat with `&rain`. For long-session regressions also compare the same extended route with and without zombies. A one-minute speed test can miss memory growth.
 

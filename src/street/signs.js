@@ -19,7 +19,6 @@ export function plates(map, lightbox = false) {
       face.rgb/=pow(face.a,2.2); diffuseColor.rgb=gl_FrontFacing ? face.rgb : vec3(.33,.345,.35);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n if(gl_FrontFacing) totalEmissiveRadiance+=diffuseColor.rgb*(.02+${lightbox ? .68 : .2}*uNight);`);
   };
-  m.plate={night,lightbox};
   m.customProgramCacheKey = () => lightbox ? 'shelter-lightbox' : 'roadsigns'; return m;
 }
 /** What a plate of the square says: `N#C. Rocafort#156/179#r` or `W#Catedral`. Returns [width, height] in metres and paints it at x, y with `k` pixels a metre. */

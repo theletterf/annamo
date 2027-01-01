@@ -5,14 +5,15 @@ import * as THREE from 'three';
 /** How much snow lies, 0 to 1. An array, so that every material shares the very same number: three copies plain ones. */
 export const snow = new Float32Array(1);
 
-const PARS = `uniform float uSnow[1];
+/** Both halves of the shader, which WebGPU lays into its own (render/wgsl/bridge.js). */
+export const PARS = `uniform float uSnow[1];
 /* Set by a surface before it is lit: snowLess under a shelter, snowThin where wheels run. */
 float snowLess=0., snowThin=0.;
 float snowHash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float snowNoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(snowHash(i),snowHash(i+vec2(1,0)),f.x),mix(snowHash(i+vec2(0,1)),snowHash(i+vec2(1,1)),f.x),f.y); }
 `;
 /* The surface's own slope, not that of its relief map, or every joint and pebble would show bare. */
-const COVER = `#if !defined(NO_SNOW) && !defined(USE_SKINNING)
+export const COVER = `#if !defined(NO_SNOW) && !defined(USE_SKINNING)
 if(uSnow[0]>0.){
   vec3 at=(vec4(-vViewPosition,0.)*viewMatrix).xyz+cameraPosition;
   vec2 q=mod(at.xz,512.);

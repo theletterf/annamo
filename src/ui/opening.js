@@ -14,15 +14,13 @@ export async function openCity({ $, scene, cam, me, renderer, native, sky, post,
   await step(.76, 'Lighting the sky');
   const vantage = picture.lens();
   if (native) await settled(); // WebGPU gets every picture before it first draws
-  else sky.probe.prime(...vantage);
+  sky.probe.prime(...vantage);
   await step(.8, 'Shading the streets');
   const rehearsed = native ? null : rehearse(scene, [...traffic.cast(), ...people.cast()]);
   if (post) await post.warm();
   else await renderer.compileAsync(scene, cam);
-  if (!native) {
-    await step(.86, 'Catching reflections');
-    for (const face of sky.probe.capture(...vantage)) await step(.86 + .015 * face);
-  }
+  await step(.86, 'Catching reflections');
+  for (const face of sky.probe.capture(...vantage)) await step(.86 + .015 * face);
   picture.caught();
   await step(.97, 'Opening the city');
   loop.first();
