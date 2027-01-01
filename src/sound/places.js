@@ -83,7 +83,7 @@ export function bellsFrom(me, known) {
 }
 
 /** What a kind of street sounds like by day: the recording and how loud. */
-const STREETS = { avenue: ['avenue', .5], lane: ['lane', .45] };
+const STREETS = { lane: ['lane', .45] };
 /** What is heard from where it stands: the recording, how loud close by, and from which hour to which. */
 const SPOTS = { playground: ['playground', .55, 9, 20.5], fountain: ['fountain', .5, 0, 24], pitch: ['pitch', .5, 10, 22] };
 

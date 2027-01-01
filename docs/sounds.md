@@ -78,10 +78,9 @@ Also CC0 recordings from Freesound. Each was cut to length, mixed to mono and le
 | `beep.mp3` | [Medium Electronic Beep](https://freesound.org/people/wubitog/sounds/188383/) | wubitog | CC0 |
 | `web.mp3` | [Foley_Whoosh_Rope_Mono.wav](https://freesound.org/people/Nox_Sound/sounds/473583/) | Nox_Sound | CC0 |
 | `air-brake.mp3` | [air brake sound effect](https://freesound.org/people/okpato123/sounds/801435/) | okpato123 | CC0 |
-| `avenue-loop.mp3` | [Plaça orfila -18.30h 12/12/13](https://freesound.org/s/210522/) | xavitorrents.es | CC0 |
 | `lane-loop.mp3` | [ElRaval-NordEst.WAV](https://freesound.org/s/242973/) | Soundatic | CC0 |
 | `playground-loop.mp3` | [Plaza Jardín Infantil.wav](https://freesound.org/s/702010/) | kaarva_92 | CC0 |
 | `fountain-loop.mp3` | [Fountain](https://freesound.org/s/831431/) | Ultra-Edward | CC0 |
 | `pitch-loop.mp3` | [Soccer Practice and Church Bells (a stretch without the bells)](https://freesound.org/s/831447/) | Julian_Eftei | CC0 |
 
-`avenue`, `lane`, `playground`, `fountain` and `pitch` are heard only in a city whose facts say `PLACE_SOUNDS`, which Barcelona and Rome do. The streets and the playground were recorded in Barcelona.
+`lane`, `playground`, `fountain` and `pitch` are heard only in a city whose facts say `PLACE_SOUNDS`, which Barcelona and Rome do. The streets and the playground were recorded in Barcelona.
