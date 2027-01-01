@@ -44,7 +44,7 @@ import { wireHudPanels } from './ui/hudPanels.js';
 import { Pace } from './render/pace.js';
 import { fillStreet } from './render/fullness.js';
 import { finePicture, forgetFiner } from './render/finer.js';
-import { CHOSEN, DETAIL, FAULT, MOBILE, SLOW, smoothed } from './shared/detail.js';
+import { CHOSEN, DETAIL, FAULT, MOBILE, SLOW, SPARED, smoothed } from './shared/detail.js';
 import { countGood, lighten, pictureLost, watchPace } from './shared/lighter.js';
 import { makeBench, steady, ROUTE } from './render/bench.js';
 import { failed, progress, step } from './ui/loading.js';
@@ -185,7 +185,7 @@ async function boot(saved = {}) {
   // A finer picture where there is time to spare. Not for who chose less, nor for a phone that is short of memory or saving power.
   const finer = !native && !RETRO && !BENCH && !still && !FAULT && !lighter && !held && (MOBILE || hi)
     ? finePicture({ store, phone: !!MOBILE, full, changed: () => smooth() }) : null;
-  if (FAULT) forgetFiner(store); // memory may have run out: do not go straight back
+  if (FAULT || SPARED) forgetFiner(store); // memory may have run out: do not go straight back
   const smooth = () => post?.smooth?.(opt.edges || !!MOBILE && opt.adapt && smoothed(finer?.level ?? 0));
   const post = finish(), sound = makeSound();
   function finish() {
