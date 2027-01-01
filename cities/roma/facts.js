@@ -157,8 +157,8 @@ export const PLAQUES = {
 export const NOON = { at: at(12.4612, 41.8917), says: 'Noon: the cannon on the Gianicolo' };
 /** Number plates since 1994. */
 export const PLATE = { pattern: 'AA 000AA', letters: 'ABCDEFGHJKLMNPRSTVWXYZ', bands: 2 };
-/** The marathon can be run: its course is in marathon.json. */
-export const MARATHON = true;
+/** The marathon can be run: its course is in marathon.json. `water`: what the tables along it say. */
+export const MARATHON = { water: 'ACQUA' };
 /** Most bridges and underpasses are streets like any other: the courier may take them (tools/world/courier.mjs). */
 export const STREETS_OVERHEAD = true;
 /** Doors of the courier mode and what is handed over there, by their name in world/places.json. */

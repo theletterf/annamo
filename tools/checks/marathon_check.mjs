@@ -19,7 +19,7 @@ async function cut() {
 async function runPiece(k) {
   const {tiles,solid,pilot}=window.__game, L=window.__line, i0=k*150, i1=Math.min(L.length-1,i0+150), out=[];
   await tiles.settle(...L[Math.floor((i0+i1)/2)],130);
-  solid.noCars=true;
+  solid.noCars=true; window.__game.race.stands.settle({x:L[i0][0],z:L[i0][1]}); // the arches, signs and tables stand there too
   const leg=L.slice(Math.max(0,i0-6),i1+12), first=leg[0], me={travel:'foot',legs:{walk:3.8,run:5},x:first[0],z:first[1],yaw:Math.atan2(leg[1][0]-first[0],first[1]-leg[1][1]),v:3.8,steer:0,lean:0,gy:window.__gy};
   const far=k=>Math.hypot(leg[k][0]-me.x,leg[k][1]-me.z);
   const here=(why,i)=>out.push([why,i0+Math.max(0,i),Math.round(me.x),Math.round(me.z),+far(i).toFixed(1)]);
@@ -62,6 +62,7 @@ async function runPart() {
     for(const [why,s,x,z,off] of await page.evaluate(runPiece,k)) { bad++; console.log(`km ${(s/1000).toFixed(2)} ${why} at ?at=${x},${z}, ${off} m off the line`); }
     if((k-from)%20===0) console.log(`  … ${k-from} of ${to-from}`);
   }
+  for(const [kind,x,z] of await page.evaluate(()=>window.__game.race.stands.sites.filter(s=>s.at===null).map(s=>[s.kind,s.p.x,s.p.z]))) { bad++; console.log(`no room for the ${kind} at ?at=${x},${z}`); }
   return bad;
 }
 let bad=0;
