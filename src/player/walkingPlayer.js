@@ -7,14 +7,16 @@ import {wet} from '../sky/weather.js';
 
 /** The player on foot: the first body of the crowd on bones of its own, so that every movement flows into the next. */
 export class WalkingPlayer {
-  constructor(parent) {
-    const person=CROWD.list[0];
+  /** `kit`: other clothes, a body with a picture of its own (people/runners.js). */
+  constructor(parent, kit=null) {
+    const person=kit ?? CROWD.list[0];
+    this.kit=kit;
     this.gait=new Gait(CROWD.clips,person.joints);
     this.g=new THREE.Group(); this.body=new THREE.Group(); this.g.add(this.body); parent.add(this.g);
     this.body.matrixAutoUpdate=false;
     this.bones=this.gait.joints.map(()=>new THREE.Bone());
     for(const b of this.bones) this.body.add(b);
-    const mesh=new THREE.SkinnedMesh(person.lods[0],new THREE.MeshStandardMaterial({map:CROWD.map,alphaTest:.4,side:THREE.DoubleSide,roughness:.8}));
+    const mesh=new THREE.SkinnedMesh(person.lods[0],new THREE.MeshStandardMaterial({map:kit?.map ?? CROWD.map,alphaTest:.4,side:THREE.DoubleSide,roughness:.8}));
     mesh.castShadow=mesh.receiveShadow=true; mesh.frustumCulled=false;
     this.body.add(mesh);
     mesh.bind(new THREE.Skeleton(this.bones,this.gait.joints.map(j=>new THREE.Matrix4().makeTranslation(-j.x,-j.y,-j.z))),new THREE.Matrix4());
@@ -30,7 +32,7 @@ export class WalkingPlayer {
       // Measured on the ground: whoever pushes against a wall does not walk.
       const covered=Math.hypot(me.x-last.x,me.z-last.z)/dt, turned=wrap(me.yaw-last.yaw);
       const speed=Math.min(covered,Math.abs(me.v)), rain=wet.uRain.value>.46 && !(me.travel==='glider' && (me.roof || me.runUp));
-      gait.step(dt,{v:speed*Math.sign(me.v),rate:turned/dt,air:me.h>.03 && !me.roof,vy:me.vy,umbrella:rain && speed<2.6});
+      gait.step(dt,{v:speed*Math.sign(me.v),rate:turned/dt,air:me.h>.03 && !me.roof,vy:me.vy,umbrella:rain && speed<2.6 && !this.kit});
       last.x=me.x; last.z=me.z; last.yaw=me.yaw;
     }
     gait.pose(this.grip);

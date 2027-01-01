@@ -1,3 +1,4 @@
+import { Cheering } from './cheering.js';
 import { METRO } from '#city/facts';
 import * as FACTS from '#city/facts';
 import { motorClips, nearest } from './motorClips.js';
@@ -109,7 +110,7 @@ class Hall {
 
 export function makeSound() {
   const master = new Master();
-  let s = null, around, motors, clips, hall, voice, stops, crunch, heard = 0, wings = 0;
+  let s = null, cheers = null, around, motors, clips, hall, voice, stops, crunch, heard = 0, wings = 0;
   /** A sound that needs nothing but its recording, once sound has started. */
   const play = f => (...a) => { if (s) f(s, ...a); };
   function begin() {
@@ -131,6 +132,8 @@ export function makeSound() {
     line: play(calls.line), vario: play(calls.vario), horn: play(calls.horn), vanHorn: play(calls.vanHorn), ring: play(calls.ring),
     flutter(o, me) { if (!s || s.now < wings) return; wings = s.now + .8; calls.flutter(s, o, me); },
     below(on) { if (!s) return; if (!on) voice?.hush(); hall ??= new Hall(s); hall.set(on ? .16 : 0, .5); if (!on) hall.wheels.set(0); },
+    /** People who cheer, and those of them who clap at this moment. */
+    cheer(people, hands, me) { if (s && people.length) (cheers ??= new Cheering(s)).step(people, hands, me); },
     metro(noise) { hall?.train(noise); },
     /** The voice in the train: names the next stop, or only fetches its recording. */
     announce(name, now = true) { if (s && METRO.voice) speak(voice ??= announcer(s.c, s.out), name, now); },
@@ -146,7 +149,7 @@ export function makeSound() {
     /** Skids of the rider's own ride; its engine is mixed with the others, in street(). */
     motor(v, go, brake, boost, mode = 'scooter', slip = 0) { around?.ride(v, mode, slip); },
     /** The street round the rider. at: {trees, tables, sea, park, bells} within earshot, 0..1 */
-    street(live, me, cars, hour, at, rail = [], quiet = false, people = [], zombies = false, inside = false, side = 0) {
+    street(live, me, cars, hour, at, rail = [], quiet = false, people = [], zombies = false, inside = false, side = 0, up = 0) {
       if (!s) return;
       const t = s.now; s.street.gain.setTargetAtTime(live ? 1 : 0, t, .25);
       if (!live) { clips(false, me, people, at, hour); motors(me, [], false); return; }
@@ -156,7 +159,7 @@ export function makeSound() {
       const byDay = around.spot(at, me, hour, quiet || zombies || at.deserted, around.shower);
       around.town(hour, at.tables, quiet, byDay); around.nature(at.trees, at.sea ?? 0, at.park ?? 0, 1 - day);
       const near = quiet || zombies ? [] : nearest(cars.concat(rail), me);
-      motors(me, near, audible, (pan, d) => { if (audible) s.shot('air-brake', { v: .25 / (1 + (d / 6) ** 1.5), to: s.place(pan) }); }, inside, side); clips(audible, me, people, at, hour, zombies, near);
+      motors(me, near, audible, (pan, d) => { if (audible) s.shot('air-brake', { v: .25 / (1 + (d / 6) ** 1.5), to: s.place(pan) }); }, inside, side); clips(audible, me, people, at, hour, zombies, near, Math.max(up, me.h ?? 0));
       around.sometimes(t, at, me, day, quiet);
     }
   };

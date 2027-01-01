@@ -22,7 +22,7 @@ ORTHO=icgc $P tools/fetch/fetch_ortho.py "$W/plan.json" "$W/ortho.webp" 2
 rm -rf "$W/world"; $P tools/world/build_far.py "$W/plan.json" "$W/heights.npz" "$W/relief.npz" "$W/ortho.webp" "$W/sq" "$W/world"
 # The finishing passes write into public/world: they run in a copy of the repository that has the town there.
 S=$W/stage; rm -rf "$S"; mkdir -p "$S/public/world"; cp -r cities data src package.json "$S/"; mkdir "$S/tools"; tar cf - --exclude=.venv --exclude=__pycache__ -C tools . | tar xf - -C "$S/tools"
-cp -r "$W/world/." "$S/public/world/"; cp public/world/skins.json "$S/public/world/"
+cp -r "$W/world/." "$S/public/world/"; cp public/world/fronts.json "$S/public/world/"
 # Places, shops and uses the way every other city gets them, not from Barcelona's own lists
 rm "$S"/cities/barcelona/tools/places.py "$S"/cities/barcelona/tools/trades.py "$S"/cities/barcelona/tools/uses.py
 cp "$S/cities/barcelona/towns/places-ca.json" "$S/cities/barcelona/places.json"

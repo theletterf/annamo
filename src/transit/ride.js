@@ -25,7 +25,7 @@ class Ride {
   /* ---- waiting ---- */
   /** On foot in the street, `dt` seconds after the last look: what comes at the stop here, and what can be boarded. */
   wait(dt) {
-    if (this.world.me.travel === 'lizard') { this.hide(); return; } // too big for any door
+    if (this.world.me.travel === 'lizard' || this.world.traffic.quiet) { this.hide(); return; } // too big for any door, or nothing runs
     const { net, panels, world } = this, here = net.stopHere();
     if (here) panels.arrivals(here, net.arrivals(here), (row, seconds) => { if (seconds > 0) { advance(seconds); world.onSkip(seconds); world.say(`Line ${row.line} is coming`, 'Step in when its doors open'); } });
     else if (net.index()) world.el.stop.hidden = true;

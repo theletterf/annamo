@@ -1,6 +1,5 @@
 import {homeLightGLSL} from './homeLight.js';
 import { THREE, SPARE, canvas, hash } from '../shared/util.js';
-import PANES from './photoPanes.js';
 
 // Twenty-four rooms: the back walls first, then what stands nearer the window.
 // 8 and 9 are homes, the rest belong to shops (see `room` in trades.js).
@@ -224,27 +223,6 @@ export function roomSheet() {
   rooms = new THREE.CanvasTexture(c);
   rooms.colorSpace = THREE.SRGBColorSpace;
   return rooms;
-}
-
-// RG is local window position, B seeds the lighting, A marks a shop or home.
-// Keep the sparse pane coordinates in source, allocating only active sheets.
-export function paneMask(sheet) {
-  const size = SPARE ? 256 : 512, scale = size/2048;
-  const pixels = new Uint8Array(size*size*4);
-  for (const [x,y,w,h,shop] of PANES[sheet] ?? []) {
-    const seed = hash(x,y,sheet)*255;
-    for (let j=Math.round(y*scale);j<(y+h)*scale-.5;j++)
-      for (let i=Math.round(x*scale);i<(x+w)*scale-.5;i++) {
-        const p = ((size-1-j)*size+i)*4;
-        pixels[p] = ((i+.5)/scale-x)/w*255;
-        pixels[p+1] = (1-((j+.5)/scale-y)/h)*255;
-        pixels[p+2] = seed;
-        pixels[p+3] = shop ? 255 : 127;
-      }
-  }
-  const t = new THREE.DataTexture(pixels,size,size);
-  t.needsUpdate = true;
-  return t;
 }
 
 // Coordinates run left-to-right, up and into the wall. The first intersection

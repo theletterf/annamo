@@ -47,7 +47,7 @@ export function carGearRpm(speed) {
 
 /** Walking and running: feet, a glider's run-up and the lizard's paws. Wheels are in handling.js. */
 export function drive(me, dt, go, brake, turn, boost) {
-  const legs = LEGS[me.travel];
+  const legs = me.legs ?? LEGS[me.travel]; // a race has a pace of its own
   const target = brake ? -legs.back * brake : go * (boost ? legs.run : legs.walk);
   me.v += Math.max(-legs.slow * dt, Math.min(legs.gain * dt, target - me.v));
   me.lat = 0; me.yawRate = 0; me.slip = 0; me.dive = 0;

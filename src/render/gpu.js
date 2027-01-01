@@ -1,10 +1,9 @@
 import {DETAIL} from '../shared/detail.js';
 import {tram} from './gpuCabin.js';
 import {creature} from './gpuAnimals.js';
-import {makeCarver} from './gpuRelief.js';
 import {paint} from './gpuFleet.js';
 import {rearView,finish} from './gpuPost.js';
-import {facades,photos,lamps,signage} from './gpuWindows.js';
+import {facades,lamps,signage} from './gpuWindows.js';
 import {foliage} from './gpuFoliage.js';
 import {particles} from './gpuWeather.js';
 import {sea} from './gpuSea.js';
@@ -80,7 +79,6 @@ function materials(renderer){
       m.emissiveNode=face.rgb.mul(power.mul(lightbox ? .68 : .2).add(.02));
     }
     if(material.sway) foliage(m,material.sway);
-    if(material.panes) photos(m,material.panes);
     if(material.signLight) signage(m,material.signLight);
     if(material.userData.paving){
       const [c,s]=material.userData.paving, p=positionWorld.xz;
@@ -111,7 +109,6 @@ export async function nativeRenderer(view){
   materials(renderer);
   renderer.rearView=rearView;
   renderer.finish=finish;
-  renderer.carve=makeCarver();
   view.replaceWith(canvas);
   return renderer;
 }
