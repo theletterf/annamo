@@ -212,7 +212,7 @@ jobs:
         run: echo "::warning::The speed of $CITY could not be compared. This does not hold anything up."
 
   # Frames per second before and after, on a Mac, as GitHub's other machines have no graphics card (tools/checks/fps_check.mjs).
-  # It takes longer than all the rest and only informs, like the job above. Nothing waits for it but its own part of the comment.
+  # It may wait for a free Mac and only informs, like the job above. Nothing waits for it but its own part of the comment.
   fps:
     if: github.event_name == 'pull_request' && !github.event.repository.private
     name: fps (${{ matrix.city }})
@@ -221,7 +221,7 @@ jobs:
       matrix:
         city: [barcelona, roma]
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 25
     continue-on-error: true
     outputs: # one for each city; a job fills in only its own
       barcelona: ${{ steps.compare.outputs.barcelona }}
@@ -242,7 +242,7 @@ jobs:
         id: compare
         if: steps.game.outputs.touched
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 20
         run: |
           base="$RUNNER_TEMP/base"
           git worktree add --detach "$base" HEAD^1
@@ -276,7 +276,7 @@ jobs:
         continue-on-error: true
         run: |
           mark="<!-- speed check -->"
-          [ -n "$FPS_BARCELONA$FPS_ROMA" ] || FPS_BARCELONA="Still being measured. It takes about a quarter of an hour; if this stays, it failed."
+          [ -n "$FPS_BARCELONA$FPS_ROMA" ] || FPS_BARCELONA="Still being measured. It takes about five minutes once a Mac is free; if this stays, it failed."
           body="$mark
           ## Speed check
 
