@@ -32,14 +32,9 @@ export function rearView(renderer,scene,hi){
   }};
 }
 
-export function finish(renderer,scene,cam,hi){
-  if(!hi && !MOBILE) return null;
-  const pipeline=new RenderPipeline(renderer);
-  const crowd=new URLSearchParams(location.search).get('cull')==='card' ? makeCrowd(renderer,scene,cam) : null;
-  renderer.crowd=crowd;
-  const render=()=>{ crowd?.update(); pipeline.render(); };
-  // One sun shadow would be too coarse for a bicycle's: split the view in two, close and far, as WebGL does its own way.
-  if(!MOBILE) scene.traverse(o=>{
+// One sun shadow would be too coarse for a bicycle's: split the view in two, close and far, as WebGL does its own way.
+function splitSun(scene){
+  scene.traverse(o=>{
     if(!o.isDirectionalLight || !o.castShadow || o.shadow.shadowNode) return;
     o.shadow.mapSize.setScalar(2048);
     o.shadow.normalBias=.016; o.shadow.bias=-.00005;
@@ -47,6 +42,15 @@ export function finish(renderer,scene,cam,hi){
     split.fade=true;
     o.shadow.shadowNode=split;
   });
+}
+
+export function finish(renderer,scene,cam,hi){
+  if(!hi && !MOBILE) return null;
+  const pipeline=new RenderPipeline(renderer);
+  const crowd=new URLSearchParams(location.search).get('cull')==='card' ? makeCrowd(renderer,scene,cam) : null;
+  renderer.crowd=crowd;
+  const render=()=>{ crowd?.update(); pipeline.render(); };
+  if(!MOBILE) splitSun(scene);
   const city=pass(scene,cam,{samples:0}); // GTAO gathers single-sample depth.
   const color=city.getTextureNode(), depth=city.getTextureNode('depth');
   if(MOBILE){

@@ -1,0 +1,9 @@
+{
+  "about": "Jardins de les Tres Xemeneies on the Paral·lel: the map calls it a garden, and the game grew grass and shrubs on it. The ground is beaten earth under the trees and pale paving by the blocks, read off the aerial photograph of the ICGC and street photographs. Run it after the squares are built anew.",
+  "steps": [
+    {"do": "ground", "squares": ["2_2"], "patches": [
+      ["earth", [[929.4, 894.9], [961.9, 907.7], [992.7, 826.3], [902.1, 819.5], [895.4, 819.1], [868.9, 886.7], [868.5, 896.3], [850.9, 939.2], [861.2, 943.2], [869.4, 921.6], [911.4, 937.7]]],
+      ["smooth", [[896, 819.5], [931, 822.5], [913, 866], [931, 873], [919, 903], [929.4, 894.9], [911.4, 937.7], [869.4, 921.6], [868.5, 896.3], [868.9, 886.7]]]
+    ]}
+  ]
+}

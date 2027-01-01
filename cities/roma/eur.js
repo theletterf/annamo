@@ -113,7 +113,7 @@ function museum(w) { const y = street(MUSEUM.x, MUSEUM.z), P = [box(62, 1.8, 9, 
 /** The map has these as houses; what they are stands by itself, or belongs to another part. */
 const nothing = { build() {} };
 export const EUR = Object.fromEntries([
-  [2116823, quadrato], [1581702, congressi], [5727733, nuvola], [3349650, palasport], [3896725, pietro], [6690814, cube], ...all([5096545, 5365036, 5365037, 4840380, 2867439], nothing),
+  [2116823, quadrato], [1581702, congressi], [5727733, nuvola], [3349650, palasport], [3896725, pietro], [6690814, cube], ...all([5096545, 5365036, 5365037, 6495786, 2867439], nothing),
   ...all([8927580, 8456374, 5992937, 4103928, 7848999, 4745947, 5065290, 5791492, 4763416, 765069], flatRoof(pillars)), ...all([3701838, 2074548, 8460952, 324744, 8338301, 2070389, 5607256, 5657330], flatRoof(squares)),
   ...all([6664435, 4636353, 7694252, 1265024, 5748134, 2878478, 2893181, 3773131, 6823292, 7393096, 3826732, 4102703, 6064927, 6803340, 8735254], flatRoof(blank)),
   ...all([7997192, 7410227, 511444, 1866844, 652489, 4688321, 5592472], flatRoof(aqua)), ...all([402354, 6896168, 1677975, 2676031, 8526079], flatRoof(steel)), ...all([3861839, 7973486, 8598228, 6034297, 5408860, 6847450, 2258663, 4768262], flatRoof(stoneBands)),

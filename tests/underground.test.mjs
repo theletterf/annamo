@@ -96,6 +96,13 @@ test('A plan traced from print keeps its size and is not mirrored', () => {
   assert.ok(east[1] < -15 && west[1] > 15);
 });
 
+test('The hall of the mithraeum of Santa Prisca is as long as its published size', () => {
+  const [cave] = storeys(read('underground-santa-prisca.json')), along = [Math.cos(.376), -Math.sin(.376)];
+  // from a spot in the hall to its two ends
+  const [ahead, back] = [1, -1].map(way => { let d = 0; while (d < 20 && cave.open(1 + along[0] * way * d, 4 + along[1] * way * d)) d += .05; return d; });
+  assert.ok(ahead + back > 10.7 && ahead + back < 12, ahead + back);
+});
+
 test('Floors are cut small without gaps or overlaps', () => {
   const area = ts => ts.reduce((n, [a, b, c]) => n + ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2, 0), big = [[[0, 0], [9, 1], [2, 7]], [[9, 1], [9.5, 8], [2, 7]]], small = fine(big, 1);
   assert.ok(Math.abs(area(small) - area(big)) < 1e-9);
