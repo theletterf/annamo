@@ -59,15 +59,22 @@ def junctions(tiles):
     ends=C.Counter(tuple(p) for t in tiles.values() for e in ground_edges(t) for p in e[:2])
     return [shapely.Point(np.array(p)/10).buffer(JUNCTION if n>2 else BEND) for p,n in ends.items() if n>1]
 
+def things(t,o):
+    """What stands on a tile whose corner is o, each with the air it needs."""
+    spot=lambda r:np.array(r[:2])/10+o
+    out=[shapely.Point(spot(r)).buffer(CLEAR[kind]) if kind in CLEAR else shape(kind,r,*spot(r)).buffer(AIR) for kind,rows in t.get('things',{}).items() for r in rows]
+    signs=[r for r in t.get('signs',[]) if r[2] in(1,5)]
+    return out+[shape(kind,r,*spot(r)).buffer(AIR) for kind,rows in(('tree',t.get('trees',[])),('lamp',t.get('lamps',[])),('sign',signs)) for r in rows]
+
+def paint(t,o):
+    """The crossings, stop lines and bike lanes of a tile, with the room that they keep."""
+    out=[shapely.LineString(run(line,o)).buffer(air) for name,air in(('bars',CROSSING),('cycle',1)) for line in t.get(name,[]) if len(line)>3]
+    return out+[shapely.LineString(np.array(z[:4]).reshape(2,2)/10+o).buffer(CROSSING) for z in t.get('zebra',[])]
+
 def standing(tiles,folder):
-    """All that a bank has to keep clear of, each with the air it needs."""
+    """All that a bank has to keep clear of."""
     out=junctions(tiles)
-    for k,t in tiles.items():
-        o=origin(k); spot=lambda r:np.array(r[:2])/10+o
-        for kind,rows in t.get('things',{}).items(): out+=[shapely.Point(spot(r)).buffer(CLEAR[kind]) if kind in CLEAR else shape(kind,r,*spot(r)).buffer(AIR) for r in rows]
-        for kind,rows in(('tree',t.get('trees',[])),('lamp',t.get('lamps',[])),('sign',[r for r in t.get('signs',[]) if r[2] in(1,5)])): out+=[shape(kind,r,*spot(r)).buffer(AIR) for r in rows]
-        out+=[shapely.LineString(run(b,o)).buffer(CROSSING) for b in t.get('bars',[]) if len(b)>3]+[shapely.LineString(run(c,o)).buffer(1) for c in t.get('cycle',[]) if len(c)>3]
-        out+=[shapely.LineString([(z[0]/10+o[0],z[1]/10+o[1]),(z[2]/10+o[0],z[3]/10+o[1])]).buffer(CROSSING) for z in t.get('zebra',[])]
+    for k,t in tiles.items(): out+=things(t,origin(k))+paint(t,origin(k))
     return out+[shapely.LineString(p).buffer(1.7+AIR) for p in rails(folder)]+[shapely.Point(r[:2]).buffer(CLEAR['metro']) for r in json.load(open(os.path.join(folder,'metro.json')))]
 
 def kerbs(pavements):
