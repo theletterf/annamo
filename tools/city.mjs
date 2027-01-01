@@ -105,6 +105,12 @@ async function publishing(env=process.env) {
   return [(await import('@cloudflare/vite-plugin')).cloudflare()];
 }
 
+/** The pages of a city: the game, and past.html where its folder has an ancient city (tools/world/build_ancient.py). */
+export function pages(id) {
+  const old=existsSync(join(CITIES,id,'ancient.json'));
+  return {index:join(ROOT,'index.html'),...old && {past:join(ROOT,'past.html')}};
+}
+
 /** The settings of the build for a city. */
 export async function forCity(id) {
   const city=await load(id), dir=join(CITIES,id), mine=join(dir,'public'), home=id===HOME;
@@ -159,6 +165,6 @@ export async function forCity(id) {
     define:{__REPORTS__:JSON.stringify(city.site.reports)},
     plugins:[plugin,...await publishing()],
     resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/pitches':join(dir,'pitches.js'),'#city/tex':join(dir,'tex')}},
-    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}}
+    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet,input:pages(id)}}
   };
 }

@@ -1,5 +1,6 @@
 import { basis, dates } from '../history/plans.js';
 import { formatDistance } from './mapSearch.js';
+import { leaving } from './wait.js';
 
 const EVERY = .3; // seconds between two looks at where one stands
 
@@ -41,7 +42,7 @@ function noteOf(failed, history, period) {
 
 /** The mode Time travel: its page in the menu with the periods and their places, what is told in the street, and the line on screen. `known` is the city's history.json, or null. */
 export function makeTimeTravel({ $, history, known, store, me, here, go, say }) {
-  const box = $('#past'), times = $('#pastTimes'), note = $('#pastNote'), list = $('#pastList'), credit = $('#pastCredit'), chip = $('#when'), head = $('#whenPlace'), sub = $('#whenNote');
+  const box = $('#past'), times = $('#pastTimes'), note = $('#pastNote'), list = $('#pastList'), credit = $('#pastCredit'), chip = $('#when'), drive = $('#pastDrive'), head = $('#whenPlace'), sub = $('#whenNote');
   const tale = makeTeller(say);
   let on = false, period = null, failed = false, left = 0;
 
@@ -51,12 +52,16 @@ export function makeTimeTravel({ $, history, known, store, me, here, go, say }) 
   });
   if (known) creditTo(known.source, credit);
 
+  // that city is a page of its own, so that nothing of it is fetched before
+  drive.addEventListener('click', () => { const at = here(); leaving($, () => location.assign('./past.html?from=' + [at.x, at.z, at.yaw ?? 0].map(v => v.toFixed(2)))); });
+
   function draw() {
     box.hidden = !on;
     if (!on) return;
     for (const [b, p] of buttons) b.setAttribute('aria-pressed', p === period);
     note.textContent = noteOf(failed, history, period);
     $('#pastMarble').hidden = !period.marble;
+    drive.hidden = !period.drive; drive.textContent = period.drive ?? '';
     listPlaces(list, history.places, here(), go);
   }
   async function pick(p) {

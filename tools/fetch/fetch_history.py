@@ -8,7 +8,7 @@ cities/<city>/history.json says where the plans are (two layers of a WFS), which
 Only what the survey dates is used, and only with an outline: marks that stand for a find without showing its shape stay out, and so does what ran below ground.
 Where several reconstructions of one building lie over each other within a period, the latest is kept. FOLDER keeps the answers of the service for the next run.
 
-history.json:       {source, periods: [{id, name, from, to, about, marble?}]}
+history.json:       {source, periods: [{id, name, from, to, about, marble?, drive?}]}   drive: what the button to past.html says, where that period has a city to drive in
 history-<id>.json:  {origin, kinds, places: [{name, about, from?, to?, x, z, sure, guess, hull?}], plans: [[place or -1, kind, from, to, drawn, [ring, ...]], ...], marble: [ring, ...]}
                     from and to are missing where the survey gives no closer date than all of Roman times; hull is the ground a place covers
                     drawn: 0 surveyed, 1 supposed, 2 a road; rings in decimetres, each point counted from the one before it, the first from `origin` (metres)"""
@@ -143,6 +143,6 @@ def main():
     for period in told['periods']:
         out=sheet(told,finds.of(period),period,marble,origin); path=world/f"history-{period['id']}.json"; path.write_text(finished.dumps(out)+'\n')
         print(period['id'],len(out['plans']),'plans',len(out['places']),'named',len(out.get('marble',())),'pieces of marble plan',path.stat().st_size//1024,'KB')
-    (world/'history.json').write_text(finished.dumps({'source':{k:source[k] for k in ('name','link','license','terms')},'periods':[{k:p[k] for k in ('id','name','from','to','about','marble') if k in p} for p in told['periods']]})+'\n')
+    (world/'history.json').write_text(finished.dumps({'source':{k:source[k] for k in ('name','link','license','terms')},'periods':[{k:p[k] for k in ('id','name','from','to','about','marble','drive') if k in p} for p in told['periods']]})+'\n')
 
 if __name__=='__main__': main()

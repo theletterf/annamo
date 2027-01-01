@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { gait } from '../src/antiquity/biga.js';
+import { drive, newRide, PACE, settle, turning } from '../src/antiquity/driving.js';
+import { kinds } from '../src/antiquity/monuments.js';
+import { inFrontOf } from '../src/antiquity/pages.js';
+import { footprint, inside, makeNames } from '../src/antiquity/plan.js';
+import { fits, roomNear, within } from '../src/antiquity/room.js';
+import { Solid } from '../src/antiquity/solid.js';
+import { gather } from '../src/antiquity/world.js';
+
+const city = JSON.parse(readFileSync(new URL('../cities/roma/public/ancient/city.json', import.meta.url))), told = JSON.parse(readFileSync(new URL('../cities/roma/ancient.json', import.meta.url)));
+const work = gather(city);
+let step = work.next();
+while (!step.done) step = work.next();
+const world = step.value, { ground, solid } = world, great = name => city.monuments.find(m => m.name === name);
+const go = { go: 1, brake: 0, turn: 0, boost: true };
+
+test('the finished file is that of the list written by hand', () => {
+  for (const k in told) assert.deepEqual(city[k], told[k], k);
+  assert.ok(world.houses.length > 8000);
+  assert.match(city.source.license, /CC BY-SA 4\.0/);
+});
+test('every great building has a kind that can be drawn, a story, and lies within the city', () => {
+  const [a, b, c, d] = city.box;
+  for (const m of city.monuments) {
+    assert.ok(kinds.includes(m.kind), m.name); assert.ok(m.about, m.name);
+    for (const [x, z] of footprint(m)) assert.ok(x > a && x < c && z > b && z < d, m.name);
+  }
+  assert.equal(new Set(city.monuments.map(m => m.name)).size, city.monuments.length);
+});
+test('no house stands in a great building or in the river', () => {
+  const great = city.monuments.map(footprint);
+  for (const { ring } of world.houses) for (const [x, z] of ring) { assert.ok(!great.some(r => inside(r, x, z)), `${x}, ${z}`); assert.ok(!ground.wet(x, z), `${x}, ${z}`); }
+});
+test('all shapes are whole numbers away from nothing: no corner is lost', () => {
+  for (const p of world.mesh.parts.values()) { assert.ok(p.at.every(Number.isFinite)); assert.ok(p.face.every(Number.isFinite)); assert.ok(Math.max(...p.index.slice(-3)) < p.count); }
+});
+test('the biga begins in the street, and finds room before every place of the list', () => {
+  assert.ok(fits(roomNear(city.start, world), world));
+  for (const m of city.monuments) {
+    const at = roomNear(inFrontOf(m), world);
+    assert.ok(fits(at, world), m.name); assert.ok(Math.hypot(at[0] - m.at[0], at[1] - m.at[1]) < m.size[1] / 2 + 75, m.name);
+  }
+});
+test('from the start one can drive to the forums, over the river, and into the circus and the arena', () => {
+  const STEP = 1.5, key = (i, j) => i * 4096 + j, [sx, sz] = roomNear(city.start, world), [a, b] = city.box, seen = new Set(), todo = [[Math.round((sx - a) / STEP), Math.round((sz - b) / STEP)]];
+  const goals = new Map([['Circus Maximus', [20, 0]], ['Colosseum', [0, 0]], ['Forum of Trajan', [0, 0]], ['Saepta Julia', [0, 0]], ['Pantheon', [0, 60]]].map(([n, [u, v]]) => { const m = great(n), t = m.front * Math.PI / 180; return [n, [m.at[0] + Math.cos(t) * u + Math.sin(t) * v, m.at[1] + Math.sin(t) * u - Math.cos(t) * v]]; }));
+  goals.set('Trastevere', [800, 2156]);
+  const edge = { x: 0, z: 0 };
+  while (todo.length && goals.size) {
+    const [i, j] = todo.pop(), x = a + i * STEP, z = b + j * STEP;
+    if (seen.has(key(i, j))) continue;
+    seen.add(key(i, j));
+    Object.assign(edge, { x, z });
+    if (!solid.free(x, z, 1.25) || ground.out(edge, 1)) continue;
+    for (const [n, [p, q]] of goals) if (Math.hypot(p - x, q - z) < 4) goals.delete(n);
+    todo.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+  }
+  assert.deepEqual([...goals.keys()], []);
+});
+test('at a gallop against a wall the horses stop, and the biga stays outside', () => {
+  const walls = new Solid(); walls.wall(-40, -60, 40, -60);
+  const flat = { solid: walls, ground: { height: () => 0, slope: () => 0, out: () => null } }, me = newRide([0, 0, 0]);
+  let fastest = 0;
+  for (let i = 0; i < 900; i++) { drive(me, go, 1 / 60, flat); fastest = Math.max(fastest, me.v); assert.ok(me.z > -57, `at ${me.z}`); }
+  assert.ok(fastest > 9); assert.ok(me.v < 2.5, `still ${me.v}`);
+});
+test('a minute of wild driving leaves the biga out of houses and water', () => {
+  const me = newRide(roomNear(city.start, world)); settle(me, ground, 0);
+  for (let i = 0; i < 3600; i++) {
+    const t = i / 60;
+    drive(me, { go: 1, brake: t % 9 > 7.5 ? 1 : 0, boost: t % 5 > 1, turn: Math.sin(t * .9) + Math.sin(t * 2.3) * .5 }, 1 / 60, world);
+    assert.ok(Object.values(me).every(Number.isFinite));
+  }
+  assert.ok(me.gone > 120, `only ${me.gone} m`); assert.ok(!within(me.x, me.z, solid)); assert.ok(!ground.wet(me.x, me.z));
+});
+test('the biga turns slowly on the spot, and in a wide bow at a gallop', () => {
+  assert.ok(turning(0) < .6); assert.ok(turning(4) > turning(0)); assert.ok(PACE.gallop / turning(PACE.gallop) > 20);
+  assert.notDeepEqual(gait(1).steps, gait(5).steps); assert.ok(gait(12).stride > gait(5).stride);
+});
+test('one is told where one is', () => {
+  const names = makeNames(city);
+  assert.equal(names.at(2190, 2022).name, 'Colosseum'); assert.equal(names.at(1600, 1775).name, 'Roman Forum'); assert.equal(names.at(1293, 1100).name, 'Via Lata');
+});
