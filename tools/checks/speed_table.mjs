@@ -58,16 +58,20 @@ export function ratio(now,before) {
   return is/was;
 }
 
+/** One time for each build, in ms: [now, before], or [now] alone. */
+const both=(now,before)=>{ if(!before) return [typical(now)]; const was=typical(before); return [was*ratio(now,before),was]; };
+
+/** more: how much more there is than before; good: whether more is better. */
+const shift=(more,good)=>Math.abs(more)<=CLEAR ? 'same' : `${more>0===good ? '🟢' : '🔺'} ${more>0 ? '+' : '−'}${n(Math.abs(more)*100,0)}%`;
+
 /** now, before: {frame, card}, lists of rounds as above. `card` is missing where the browser cannot time the graphics card. */
 export function fpsTable(city,now,before) {
   const fps=t=>n(1000/t,1), ms=t=>n(t,1)+' ms', card=now.card && (!before || before.card);
-  const b=before && {frame:typical(before.frame),card:card && typical(before.card)};
-  const a={frame:b ? b.frame*ratio(now.frame,before.frame) : typical(now.frame),card:card && (b ? b.card*ratio(now.card,before.card) : typical(now.card))};
+  const [frame,frameWas]=both(now.frame,before?.frame), [time,timeWas]=card ? both(now.card,before?.card) : [];
+  const a={frame,card:time}, b=before && {frame:frameWas,card:timeWas};
   if(!b) return [`### ${city}`,'','| | This build |','|---|---:|',`| Frames per second | ${fps(a.frame)} |`,...(card ? [`| Graphics card per frame | ${ms(a.card)} |`] : [])].join('\n');
-  /** more: how much more there is than before; good: whether more is better. */
-  const change=(more,good)=>Math.abs(more)<=CLEAR ? 'same' : `${more>0===good ? '🟢' : '🔺'} ${more>0 ? '+' : '−'}${n(Math.abs(more)*100,0)}%`;
   const faster=b.frame/a.frame-1, sum=Math.abs(faster)<=CLEAR ? 'no clear difference' : faster>0 ? 'faster' : 'slower';
   return [`### ${city}: ${sum}`,'','| | Before | After | Change |','|---|---:|---:|---:|',
-    `| Frames per second | ${fps(b.frame)} | ${fps(a.frame)} | ${change(faster,true)} |`,
-    ...(card ? [`| Graphics card per frame | ${ms(b.card)} | ${ms(a.card)} | ${change(a.card/b.card-1,false)} |`] : [])].join('\n');
+    `| Frames per second | ${fps(b.frame)} | ${fps(a.frame)} | ${shift(faster,true)} |`,
+    ...(card ? [`| Graphics card per frame | ${ms(b.card)} | ${ms(a.card)} | ${shift(a.card/b.card-1,false)} |`] : [])].join('\n');
 }
