@@ -6,9 +6,10 @@ import { H } from '../shared/land.js';
 const JUMP = 8; // metres: after a leap the old shadow map lies somewhere else
 
 /* The wide shadow map reaches 130 m but is only looked at past the close one, some 22 m off. There a shadow one picture old goes
-   unseen, so it is drawn every other picture, and a street's worth of casters goes to the graphics card half as often. `wide` is
-   that map's light, or null where there is no close one inside it. */
-function shadowTurns(shadowMap, wide) {
+   unseen, so it is drawn every other picture, and a street's worth of casters goes to the graphics card half as often. `sun` is
+   that map's light. Not with WebGPU, and not where there is no close map inside it. */
+function shadowTurns(shadowMap, native, sun) {
+  const wide = !native && sun.userData.wide ? sun : null;
   const drawn = new THREE.Vector3();
   let old = 0;
   if (wide) {
@@ -44,7 +45,7 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     if (wait-- <= 0) { wait = 20; open += (.5 + .5 * Math.min(1, Math.max(0, limit.distance(me.x, me.z) - 80) / 600) - open) * .2; }
     sky.follow(me, cam.position, low ? [ahead.x / l, ahead.z / l] : [0, 0], above, edge, open);
   }
-  const shadows = shadowTurns(shadowMap, !native && sky.sun.userData.wide ? sky.sun : null);
+  const shadows = shadowTurns(shadowMap, native, sky.sun);
   /** WebGPU schedules shadows per light. Only the main view refreshes them. */
   function reflectNative(at) {
     const { shadow } = sky.sun;
