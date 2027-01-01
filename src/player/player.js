@@ -70,7 +70,7 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
       } else {
         const as={...me,...s.from,v:0,pitch:0,slip:0,steer:0};
         if(id==='scooter') rider.pose({...as,roll:me.roll,foot:false},0,false);
-        else { if(!bike) makeBike(); bike=cycle(as,rotation.set(0,-as.yaw,-as.lean),false); }
+        else { if(!bike) makeBike(); bike=cycle({...as,effort:0,risen:0,down:0,pitch:0,fork:0,seat:0},rotation.set(0,-as.yaw,-as.lean),false,0); }
         bones=rider.man.b; holder=rider.man.holder; joints=rider.man.J;
       }
       holder.updateWorldMatrix(true,false);
@@ -105,7 +105,7 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
     hide(on){root.visible=!on;},
     update(me,dt,first){
       this.place(me,dt,first);
-      rider.headlamp(); // after the scooter is shown or put away
+      rider.headlamp(bike?.visible && !me.spill ? cycle.fork : undefined); // after the scooter is shown or put away
     },
     /** Shows what the rider travels by, and puts it where they are. */
     place(me,dt,first){
@@ -174,7 +174,8 @@ export function playerModels(scene,traffic,rider,hi,probe,aranya,lizard,drone,ey
       }
       if(cycling){
         if(!bike) makeBike();
-        bike=cycle(me,rotation,first);
+        rotation.set((me.tilt ?? 0)+me.pitch,-me.yaw-me.slip,-me.lean);
+        bike=cycle(me,rotation,first,dt);
         if(!fallback.parent) bike.add(fallback);
         for(const wheel of wheels) wheel.rotation.x=-me.roll/.34;
         wheels[1].rotation.y=-me.steer;

@@ -90,10 +90,11 @@ export class Rider {
     holder.add(this.mesh); parent?.add(holder); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false; this.mesh.bind(new THREE.Skeleton(this.b, this.J.map(j => new THREE.Matrix4().makeTranslation(-j.x, -j.y, -j.z))), new THREE.Matrix4());
     this.helmet = new THREE.Mesh(helmet(), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: .35, clearcoat: .7, clearcoatRoughness: .1, side: THREE.DoubleSide })); noSnow(this.helmet.material); this.helmet.castShadow = true; this.b[HEAD].add(this.helmet);
   }
-  /** hip: where the pelvis is; hands: the grips (left, right) with the bar's turn; feet: where the soles are; bare: seen from inside the helmet */
-  pose({ hip, lean = 0, look = 0, hands, bar, feet, bare = false }) {
-    const J = this.J, B = this.b, ex = V(1, 0, 0), rx = a => new THREE.Quaternion().setFromAxisAngle(ex, a), from = (i, par) => J[i].clone().sub(J[par]).applyQuaternion(B[par].quaternion).add(B[par].position), put = (i, pos, q) => { B[i].position.copy(pos); B[i].quaternion.copy(q); B[i].scale.setScalar(1); };
-    put(PEL, hip, rx(.16 - lean * .3)); put(SP, from(SP, PEL), rx(.04 - lean * .5)); put(SP1, from(SP1, SP), rx(-.1 - lean * .8)); put(SP2, from(SP2, SP1), rx(-.2 - lean)); put(NECK, from(NECK, SP2), rx(-.16 - lean * .8)); put(HEAD, from(HEAD, NECK), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), look).multiply(rx(-.05)));
+  /** hip: where the pelvis is; hands: the grips (left, right) with the bar's turn; feet: where the soles are; bare: seen from inside the helmet;
+      roll: the hips to the right, which the shoulders make up for; level: the head to the right; ankles: how far each heel is up */
+  pose({ hip, lean = 0, look = 0, hands, bar, feet, bare = false, roll = 0, level = 0, ankles = [0, 0] }) {
+    const J = this.J, B = this.b, ex = V(1, 0, 0), rx = (a, side = 0) => { const q = new THREE.Quaternion().setFromAxisAngle(ex, a); return side ? q.premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, -1), side)) : q; }, from = (i, par) => J[i].clone().sub(J[par]).applyQuaternion(B[par].quaternion).add(B[par].position), put = (i, pos, q) => { B[i].position.copy(pos); B[i].quaternion.copy(q); B[i].scale.setScalar(1); };
+    put(PEL, hip, rx(.16 - lean * .3, roll)); put(SP, from(SP, PEL), rx(.04 - lean * .5, roll * .4)); put(SP1, from(SP1, SP), rx(-.1 - lean * .8, -roll * .3)); put(SP2, from(SP2, SP1), rx(-.2 - lean, -roll * .7)); put(NECK, from(NECK, SP2), rx(-.16 - lean * .8, level * .5)); put(HEAD, from(HEAD, NECK), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), look).multiply(rx(-.05, level)));
     for (const [k, s] of [[0, -1], [1, 1]]) {
       const c = arm(s, CLA), u = arm(s, UP), f = arm(s, FORE), h = arm(s, HAND), [al, ac] = this.grips[k], back = V(0, 0, 1), dir = V(0, -.22, -1).normalize().applyQuaternion(bar), ax = V(-s, 0, 0).applyQuaternion(bar);
       put(c, from(c, SP2), B[SP2].quaternion.clone().premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), s * .22))); const sh = from(u, c), wrist = hands[k].clone().addScaledVector(dir, -.082).add(V(0, .03, 0)), pole = V(s * .75, -.75, .3), el = bendTo(sh, wrist, J[f].distanceTo(J[u]), J[h].distanceTo(J[f]), pole);
@@ -104,7 +105,7 @@ export class Rider {
         .multiplyScalar(J[h].distanceTo(J[f]) * (1 + reach*1.35)).add(wrist);
       put(u, sh, aim(J[f].clone().sub(J[u]), back, el.clone().sub(sh), pole)); const d0 = J[h].clone().sub(J[f]), d1 = wrist.clone().sub(el); put(f, el, aim(d0, back, d1, pole).slerp(aim(d0, ac, d1, ax), .55)); put(h, wrist, aim(al, ac, dir, ax));
       const t = arm(s, TH), g = arm(s, CALF), a = arm(s, FOOT), o = arm(s, TOE), th = from(t, PEL), ank = feet[k].clone().add(V(0, J[a].y, 0)), front = V(s * .12, .45, -1), kn = bendTo(th, ank, J[g].distanceTo(J[t]), J[a].distanceTo(J[g]), front), F = V(0, 0, -1), yaw = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -s * .06);
-      put(t, th, aim(J[g].clone().sub(J[t]), F, kn.clone().sub(th), front)); put(g, kn, aim(J[a].clone().sub(J[g]), F, ank.clone().sub(kn), front)); put(a, ank, yaw); put(o, from(o, a), yaw);
+      put(t, th, aim(J[g].clone().sub(J[t]), F, kn.clone().sub(th), front)); put(g, kn, aim(J[a].clone().sub(J[g]), F, ank.clone().sub(kn), front)); put(a, ank, ankles[k] ? yaw.clone().multiply(rx(-ankles[k])) : yaw); put(o, from(o, a), yaw);
       if (bare) { B[f].scale.setScalar(1 + reach*1.35); B[u].position.copy(el); B[u].scale.setScalar(1e-4); }
     }
     if (bare) for (const i of [SP, SP1, SP2, NECK, HEAD, arm(-1, CLA), arm(1, CLA)]) { B[i].position.copy(B[PEL].position); B[i].scale.setScalar(1e-4); }

@@ -5,7 +5,7 @@ import { H } from '../../src/shared/land.js';
 import { BUSES, SQUARE, WORDS } from './facts.js';
 import { PIECE as centro } from './centro.js';
 import { PIECE as south } from './south.js';
-import { PIECE as east } from './east.js';
+import { PIECE as east, grouped } from './east.js';
 import { PIECE as appia } from './appia.js';
 import { PIECE as north } from './north.js';
 import { PIECE as pigneto } from './pigneto.js';
@@ -16,7 +16,7 @@ import { SIDES } from './monuments.js';
 import RIVER from './river.json';
 import { ovalBadge } from '../../src/landmarks/busBadge.js';
 import { once } from '../../src/landmarks/once.js';
-import { insidePoints as inRing, areaOf, sidesOf } from '../../src/shared/ring.js';
+import { insidePoints as inRing, areaOf, middleOf, sidesOf } from '../../src/shared/ring.js';
 import { nearestAlong, pieces } from '../../src/shared/line.js';
 import { assemble } from '../../src/landmarks/pieces.js';
 export * from '../../src/landmarks/plainScenery.js';
@@ -41,13 +41,15 @@ const away = (r, x, z) => Math.min(...r.map(([a, b], i) => { const [c, d] = r[(i
 const wild = (x, z) => z > 6000 || z < -4000 || x > 2900 && z < -1000, overgrown = once(() => { const s = new Sheet(12, 12, 24); s.r(0, 0, 12, 12, '#6d7440'); s.stains(60, .2); return s.r(0, 0, 12, 1.4, '#5a5236'); });
 /** Whether an edge of the river runs along a bridge: there it has arches instead of a bank. */
 const spanned = (a, b, c, d) => RIVER.bridges.some(q => away(q, (a + c) / 2, (b + d) / 2) < 3.2);
-function slopes(w) {
+const wilds = () => {
+  const l = [];
   for (const ring of RIVER.walls) {
     const s = areaOf(ring) > 0 ? 1 : -1, P = sidesOf(ring).flatMap(q => pieces(q)).filter(([a, b, c, d]) => Math.hypot(c - a, d - b) > .05), out = P.map(([a, b, c, d]) => { const L = Math.hypot(c - a, d - b); return [-(d - b) / L * s, (c - a) / L * s]; });
     const foot = i => { const p = out[(i + P.length - 1) % P.length], q = out[i % P.length], x = p[0] + q[0], z = p[1] + q[1], L = Math.max(.6, Math.hypot(x, z)), [a, b] = P[i % P.length]; return [a + x / L * 6, -1, b + z / L * 6]; };
-    P.forEach(([a, b, c, d], i) => { if (!wild(a, b) || spanned(a, b, c, d)) return; const n = [out[i][0] * .5, .85, out[i][1] * .5], L = Math.hypot(c - a, d - b) / 12; w.tri(overgrown(), [foot(i), foot(i + 1), [c, street(c, d) + .05, d], [a, street(a, b) + .05, b]], [[0, 0], [L, 0], [L, 1], [0, 1]], n); });
+    P.forEach(([a, b, c, d], i) => { if (!wild(a, b) || spanned(a, b, c, d)) return; const n = [out[i][0] * .5, .85, out[i][1] * .5], L = Math.hypot(c - a, d - b) / 12; l.push([[a, b], [foot(i), foot(i + 1), [c, street(c, d) + .05, d], [a, street(a, b) + .05, b]], [[0, 0], [L, 0], [L, 1], [0, 1]], n]); });
   }
-}
+  return l;
+};
 function banks(w) {
   for (const r of RIVER.walls) {
     const A = areaOf(r);
@@ -62,7 +64,7 @@ function banks(w) {
     }
   }
 }
-function quays(w) { for (const [y, [ring, ...holes]] of RIVER.quay) { const green = wild(...ring[0]); w.cap(ring, y, green ? '#747e3f' : '#a39b88', holes); w.block(ring, -1, y - .05, green ? '#6d7440' : '#93897a'); } }
+function quays(w, l) { for (const [y, [ring, ...holes]] of l) { const green = wild(...ring[0]); w.cap(ring, y, green ? '#747e3f' : '#a39b88', holes); w.block(ring, -1, y - .05, green ? '#6d7440' : '#93897a'); } }
 /** A bridge is a slab as wide as the map has it, with round arches cut through from side to side. */
 function bridge(w, ring) {
   let best = null; ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l > .5) { const u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], A = ring.map(v => v[0] * u[0] + v[1] * u[1]), B = ring.map(v => -v[0] * u[1] + v[1] * u[0]), a = [Math.min(...A), Math.max(...A), Math.min(...B), Math.max(...B)], s = (a[1] - a[0]) * (a[3] - a[2]); if (!best || s < best.s) best = { s, u, a }; } });
@@ -110,7 +112,13 @@ const near = a => u => u.area > a;
 const river = {
   walls: [...RIVER.walls.flatMap(sidesOf), ...sidesOf(round(...SQUARE, 3.4)), ...[-1, 1].flatMap(s => sidesOf(round(SQUARE[0], SQUARE[1] + s * BASIN, 5)))],
   houses: { 8000971: { takes: near(5000), build: colonnade, open: true }, 7304662: { takes: near(5000), build: colonnade, open: true }, 3521974: { build: palace, open: true }, 418089: { build: palace }, 4459907: { build: court } },
-  stands: stand => { stand(banks); stand(slopes); stand(quays); stand(w => { for (const r of RIVER.bridges) bridge(w, r); angels(w); }); stand(square); },
+  stands: stand => {
+    stand(banks); stand(angels); stand(square);
+    // the river runs through the whole map: what lies low along it is drawn by blocks of town, for who is within sight of them
+    for (const l of grouped(wilds(), ([at]) => at)) stand(w => { for (const [, ...face] of l) w.tri(overgrown(), ...face); }, 2000);
+    for (const l of grouped(RIVER.quay, ([, [ring]]) => middleOf(ring))) stand(w => quays(w, l), 2600);
+    for (const l of grouped(RIVER.bridges, middleOf)) stand(w => { for (const r of l) bridge(w, r); }, 2600);
+  },
 };
 /** The river and St Peter's, here, and then each quarter, which says in its own file what it has. */
 const drawn = assemble([river, centro, south, east, appia, north, pigneto, eur, tuscolana, monuments]);
