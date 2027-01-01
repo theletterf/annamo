@@ -25,6 +25,7 @@ LEAST=.25                                          # m2: smaller pieces are left
 CHRISTIAN=200                                      # no church is older
 EDGE=10                                            # years that a date has to reach into a period to count for it
 CELL=200                                           # m: larger plans are cut along a grid this wide, so that the game can draw them by parts
+BROAD,LINE=3,.5                                    # m: wider than this is no line, and how wide its edge is drawn
 SAME=.5                                            # share of a reconstruction covered by a later one that replaces it
 
 def fetch(source,layer,box,keep):
@@ -52,6 +53,10 @@ def pieces(shape):
     cells=[shapely.box(i*CELL,j*CELL,(i+1)*CELL,(j+1)*CELL) for i in range(int(a//CELL),int(c//CELL)+1) for j in range(int(b//CELL),int(d//CELL)+1)]
     cut=[polygons(shape.intersection(cell)) for cell in cells if shape.intersects(cell)]
     return [s for s in cut if not s.is_empty]
+
+def lines(shape):
+    """What is cut into the marble. Some records are whole rooms or courts instead of lines: of those only the edge is drawn."""
+    return polygons(shapely.union_all([p if p.buffer(-BROAD/2).is_empty else p.difference(p.buffer(-LINE,join_style='mitre')) for p in polygons(shape,0).geoms]),0)
 
 def within(a,b,period):
     """Whether the years a to b fall into a period, or reach well into it."""
@@ -122,7 +127,7 @@ def main():
     home=Path(ROOT)/'cities'/G.CITY; world=home/'public'/'world'; told=json.loads((home/'history.json').read_text()); source=told['source']; keep=sys.argv[1] if len(sys.argv)>1 else None
     finds=Finds(told,fetch(source,source['remains'],told['box'],keep))
     # the lines cut into the marble, not the edges of its broken pieces
-    marble=[polygons(G.geom(f),0) for f in fetch(source,source['marble'],told['box'],keep) if f['properties']['layer'].endswith('interna')]
+    marble=[lines(G.geom(f)) for f in fetch(source,source['marble'],told['box'],keep) if f['properties']['layer'].endswith('interna')]
     origin=[round(v) for v in G.ll((told['box'][0]+told['box'][2])/2,(told['box'][1]+told['box'][3])/2)]
     for period in told['periods']:
         out=sheet(told,finds.of(period),period,marble,origin); path=world/f"history-{period['id']}.json"; path.write_text(finished.dumps(out)+'\n')
