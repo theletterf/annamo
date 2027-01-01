@@ -18,7 +18,8 @@
     "check:start": "node tools/checks/start_check.mjs",
     "check:imports": "depcruise src cities",
     "check:others": "node tools/checks/check_others.mjs",
-    "check:speed": "node tools/checks/speed_check.mjs"
+    "check:speed": "node tools/checks/speed_check.mjs",
+    "check:fps": "node tools/checks/fps_check.mjs"
   },
   "dependencies": {
     "@pmndrs/detect-gpu": "^6.0.37",

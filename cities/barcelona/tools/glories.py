@@ -8,8 +8,10 @@ path is paved with, the great lawn, the beds, playgrounds, dog runs and ponds st
 cities/barcelona/drawings/gloriesPlan.js with the outlines that cities/barcelona/drawings/gloriesPark.js plants and fences. What grows in a bed, and the
 winding bands on the Rambla dels Encants, are estimates. Safe to run again. Ponds are left out.
 Afterwards run tools/world/build_water.py and tools/passes/clear_lanes.py."""
-from tiles import origin
-import glob,json,math,sys
+from finished import Squares
+from overture import name,rows as fetched,tags
+from tiles import area,origin
+import json,math,sys
 from pathlib import Path
 import numpy as np,shapely
 from shapely.geometry import LineString,Point,Polygon,box,shape
@@ -17,18 +19,15 @@ from shapely.ops import unary_union
 import frame
 WORK=sys.argv[1]; WRITE='--write' in sys.argv; T=400
 def rows(l):
-    for r in json.load(open(f'{WORK}/{l}.json'))['rows']:
+    for r in fetched(WORK,l):
         g=r['geometry']; g=shape(g) if isinstance(g,dict) else shapely.from_wkt(g)
-        yield r['class'],(r.get('names') or {}).get('primary') or '',dict(r.get('source_tags') or {}),shapely.make_valid(shapely.transform(shapely.force_2d(g),lambda c:frame.many(c[:,0],c[:,1])))
+        yield r['class'],name(r),tags(r),shapely.make_valid(shapely.transform(shapely.force_2d(g),lambda c:frame.many(c[:,0],c[:,1])))
 polys=lambda g:[p for p in getattr(g,'geoms',[g]) for p in getattr(p,'geoms',[p]) if p.geom_type=='Polygon' and p.area>.8]
 use=list(rows('land_use')); infra=list(rows('infrastructure'))
 PARK=next(g for c,n,_,g in use if n=='Parc de les Glòries' and g.area>5e4)
-ring=lambda v,o:np.cumsum(np.array(v,float).reshape(-1,2),0)/10+o
-files={f:json.loads(Path(f).read_text()) for f in glob.glob('public/world/[-0-9]*_*.json')}
-near={k:t for d in files.values() for k,t in d.items() if box(*(int(v)*T for v in k.split('_')),*((int(v)+1)*T for v in k.split('_'))).intersects(PARK)}
-def poly(p,o): return shapely.make_valid(Polygon(ring(p[0],o),[ring(h,o) for h in p[1:] if len(h)>5])) if len(p[0])>5 else Polygon()
-PAVED=unary_union([poly(p,origin(k)) for k,t in near.items() for p in t['raised']]); PAVED=PAVED.buffer(.06).buffer(-.06)
-AREA=unary_union([PARK]+[g for c,n,t,g in use if c=='pedestrian' and (PARK.buffer(6).contains(g.centroid) or n=='Rambla dels Encants')]).intersection(PAVED).difference(unary_union([poly(p[0],origin(k)) for k,t in near.items() for p in t.get('pond',[])]))
+squares=Squares('public/world'); near={k:t for k,t in squares.tiles.items() if box(*(int(v)*T for v in k.split('_')),*((int(v)+1)*T for v in k.split('_'))).intersects(PARK)}
+PAVED=unary_union([area(p,origin(k)) for k,t in near.items() for p in t['raised']]); PAVED=PAVED.buffer(.06).buffer(-.06)
+AREA=unary_union([PARK]+[g for c,n,t,g in use if c=='pedestrian' and (PARK.buffer(6).contains(g.centroid) or n=='Rambla dels Encants')]).intersection(PAVED).difference(unary_union([area(p[0],origin(k)) for k,t in near.items() for p in t.get('pond',[])]))
 
 # ---- what lies on the ground, the smallest pieces on top
 NODE='Node de Biodiversitat'; AGORA='Àgora Berta Càceres'
@@ -73,7 +72,7 @@ for k,t in near.items():
                 a=np.round((np.array(r.coords)[:-1]-o)*10).astype(int); d=np.vstack([a[:1],np.diff(a,axis=0)]); d=d[np.r_[True,np.any(d[1:],axis=1)]]; v.append(d.ravel().tolist())
             keep.append([kind,v]); n+=1
     for kind,p in t.get('green',[]):
-        g=poly(p,o)
+        g=area(p,o)
         if kind in('pavers','smooth','band','bed','gravel','earth') or kind.startswith('rubber'): continue   # from an earlier run
         if not g.intersects(AREA): keep.append([kind,p]); continue
         if g.intersection(AREA).area<.02*g.area: keep.append([kind,p]); continue
@@ -102,6 +101,5 @@ src+='/** [kind of fence, line], open at the gates */\nexport const FENCES = [\n
 m=meridian.minimum_rotated_rectangle; src+=f'export const MERIDIAN = {js(r1(list(m.exterior.coords)[:-1]))};\n'
 if WRITE:
     Path('cities/barcelona/drawings/gloriesPlan.js').write_text(src)
-    for f,d in files.items():
-        if any(k in near for k in d): Path(f).write_text(json.dumps(d,separators=(',',':'),ensure_ascii=False))
+    squares.save(near)
     print('written',len(src),'bytes of plan')

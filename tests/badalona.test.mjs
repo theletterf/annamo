@@ -38,6 +38,7 @@ test('a house in Badalona is built like its time and its height', async () => {
   assert.ok(share('Centre', 7200, 6, 1968, brick) > .95); assert.ok(share('Gorg', 6300, 6, 1968, brick) < .05);
   assert.ok(share('el Raval', 6700, 6, 1968, brick) > .95 && share('el Raval', 100, 6, 1968, brick) < .9);
   assert.ok(share('Centre', 7200, 2, 1880, s => s[1] < 2.8) > .9);
+  assert.ok(share('Sant Antoni de Llefià', 4700, 6, 1968, brick) > .95 && share('Sant Antoni', 0, 6, 1968, brick) < .9);
 });
 test('nobody sits in the sea, under a shower or on a court', async () => {
   const { CAMPS, COURTS, SHOWERS, near } = await import('../cities/barcelona/drawings/sandPlan.js'); assert.ok(CAMPS.length > 200);

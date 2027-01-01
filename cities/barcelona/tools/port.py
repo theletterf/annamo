@@ -16,9 +16,9 @@ from shapely.geometry import Polygon, LineString
 from shapely.strtree import STRtree
 from PIL import Image
 import frame as G
+from overture import rows
 
 SRC = sys.argv[1]; OUT = 'public/world/port.json'
-rows = lambda n: json.load(open(f'{SRC}/{n}.json'))['rows']
 geom = lambda r: shapely.make_valid(shapely.transform(shapely.force_2d(shapely.geometry.shape(r['geometry'])), lambda c: G.many(c[:, 0], c[:, 1])))
 # pixels of the three crops the outlines were traced on: west and north edge in metres, pixels a metre
 CROP = dict(a=(-200, 2400, .85), b=(-1600, 3400, .75), c=(-2200, 6200, .75))
@@ -58,13 +58,13 @@ SHIPS = [('a', (918, 645), (836, 797), 0), ('a', (800, 905), (686, 1128), 0), ('
          ('b', (694, 1177), (630, 1298), 1), ('b', (586, 1412), (519, 1531), 1), ('b', (490, 1612), (432, 1733), 1),
          ('b', (787, 980), (737, 1072), 1), ('b', (573, 574), (553, 708), 2), ('b', (1136, 430), (1022, 519), 2)]
 
-lu = rows('land_use')
+lu = rows(SRC, 'land_use')
 industrial = shapely.union_all([geom(r) for r in lu if r.get('class') in ('industrial', 'works') and r['geometry']['type'] != 'Point'])
 shapely.prepare(industrial)
-buildings = rows('building')
+buildings = rows(SRC, 'building')
 solid = [geom(r) for r in buildings if r['geometry']['type'] != 'Point' and r.get('class') != 'storage_tank']
 half = dict(motorway=9, trunk=8, primary=7, secondary=6, tertiary=5, residential=4, unclassified=4, service=2.5)
-for r in rows('segment'):
+for r in rows(SRC, 'segment'):
     flags = r.get('road_flags') or []
     if r.get('subtype') == 'road' and r.get('class') in half and not any('is_tunnel' in f.get('values', []) for f in flags):
         solid.append(geom(r).buffer(half[r['class']]))
@@ -72,7 +72,7 @@ for r in rows('segment'):
 
 # tanks
 found = []
-for r in buildings + rows('infrastructure'):
+for r in buildings + rows(SRC, 'infrastructure'):
     if r.get('class') != 'storage_tank' or r['geometry']['type'] not in ('Polygon', 'MultiPolygon'): continue
     g = geom(r)
     rad = math.sqrt(g.area / math.pi)

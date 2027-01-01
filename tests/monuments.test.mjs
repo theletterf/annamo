@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 // textures need a browser; here only shapes and places matter
-registerHooks({ resolve: (s, c, next) => /\/(kit|textures)\.js$/.test(s) ? { url: 'data:text/javascript,export const ' + ['Sheet', 'drum', 'cap', 'box', 'ball', 'rod', 'tint', 'flat', 'patch', 'grain', 'GLASS', 'Work', 'front', 'solidMat', 'largest'].map(n => n + '=0').join() + ';export * as THREE from "' + import.meta.resolve('three') + '"', shortCircuit: true } : s.endsWith('.json') ? { ...next(s, { ...c, importAttributes: { type: 'json' } }), importAttributes: { type: 'json' } } : next(s, c) });
+registerHooks({ resolve: (s, c, next) => /\/(kit|textures|weathering)\.js$/.test(s) ? { url: 'data:text/javascript,export const ' + ['Sheet', 'drum', 'cap', 'box', 'ball', 'rod', 'tint', 'flat', 'patch', 'grain', 'weathered', 'GLASS', 'Work', 'front', 'solidMat', 'largest'].map(n => n + '=0').join() + ';export * as THREE from "' + import.meta.resolve('three') + '"', shortCircuit: true } : s.endsWith('.json') ? { ...next(s, { ...c, importAttributes: { type: 'json' } }), importAttributes: { type: 'json' } } : next(s, c) });
 const { unpack } = await import('../src/landmarks/models.js'), { BARRIERS, HOUSES, MONUMENTS, SIDES, replaced, spot, steps, taken } = await import('../cities/roma/monuments.js');
 const root = new URL('../cities/roma/', import.meta.url), read = f => JSON.parse(readFileSync(new URL(f, root), 'utf8')), names = Object.keys(MONUMENTS).sort(), files = names.map(n => n + '.json');
 

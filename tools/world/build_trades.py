@@ -8,6 +8,7 @@ front of the finished squares. A city with a better source overrides that in cit
 that returns such records (DATA is None if none was given).
 """
 import collections as C,json,os,re,sys
+from overture import name,rows
 from repo import own,world
 import frame as G
 from fronts import survey,fronts
@@ -18,8 +19,8 @@ def from_places(data,OUT):   # the records, how many each house got, and the pos
     walls=survey(OUT)[1]; front,FT,box=fronts(walls,OUT)
     # a name goes to the nearest street front, and only where it is likely still there
     out=[]; seen=set(); busy=C.Counter(); post=[]
-    for r in json.load(open(data+'/place.json'))['rows']:
-        n=' '.join(((r.get('names') or {}).get('primary') or '').split()); c=r.get('basic_category') or (r.get('taxonomy') or {}).get('primary') or ''; h=' '.join((r.get('taxonomy') or {}).get('hierarchy') or []); p=G.geom(r)
+    for r in rows(data,'place'):
+        n=' '.join(name(r).split()); c=r.get('basic_category') or (r.get('taxonomy') or {}).get('primary') or ''; h=' '.join((r.get('taxonomy') or {}).get('hierarchy') or []); p=G.geom(r)
         if not n or not box(p) or (r.get('confidence') or 0)<.6 or r.get('operating_status') in('permanently_closed','temporarily_closed') or SKIP.search(c): continue
         full=c+' '+((r.get('taxonomy') or {}).get('primary') or ''); k=next((k for k,e in SHOP if any(re.search(e,q) for q in full.split())),None)
         if k is None: continue

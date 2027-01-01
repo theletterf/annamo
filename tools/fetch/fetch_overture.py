@@ -1,7 +1,7 @@
 """Pull one bounding box out of Overture Maps, with its official client.
 python tools/fetch/fetch_overture.py outdir W S E N [layer ...]
 Writes outdir/LAYER.json as {"release": ..., "rows": [...]}: every column that has a value, the geometry as GeoJSON. Without
-layer names it fetches them all. OVERTURE_RELEASE=2026-12-16.0 asks for one release, else it is the latest."""
+layer names it fetches them all but `address`, which is large and has to be named. OVERTURE_RELEASE=2026-12-16.0 asks for one release, else it is the latest."""
 import json,os,sys
 import pyarrow.fs
 from overturemaps import record_batch_reader
@@ -9,6 +9,7 @@ from shapely import wkb
 from shapely.geometry import mapping
 
 LAYERS=['segment','building','building_part','land','land_use','water','infrastructure','place','division_area']
+NAMED=['address']   # only when asked for
 
 def latest():
     """The newest release in the public bucket. (The client would ask stac.overturemaps.org for this, which some networks do not reach.)"""
@@ -29,8 +30,8 @@ def rows(layer,box,release):
     return out
 
 def main(out,west,south,east,north,*only):
-    unknown=set(only)-set(LAYERS)
-    if unknown: sys.exit(f'No such layer: {", ".join(sorted(unknown))}. There are: {", ".join(LAYERS)}')
+    unknown=set(only)-set(LAYERS+NAMED)
+    if unknown: sys.exit(f'No such layer: {", ".join(sorted(unknown))}. There are: {", ".join(LAYERS+NAMED)}')
     release=os.environ.get('OVERTURE_RELEASE') or latest(); os.makedirs(out,exist_ok=True)
     for layer in only or LAYERS:
         found=rows(layer,(float(west),float(south),float(east),float(north)),release)

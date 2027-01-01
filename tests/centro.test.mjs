@@ -29,7 +29,7 @@ test('The map has every tile once, and every find lies on it', () => {
 });
 
 test('Marble plates know the districts of the old city', () => {
-  for (const [name] of city.hoods) if (name !== 'Città del Vaticano') assert.match(PLAQUES.hoods[name] ?? '', /^[RQZ]\. [IVX]+$/, name);
+  for (const [name] of city.hoods) if (name !== 'Città del Vaticano') assert.match(PLAQUES.hoods[name] ?? '', /^[RQZ]\. [IVXL]+$/, name);
 });
 
 test('City walls leave the streets open', () => {

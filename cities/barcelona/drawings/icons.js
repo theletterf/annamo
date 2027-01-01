@@ -1,9 +1,10 @@
 import { THREE, ball, box, merge, rod, tint } from '../../../src/shared/util.js';
 import { Sheet, Work } from '../../../src/landmarks/kit.js';
 import { grain } from '../../../src/buildings/textures.js';
+import { weathered } from '../../../src/landmarks/weathering.js';
 import { once } from '../../../src/landmarks/once.js';
 /* Monuments the map gives only an outline for, drawn to their real size. Each stands in its own axes: x along the front, z into the depth. */
-const mats = {}, mat = (k, o) => mats[k] ??= grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...o }), 3, .55, .5);
+const mats = {}, mat = (k, o) => mats[k] ??= weathered(grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .85, ...o }), 3, .55, .5), k === 'stone' ? { courses: 1 } : { amount: .4 });
 const put = (g, parts, x, z, deg, k = 'stone', o = {}) => { const m = new THREE.Mesh(merge(parts), mat(k, o)); m.castShadow = m.receiveShadow = true; m.position.set(x, 0, z); m.rotation.y = -deg * Math.PI / 180; g.add(m); return m; };
 const cyl = (r0, r1, h, x, y, z, c, seg = 16, turn = 0) => tint(new THREE.CylinderGeometry(r1, r0, h, seg).rotateY(turn).translate(x, y + h / 2, z), c), pyr = (w, h, x, y, z, c) => cyl(w / Math.SQRT2, .02, h, x, y, z, c, 4, Math.PI / 4), dome = (r, h, x, y, z, c, seg = 24) => tint(new THREE.SphereGeometry(r, seg, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h / r, 1).translate(x, y, z), c);
 /** A wall with an arch through it. */

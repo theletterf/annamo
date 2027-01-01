@@ -6,7 +6,7 @@ import { loadIndustry } from '../buildings/factories.js';
 import { setPortGround } from './portGround.js';
 import { setPlaces, setUses } from '../buildings/places.js';
 import { setSeen } from '../buildings/quarters.js';
-import { setTrades } from '../buildings/shops.js';
+import { setTrades } from '../buildings/shopRecords.js';
 import { setSkins } from '../buildings/skin.js';
 import { setBotany } from '../nature/nature.js';
 import { land } from '../shared/land.js';

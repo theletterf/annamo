@@ -119,7 +119,7 @@ export const EUR = Object.fromEntries([
   ...all([7997192, 7410227, 511444, 1866844, 652489, 4688321, 5592472], flatRoof(aqua)), ...all([402354, 6896168, 1677975, 2676031, 8526079], flatRoof(steel)), ...all([3861839, 7973486, 8598228, 6034297, 5408860, 6847450, 2258663, 4768262], flatRoof(stoneBands)),
   [2567977, flatRoof(black)], [7180369, flatRoof(loggias)], [6698393, flatRoof(mall)],
   [5460703, church(5460703, { color: 0, look: [-.65, -.76], wide: 14 })], ...all([555598, 8424259], clad(plainBrick, '#a5674a')), front(3467394, [-.9, .45], 18, 0), front(5906107, [-1, 0], 20, 1),
-  ...[[7429240, 0], [7643575, 0], [8080306, 0], [3379631, 1], [1402156, 2], [7008746, 0], [240245, 1], [5021183, 0], [598653, 2], [8279057, 0], [4906194, 1]].map(([b, k]) => [b, flatRoof(modern[k])]),
+  ...[[7429240, 0], [7643575, 0], [8080305, 0], [3379631, 1], [1402156, 2], [7008746, 0], [240245, 1], [5021183, 0], [598653, 2], [8279057, 0], [4906194, 1]].map(([b, k]) => [b, flatRoof(modern[k])]),
 ]);
 /** Far blocks that would stand inside the dome or around the stem of the Mushroom. */
 export const enclosed = (x, z, h) => h > 30 && [PETER, FUNGO].some(p => Math.hypot(p[0] - x, p[1] - z) < 8);

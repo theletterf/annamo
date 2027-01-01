@@ -5,20 +5,20 @@ A file years.json beside the plan (a house's number and the year it was built, f
 usage: python tools/world/enlarge.py base plan.json heights.npz [world]      base: the world from before the merge. May be run again:
 do so after restand.py, twins.py and clear_lanes.py --write, then build_lamps.py, beaches.py, water.py and seafront.py, and last of all
        python tools/world/enlarge.py keep base plan.json [world]      which puts back what those changed outside the plan"""
-import sys,os,json,glob,math,collections as C,numpy as np
-from shapely.geometry import Polygon,Point
+import sys,os,json,math,collections as C,numpy as np
+from shapely.geometry import Polygon
+from finished import each,square_files
 import pieces, build_far as B
 from paper_buildings import paint_spills
 T,PX=B.T,B.PX; STEPS='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_'   # as in build_uses.py: three years a letter
 load=lambda f:json.load(open(f))
 def dump(d,f): json.dump(d,open(f,'w'),separators=(',',':'),ensure_ascii=False)
-squares=lambda W:{k:t for f in glob.glob(W+'/*_*.json') if os.path.basename(f)[:-5].replace('-','').replace('_','').isdigit() for k,t in load(f).items()}
+squares=lambda W:dict(each(W))
 def keep(base,planned,world='public/world'):
     """restand.py, twins.py, clear_lanes.py, beaches.py and water.py go over the whole city: what they changed outside the plan is put back."""
     mine={f'{i}_{j}' for i,j in load(planned)['tiles']}
-    for f in glob.glob(base+'/*_*.json'):
+    for f in square_files(base):
         n=os.path.basename(f)
-        if n.startswith('far') or not n[:-5].replace('-','').replace('_','').isdigit(): continue
         a,b=load(f),load(f'{world}/{n}'); o={k:t if k in mine or k not in a else a[k] for k,t in b.items()}
         if o!=b: open(f'{world}/{n}','w').write(open(f).read()) if o==a else dump(o,f'{world}/{n}')
     a,b=load(base+'/water.json'),load(world+'/water.json'); own=mine|{'shore'}; o={k:v for k,v in b.items() if k in own}|{k:v for k,v in a.items() if k not in own}   # shore.png is made anew for the grown map

@@ -3,7 +3,8 @@
 //   node tools/world/courier.mjs --write    and writes world/courier.json
 // The doors are named in COURIER of the city's facts.js, by the name of a public building in world/places.json. Run it again
 // after streets or public buildings change. Neither a door nor a route may lie on a highway: those roads, the tunnels and
-// their ramps carry heights of their own in the squares, and are left out here with everything called like one.
+// their ramps carry heights of their own in the squares, and are left out here with everything called like one. Where
+// ordinary streets have such heights as well (STREETS_OVERHEAD in facts.js), only the name counts.
 import {readFileSync,readdirSync,writeFileSync} from 'node:fs';
 import {chosen,load,worldOf} from '../city.mjs';
 import {highway} from '../../src/player/courier.js';
@@ -21,7 +22,7 @@ for(const f of readdirSync(world)) if(/^-?\d+_-?\d+\.json$/.test(f)) for(const [
   for(const u of t.units??[]) { let x=0,z=0; const p=[]; for(let k=0;k<u[6][0].length;k+=2) p.push([ox+(x+=u[6][0][k])*.1,oz+(z+=u[6][0][k+1])*.1]); walls.push(p); }
   for(const [a,b,one,width,name,run,lanes,,ys] of t.edges??[]) {
     let x=0,z=0; const p=[]; for(let k=0;k<run.length;k+=2) p.push([ox+(x+=run[k])*.1,oz+(z+=run[k+1])*.1]);
-    if(highway(name,ys)) { fast.push(p); continue; }
+    if(highway(name,city.facts.STREETS_OVERHEAD ? undefined : ys)) { fast.push(p); continue; }
     if(!p.every(inside)) continue;
     const e={a:a.join(),b:b.join(),one,name,p,L:span(p),lanes:lanes.length,width:width*.1}; streets.push(e);
     const add=(n,o)=>nodes.has(n) ? nodes.get(n).push(o) : nodes.set(n,[o]); add(e.a,{to:e.b,e,way:1}); if(!one) add(e.b,{to:e.a,e,way:-1});

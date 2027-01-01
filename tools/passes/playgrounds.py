@@ -7,12 +7,12 @@ in the list. A thing moves up to 3 m, or becomes a smaller one, to stay clear of
 The squares then hold `play`: [x, z in decimetres, turn in hundredths, kind, tone]; kinds are the order of KINDS, as in src/street/playPlaces.js. May be run again:
 it replaces what it set. Another city (CITY=<city>) has no such list and WORK is not read: its play areas are those of its map, and each gets what a play
 area of like size has in Barcelona's finished squares. That is an estimate. Run it after anything that changes pavements, lawns or furniture, such as tools/passes/clear_lanes.py."""
-from tiles import origin, poly, run
+from finished import Squares
+from tiles import ground_edges,origin,outlines,pack,poly,run,tile_of
 from repo import own,world
-import collections as C,glob,json,math,os,sys
+import collections as C,json,math,os,sys
 import numpy as np,shapely
 from shapely import STRtree
-from shapely.affinity import affine_transform
 from shapely.geometry import LineString,Point,Polygon,box
 from shapely.ops import unary_union
 WORK=sys.argv[1]; WRITE='--write' in sys.argv; CITY=os.environ.get('CITY') or 'barcelona'
@@ -24,7 +24,7 @@ KINDS=dict(tower=(4.9,2.7,.6),bridge=(7,2.8,.6),toddler=(3.7,1.6,.5),rider=(1,.5
 NAMES=list(KINDS); SMALLER=dict(bridge='tower',tower='toddler',highslide='slide',swings='swing',swing='basket',pyramid='dome',dome='arch',zipline='beams',sandbox='sandtable',beams='panel')
 
 city=own(CITY,'playgrounds')
-FILES={f:json.load(open(f)) for f in sorted(glob.glob(WORLD+'[-0-9]*_*.json'))}; W={k:t for d in FILES.values() for k,t in d.items()}
+squares=Squares(WORLD); W=squares.tiles
 # ---- the ground
 SOFT=[]; PLAY=[]; PAVE=[]; HOUSE=[]; WET=[]; BAR=[]
 FURN=dict(bench=1.1,bus=2.4,flag=.5,rack=2,fount=.9,basket=.6,table=1.5,kiosk=2.3,signal=.6,bins=1.2,dock=1.2); CAR=2.2
@@ -33,12 +33,11 @@ for k,t in W.items():
     for c,p in t.get('green',[]):
         g=poly(p,o)
         if not g.is_empty: (PLAY if c=='playground' else SOFT).append(g)
-    PAVE+=[g for p in t.get('raised',[]) if not(g:=poly(p,o)).is_empty]; HOUSE+=[g.buffer(.5) for u in t.get('units',[]) if not(g:=poly(u[6],o)).is_empty]; WET+=[g.buffer(.4) for p in t.get('pond',[]) if not(g:=poly(p[0],o)).is_empty]
+    PAVE+=outlines(t.get('raised',[]),o); HOUSE+=[g.buffer(.5) for g in outlines((u[6] for u in t.get('units',[])),o)]; WET+=[g.buffer(.4) for g in outlines((p[0] for p in t.get('pond',[])),o)]
     for kind,l in t.get('things',{}).items(): BAR+=[Point(r[0]/10+o[0],r[1]/10+o[1]).buffer(FURN.get(kind,1),quad_segs=3) for r in l]
     for r in t.get('trees',[]): BAR.append(Point(r[0]/10+o[0],r[1]/10+o[1]).buffer(.6,quad_segs=3))
     for name,r0 in(('lamps',.5),('signs',.4)): BAR+=[Point(r[0]/10+o[0],r[1]/10+o[1]).buffer(r0,quad_segs=3) for r in t.get(name,[])]
-    for e in t.get('edges',[]):
-        if len(e)>8 and e[8]: continue
+    for e in ground_edges(t):
         p=run(e[5],o)
         if len(p)>1:
             for v in e[6]: BAR.append((LineString(p).offset_curve(v/10) if v else LineString(p)).buffer(CAR,cap_style='flat'))
@@ -56,18 +55,16 @@ park=city.drawn() if city else Polygon()   # what is drawn by hand, with its own
 ring,areas,listed_rows=city.areas(WORK) if city else ({},{},0)
 stat=C.Counter(); tree=STRtree(PLAY); sites=[]
 parts=lambda g:[p for p in shapely.get_parts(g) if p.geom_type=='Polygon' and p.area>4]
-def delta(r,o):
-    q=np.round((np.array(r.coords)[:-1]-o)*10).astype(int); q=q[np.r_[True,np.any(np.diff(q,axis=0),axis=1)]]; return np.diff(q,axis=0,prepend=0).ravel().tolist()
 def lay(g):
     a,b,c,d=g.bounds
     for i in range(int(a//400),int(c//400)+1):
         for j in range(int(b//400),int(d//400)+1):
             if (t:=W.get(f'{i}_{j}')) is None: continue
-            for p in parts(g.intersection(box(i*400,j*400,i*400+400,j*400+400))): t.setdefault('green',[]).append(['playground',[delta(p.exterior,origin(f'{i}_{j}')),*(delta(h,origin(f'{i}_{j}')) for h in p.interiors)]])
+            for p in parts(g.intersection(box(i*400,j*400,i*400+400,j*400+400))): t.setdefault('green',[]).append(['playground',pack(p,origin(f'{i}_{j}'))])
 for n,g in sorted(ring.items()):
     c=g.centroid
     if park.intersects(g): stat['areas in the Parc de les Glòries, drawn by hand']+=1; continue
-    if f'{math.floor(c.x/400)}_{math.floor(c.y/400)}' not in W: stat['areas outside the map']+=1; continue
+    if tile_of(c.x,c.y) not in W: stat['areas outside the map']+=1; continue
     seen=unary_union([PLAY[i] for i in tree.query(g)]); had=g.intersection(seen)
     if had.area>.3*g.area: sites.append((n,g.intersection(seen.buffer(.06).buffer(-.05)))); stat['areas already there']+=1; continue
     ground=soft(g).union(pave(g)); free=g.intersection(ground).difference(house(g)).difference(wet(g)); road=bars(g); free=unary_union(parts(free.buffer(-.2).buffer(.2)))
@@ -78,13 +75,11 @@ for n,g in sorted(ring.items()):
 def models():
     """Play areas of Barcelona's squares with what stands in them: [outline, kinds]. Those cut by the edge of a square are left out."""
     out=[]
-    for f in sorted(glob.glob(MODEL+'[-0-9]*_*.json')):
-        for t in json.load(open(f)).values():
-            if not t.get('play'): continue
-            at=[Point(r[0]/10,r[1]/10) for r in t['play']]
-            for c,p in t['green']:
-                if c!='playground' or (g:=poly(p,np.zeros(2))).is_empty or g.bounds[0]<.5 or g.bounds[1]<.5 or g.bounds[2]>399.5 or g.bounds[3]>399.5: continue
-                if l:=[NAMES[r[3]] for r,q in zip(t['play'],at) if g.contains(q)]: out.append((g,l))
+    for t in Squares(MODEL).tiles.values():
+        if not t.get('play'): continue
+        at=[Point(r[0]/10,r[1]/10) for r in t['play']]
+        whole=[g for g in outlines((p for c,p in t['green'] if c=='playground'),0) if min(g.bounds)>=.5 and max(g.bounds)<=399.5]
+        out+=[(g,l) for g in whole if (l:=[NAMES[r[3]] for r,q in zip(t['play'],at) if g.contains(q)])]
     return out
 LIKE=[] if city else models(); listed=[ring[n] for n in ring] if city else [g for g,_ in LIKE]; listing=STRtree(listed if city else []); names=list(ring) if city else list(range(len(LIKE))); size=np.array([g.area for g in listed]); extra=[]
 for g in shapely.get_parts(unary_union([p.buffer(.06) for p in PLAY]).buffer(-.05)):   # areas on the edge of a square lie in two parts
@@ -99,18 +94,16 @@ def place(kind,area,room,set_,way,rnd):
     """The roomiest of many spots, first with all the air the thing should have, then with less."""
     a,b,c,d=room.bounds
     if room.is_empty: return None
+    ok=room.buffer(-min(KINDS[kind][:2])/2)
+    if ok.is_empty: return None
+    shapely.prepare(ok); shapely.prepare(room)
     for air,share in((1.,1),(.6,.7),(.25,.35)):
-        ok=room.buffer(-min(KINDS[kind][:2])/2)
-        if ok.is_empty: return None
-        shapely.prepare(ok); shapely.prepare(room); P=rnd.uniform((a,b),(c,d),(500,2)); P=P[shapely.contains_xy(ok,P)][:90]; best=None
-        for x,z in P:
-            for turn in((rnd.uniform(0,math.tau),) if kind in FREE else (way,way+math.pi/2)):
-                turn+=rnd.integers(2)*math.pi
-                if not room.contains(foot(kind,x,z,turn)): continue
-                f=foot(kind,x,z,turn,air,KINDS[kind][2]*share+.3); 
-                if any(f.intersects(q) for q in set_): continue
-                p=foot(kind,x,z,turn); gap=min([p.distance(q) for q in set_],default=3); score=min(gap,3)+min(area.exterior.distance(p) if area.geom_type=='Polygon' else 1,1.2)+rnd.random()*.8
-                if best is None or score>best[0]: best=(score,x,z,turn)
+        P=rnd.uniform((a,b),(c,d),(500,2)); P=P[shapely.contains_xy(ok,P)][:90]; best=None
+        for x,z,turn in((x,z,turn+rnd.integers(2)*math.pi) for x,z in P for turn in((rnd.uniform(0,math.tau),) if kind in FREE else (way,way+math.pi/2))):
+            p=foot(kind,x,z,turn); wide=foot(kind,x,z,turn,air,KINDS[kind][2]*share+.3)
+            if not room.contains(p) or any(wide.intersects(q) for q in set_): continue
+            gap=min([p.distance(q) for q in set_],default=3); score=min(gap,3)+min(area.exterior.distance(p) if area.geom_type=='Polygon' else 1,1.2)+rnd.random()*.8
+            if best is None or score>best[0]: best=(score,x,z,turn)
         if best: return best[1:]
     return None
 SHIFTS=[(0,0)]+[(r*math.cos(a),r*math.sin(a)) for r in(.35,.7,1.1,1.6,2.2,3.) for a in np.arange(0,math.tau,math.tau/max(8,int(r*8)))]
@@ -150,8 +143,4 @@ for k,l in out.items(): W[k]['play']=l
 for k,v in stat.items(): v and print(v,k)
 print(dict(count)); moved and print('moved, in metres: half less than %.1f, nine of ten less than %.1f'%tuple(np.quantile(moved,(.5,.9)))); print('of',listed_rows,'rows; most in a square',max(map(len,out.values())),'; bytes',sum(len(json.dumps(l,separators=(',',':'))) for l in out.values()))
 if WRITE:
-    for f,d in FILES.items():
-        s=json.dumps(d,ensure_ascii=False,separators=(',',':'))
-        old=open(f).read()
-        if old.endswith('\n'): s+='\n'
-        if s!=old: open(f,'w').write(s)
+    squares.save()

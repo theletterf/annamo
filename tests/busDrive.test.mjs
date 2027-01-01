@@ -83,7 +83,7 @@ test('Real V5 and 65 corridors stay off the kerb on shipped tiles',()=>{
   const data=world('buses.json');
   const net=new Transit(data);
   for(const [label,pathIdx,s0,s1,limit] of [['V5',158,5025,5385,.10],['65',88,12065,12425,.03]]){
-    const pts=net.paths[pathIdx], c={s:s0,v:8}; let steps=0, kerb=0;
+    const pts=net.path(pathIdx), c={s:s0,v:8}; let steps=0, kerb=0;
     while(c.s<s1){
       const [x,z]=point(pts,c.s); c.v=Math.min(10,cornering(pts,c.s)); c.s+=c.v/30;
       if(!steer(c,pts,1/30,near(x,z),raised)) continue;

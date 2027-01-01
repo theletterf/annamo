@@ -7,8 +7,10 @@ of quadkeys 120222232 and 120222233) says from the air that the building stands,
 rough to build from: rail yards, pitches and bare ground are among them. A building is added when three quarters of it are free in the
 game, and either the air pictures show it or the map gives its floors or height. Roadways are kept clear. House numbers start at FIRST.
 """
+from finished import Squares
+from relief import ground
 from tiles import origin
-import collections,glob,gzip,json,math,sys
+import collections,gzip,json,math,sys
 from pathlib import Path
 import numpy as np,osmium,shapely,shapely.wkb
 from shapely.geometry import LineString,Point,Polygon
@@ -19,9 +21,7 @@ from skyline import refresh
 T=400; FIRST=20_000_000; W=Path('public/world')
 SKIP={'roof','ruins','construction','collapsed','carport','greenhouse','tent','container','no','bridge','grandstand','storage_tank','proposed'}
 city=json.loads((W/'city.json').read_text())
-files={f:json.loads(Path(f).read_text()) for f in sorted(glob.glob(str(W/'[-0-9]*_*.json')))}
-at={k:t for d in files.values() for k,t in d.items()}
-at={k:t for k,t in at.items() if t.get('hoods')}   # the empty squares past the edge stay empty
+squares=Squares(W); at={k:t for k,t in squares.tiles.items() if t.get('hoods')}   # the empty squares past the edge stay empty
 for t in at.values(): t['units']=[u for u in t.get('units',[]) if u[2]<FIRST]
 pts=lambda r,o:np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o
 U=[]; top=[]
@@ -71,9 +71,9 @@ for id,tag,g in found:
     for p in pieces(q.buffer(-.4,join_style=2).buffer(.4,join_style=2).simplify(.25)):
         if p.area>40: new.append((id,Polygon(p.exterior,[r for r in p.interiors if Polygon(r).area>12]),h,max(1,round((h-1.2)/3.2)) if not lv else int(lv),tag))
     stat['added']+=1
-L=json.loads((W/'heights.json').read_text()); nx,nz=L['nx'],L['nz']; D=np.array(L['d'][:nx*nz]).reshape(nz,nx); D[:,0]=np.cumsum(D[:,0]); G=np.cumsum(D,1)/10
-def ground(p): i,j=p[:,0]/16-L['x0'],p[:,1]/16-L['z0']; return float(np.median(G[np.clip(np.round(j).astype(int),0,nz-1),np.clip(np.round(i).astype(int),0,nx-1)]))
-N=[p for _,p,*_ in new]; NT=STRtree(N); base=[ground(np.array(p.exterior.coords)) for p in N]; ids={i:FIRST+n for n,i in enumerate(sorted({r[0] for r in new}))}; touched=set()
+G,L=ground(W); nz,nx=G.shape
+def under(p): i,j=p[:,0]/16-L['x0'],p[:,1]/16-L['z0']; return float(np.median(G[np.clip(np.round(j).astype(int),0,nz-1),np.clip(np.round(i).astype(int),0,nx-1)]))
+N=[p for _,p,*_ in new]; NT=STRtree(N); base=[under(np.array(p.exterior.coords)) for p in N]; ids={i:FIRST+n for n,i in enumerate(sorted({r[0] for r in new}))}; touched=set()
 B=json.loads((W/'botany.json').read_text()); lamps=json.loads((W/'lights.json').read_text()); gone=collections.Counter()
 for n,(id,p,h,fl,tag) in enumerate(new):
     c=p.centroid; key=f'{int(c.x//T)}_{int(c.y//T)}'; t=at.get(key)
@@ -104,8 +104,7 @@ for n,(id,p,h,fl,tag) in enumerate(new):
 print(dict(stat)); print(len(new),'volumes in',len(touched),'tiles; cleared',{k:v for k,v in gone.items() if v})
 if '--dry' not in sys.argv:
     put=lambda p,d:Path(p).write_text(json.dumps(d,separators=(',',':'),ensure_ascii=False))
-    for f,d in files.items():
-        if touched&set(d): put(f,d)
+    squares.save(touched)
     put(W/'botany.json',B); put(W/'lights.json',lamps); refresh(W,touched)
     import cv2,pieces as paper; X0,Z0,X1,Z1=city['rect']; PX=paper.PX; im=paper.read_map(W)   # and on the paper map
     for _,p,*_ in new: cv2.fillPoly(im,[np.round((np.array(p.exterior.coords)-(X0,Z0))/PX*16).astype(np.int32)],(0xa0,0xb9,0xcd),lineType=cv2.LINE_AA,shift=4)

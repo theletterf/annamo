@@ -38,11 +38,13 @@ import { turbineHall } from './drawings/xemeneies.js';
 import { mercat } from './drawings/mercat.js';
 import { parish, firstTownHall, townHall, brickCorner } from './drawings/santadria.js';
 import { firaHall, firaWalk, bellvitge, hermitage } from './drawings/hospitalet.js';
+import { terminal, bridgeHead, HEADS } from './drawings/airport.js';
 import * as front from './drawings/passeig.js';
 import * as gorg from './drawings/gorg.js';
 import * as south from './drawings/gorgSouth.js';
 import { rocks } from './drawings/seafront.js';
 import { museum, santaMaria, station, vila } from './drawings/badalonaTown.js';
+import { palauEsports } from './drawings/palauEsports.js';
 import { temple15 } from './drawings/temple15.js';
 import { TAKEN, takes } from './drawings/placedPlan.js';
 import { ironHall, santaCaterina, boqueria, macba, liceu, palauMusica } from './drawings/halls.js';
@@ -57,6 +59,8 @@ const near = (x, z, r) => u => Math.hypot(u.x - x, u.z - z) < r;
 /** Breakwaters by their numbers on the map, which calls them houses of one floor. */
 export const REEFS = [1665054, 2692322, 3229662, 4460540, 7860556, 8434324, 4837995, 3379875, 687040, 2231652, 8110800, 1127620, 2707471, 2121101, 2638449, 2015052, 6492782, 7290169];
 export const LANDMARKS = {
+  ...Object.fromEntries(HEADS.map(b => [b, { build: bridgeHead }])),
+  4569829: { build: terminal }, 2990632: { build: terminal }, 7008181: { build: terminal }, // the terminals of the airport
   2616818: { build: vicCathedral }, // Sant Pere of Vic, see drawings/vic.js
   ...MARKETS,
   ...BUILDINGS,
@@ -92,7 +96,7 @@ export const LANDMARKS = {
   2279431: { build: south.halls }, 8246441: { build: south.halls }, 6404904: { build: south.halls }, 7919013: { build: south.halls }, 449071: { build: south.halls }, 6451048: { build: south.halls }, 5002217: { build: south.halls }, 7434604: { build: south.halls },
   8100177: { build: south.silverBox }, 6506107: { build: south.redHall }, 2124291: { build: south.rustHall }, 7632191: { build: south.rustHall }, 5060839: { build: south.rustHall }, 2087534: { build: south.rustHall },
   4958297: { build: south.whiteFlats }, 2824686: { build: south.whiteFlats }, 7277025: { build: south.whiteFlats }, 4160071: { build: south.darkTower }, 488502: { build: south.cubes }, 932979: { build: south.boatShed }, 1540700: { build: south.quayRow },
-  925328: { build: vila }, 810450: { build: station }, 426624: { build: museum }, 1609892: { build: santaMaria }, 6141571: { build: temple15 },
+  925328: { build: vila }, 810450: { build: station }, 426624: { build: museum }, 1609892: { build: santaMaria }, 5252002: { build: palauEsports }, 6141571: { build: temple15 },
   7012167: { build() {}, open: true }, // the breakwater of Badalona's marina, no house
   4965023: { build: caixaForum }, 125073: { build: caixaTrees, open: true }, 6224741: { build: tresDragons }, 3663924: { build: drassanes },
   790986: { build: palauGuell }, 2634141: { build: lleoMorera }, 6104686: { build: fundacioMiro },

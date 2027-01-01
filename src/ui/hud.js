@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { nearby } from '../buildings/places.js';
 import { formatDistance, recordTrail } from './mapSearch.js';
 import { mini, streetFinder } from './ui.js';
@@ -20,13 +21,13 @@ export function makeHud({ $, drone, trip, me, city, tiles, store, say, sound, ar
   const fast = v => { speed.textContent = Math.round(v * 3.6); };
 
   /** Whether the rider is off the streets. */
-  const aloft = () => flight.elevated || me.travel === 'drone';
+  const aloft = () => flight.elevated || powered(me.travel);
   function wings() {
-    if (me.travel === 'drone') {
+    if (powered(me.travel)) {
       const { home } = drone;
       lift.hidden = takeoff.hidden = true;
       instruments.hidden = false;
-      instruments.textContent = `${Math.max(0, Math.round(me.h))} m up · ${formatDistance(Math.hypot(me.x - home.x, me.z - home.z))} from you`;
+      instruments.textContent = `${Math.max(0, Math.round(me.h))} m up · ${formatDistance(Math.hypot(me.x - home.x, me.z - home.z))} from ${me.travel === 'vortex' ? 'launch' : 'you'}`;
       return;
     }
     if (me.travel !== 'glider' && me.travel !== 'foot') return;

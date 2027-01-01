@@ -9,20 +9,22 @@ of forty pavilions then ends up under the street at one end and in the air at th
 other keep one height, and each such group gets the ground along its own walls. Walls beside a group that moved are measured again,
 and so are the walls of a volume that has a gap or shows its back to the street.
 """
-import collections,glob,json,math,sys
+import collections,json,math,sys
 from pathlib import Path
 import numpy as np,shapely
+from finished import Squares
+from volumes import joined
+from relief import grid
 from repo import world
+from tiles import origin,run,walls
 from shapely.geometry import Polygon
 from shapely.strtree import STRtree
 
-WORLD=Path(world()); T=400; SLACK=1.2   # metres a group may be off before it is moved
+WORLD=Path(world()); SLACK=1.2   # metres a group may be off before it is moved
 SHIFT=.8    # with --since: metres the ground has to have gone up or down before a group follows
 L=json.loads((WORLD/'heights.json').read_text()); nx,nz=L['nx'],L['nz']
-def grid(L):
-    D=np.array(L['d'][:nx*nz]).reshape(nz,nx); D[:,0]=np.cumsum(D[:,0]); return np.cumsum(D,1)/10
-G=grid(L)
-SINCE=grid(json.loads(Path(sys.argv[sys.argv.index('--since')+1]).read_text())) if '--since' in sys.argv else None
+G=grid(L['d'],nx,nz)/10
+SINCE=grid(json.loads(Path(sys.argv[sys.argv.index('--since')+1]).read_text())['d'],nx,nz)/10 if '--since' in sys.argv else None
 # quays under the streets round them, tools/passes/harbor.py: a ground of their own inside each ring
 quays=WORLD/'harbor.json'; quays=json.loads(quays.read_text()).values() if quays.exists() else []; low=G.copy()
 for b in quays:
@@ -35,24 +37,15 @@ def lie(G,x,z):
     """As H() in src/shared/land.js: a 16 m grid of flat triangles."""
     u=x/16-L['x0']; v=z/16-L['z0']; i=np.clip(u.astype(int),0,nx-2); j=np.clip(v.astype(int),0,nz-2); a=np.clip(u-i,0,1); b=np.clip(v-j,0,1); p,q,r,t=G[j,i],G[j,i+1],G[j+1,i],G[j+1,i+1]
     return np.where(a>=b,p+a*(q-p)+b*(t-q),p+b*(r-p)+a*(t-r))
-files={f:json.loads(Path(f).read_text()) for f in sorted(glob.glob(str(WORLD/'[-0-9]*_*.json')))}
+squares=Squares(WORLD)
 U=[]
-for f,d in files.items():
-    for key,t in d.items():
-        ox,oz=(int(v)*T for v in key.split('_'))
-        for u in t.get('units',[]):
-            R=[]
-            for r in u[6]: a=np.array(r,float).reshape(-1,2); R.append(np.cumsum(a,0)/10+(ox,oz))
-            U.append((u,ox,oz,R))
+for key,t in squares.tiles.items():
+    o=origin(key); U+=[(u,*o.tolist(),[run(r,o) for r in u[6]]) for u in t.get('units',[])]
 polys=[shapely.make_valid(Polygon(R[0],[h for h in R[1:] if len(h)>2])) if len(R[0])>2 else Polygon() for *_,R in U]
 tree=STRtree(polys); base=np.array([u[0][4]/10 for u in U]); h=np.array([u[0][0]/10 for u in U]); house=np.array([u[0][2] for u in U])
 # volumes of a house that touch are one group
-root=list(range(len(U)))
-def find(i):
-    while root[i]!=i: root[i]=root[root[i]]; i=root[i]
-    return i
 A,B=tree.query(polys,predicate='dwithin',distance=.25); m=(house[A]==house[B])&(A<B)
-for a,b in zip(A[m],B[m]): root[find(a)]=find(b)
+groups=joined(len(U),zip(A[m].tolist(),B[m].tolist()))
 def sides(i):
     """The walls of a volume with the outside on the known side, a point every 1.6 m."""
     for k,R in enumerate(U[i][3]):
@@ -65,16 +58,9 @@ def sides(i):
             d=(e-a)/l; n=max(1,round(l/1.6)); t=(np.arange(n)+.5)/n*l; yield a,d,l,n,a+d*t[:,None]+np.array([d[1],-d[0]])*.45
 def old(i):
     """The walls as shipped: start, end, foot, kind."""
-    c=U[i][0][7]; ox,oz=U[i][1:3]; o=[]; a=0; fresh=True
-    while a<len(c):
-        if fresh: x,z=c[a],c[a+1]; a+=2; fresh=False; continue
-        if c[a]==9999: a+=1; fresh=True; continue
-        dx,dz,lo,k=c[a:a+4]; a+=4; o.append((x/10+ox,z/10+oz,(x+dx)/10+ox,(z+dz)/10+oz,lo/10,k)); x+=dx; z+=dz
-    return o
-groups=collections.defaultdict(list)
-for i in range(len(U)): groups[find(i)].append(i)
+    ox,oz=U[i][1:3]; return [(x/10+ox,z/10+oz,(x+dx)/10+ox,(z+dz)/10+oz,lo/10,k) for x,z,dx,dz,lo,k in walls(U[i][0][7])]
 new=base.copy(); moved=set(); n=0
-for g in groups.values():
+for g in groups:
     P=[]; Q=[]
     for i in g:
         for x0,z0,x1,z1,lo,k in old(i):
@@ -133,4 +119,4 @@ for i in todo:
     u[7]=c; u[4]=dm(new[i])
 print(len(todo),'volumes measured again')
 if '--dry' not in sys.argv:
-    for f,d in files.items(): Path(f).write_text(json.dumps(d,ensure_ascii=False,separators=(',',':')))
+    squares.save()

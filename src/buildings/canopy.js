@@ -24,3 +24,15 @@ export function openRoof(t, u) {
   for (const [list, material] of [[parts, paint], [lamps, light]]) if (list.length) { const mesh = new THREE.Mesh(merge(list), material); mesh.castShadow = mesh.receiveShadow = material === paint; t.own(mesh); }
   return true;
 }
+
+// A house over a street: tools/passes/under_houses.py gives it 6 in the fourth place, and walls that begin above the traffic.
+export const OVER = 6;
+const concrete = new THREE.MeshStandardMaterial({ color: '#8f8d86', roughness: .95 });
+/** How far over its base a house begins. */
+export const footOf = u => u.pub === OVER ? Math.min(...u.walls.map(w => w[4])) : 0;
+/** What one sees of it from below. */
+export function underside(t, u) {
+  const V = r => { const p = []; for (let i = 0; i < r.length; i += 2) p.push(new THREE.Vector2(r[i], r[i + 1])); return p; };
+  const shape = new THREE.Shape(V(u.rings[0])); for (const h of u.rings.slice(1)) shape.holes.push(new THREE.Path(V(h)));
+  const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(Math.PI / 2).translate(0, u.base + u.foot, 0), concrete); mesh.receiveShadow = true; t.own(mesh);
+}

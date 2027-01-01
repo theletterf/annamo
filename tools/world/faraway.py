@@ -3,9 +3,10 @@ together, and the 400 m tiles that takes. Unlike `registry_survey.py plan` it ta
 usage: python tools/world/faraway.py plan overture_dir OUT "Vic"     then look at OUT/plan.json
        python tools/world/faraway.py ready OUT                    after build_far.py: the files the passes and the game expect in public/world
        python tools/world/faraway.py finish OUT                   last: the year each house was built (tools/world/faraway.sh runs it all)"""
-import sys,os,json,glob,shapely
+import sys,os,json,shapely
 from shapely.geometry import box
 from shapely.ops import unary_union
+from finished import each
 import frame as G, registry_survey as RS
 T=G.TILE
 def plan(ov,out,town):
@@ -29,9 +30,8 @@ def ready(work):
     for n,d in(('buses',{'paths':[]}),('metro',[]),('botany',{}),('facades',{}),('trades',[]),('places',{}),('uses',{}),('ages',{})): put(n,d)
 def finish(work):
     years=json.load(open(work+'/years.json')); ages={}
-    for f in glob.glob(WORLD+'/[-0-9]*_*.json'):
-        for key,t in json.load(open(f)).items():
-            line=''.join(STEPS[min(63,max(1,(y-1838)//3))] if (y:=years.get(str(b))) else '0' for b in dict.fromkeys(u[2] for u in t.get('units',[])))
-            if line.strip('0'): ages[key]=line
+    for key,t in each(WORLD):
+        line=''.join(STEPS[min(63,max(1,(y-1838)//3))] if (y:=years.get(str(b))) else '0' for b in dict.fromkeys(u[2] for u in t.get('units',[])))
+        if line.strip('0'): ages[key]=line
     put('ages',ages)
 if __name__=='__main__': dict(plan=plan,ready=ready,finish=finish)[sys.argv[1]](*sys.argv[2:])

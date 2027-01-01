@@ -12,7 +12,7 @@ const middle = river.axis.filter((_, i) => i > 8 && i < river.axis.length - 8);
 
 test('the river has a ground of its own beside that of the waterfront', () => {
   assert.equal(both, 1); assert.equal(land.rings.length, 2); assert.ok(lower(2900, -150)); assert.ok(inBed(...middle[40])); assert.ok(!inBed(2900, -150));
-  assert.ok(Math.abs(H(0, 0) - before[-land.z0 * land.nx - land.x0]) < .01, 'far away nothing has moved');
+  assert.ok(Math.abs(H(0, 0) - before[-land.z0 * land.nx - land.x0] / 10) < .01, 'far away nothing has moved');
 });
 test('its walls stand three to five metres over the meadows, as surveyed', () => {
   const fall = []; for (const { a, b, nx, nz } of walls()) { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], [x, z] = [m[0] + nx, m[1] + nz]; assert.ok(lower(x, z) && !lower(m[0] - nx, m[1] - nz), `sides at ${m}`); fall.push(H(m[0] - nx, m[1] - nz) - H(x, z)); }

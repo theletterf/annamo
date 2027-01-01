@@ -7,38 +7,31 @@ The municipal map draws the beaches as pavement that ends in a quay. OpenStreetM
 and its sea side is the municipal one. They become `beach` among the greens of each tile. The ground along the water is lowered to a beach's
 slope, so that the last metres lie under the sea and the quay with them. The slope is an estimate: the survey the heights come from is too
 coarse for it. Piers and breakwaters keep their height. Running it again changes nothing. A new build of the city needs it once more, last."""
-from tiles import origin
-import glob,json,sys
+from finished import Squares,dumps
+from overture import name,rows as fetched,tags
+from relief import grid,steps
+from tiles import area,corners,origin
+import json,sys
 from pathlib import Path
 import cv2,numpy as np,shapely
-from shapely.geometry import Polygon,box
+from shapely.geometry import box
 from shapely.ops import unary_union
 import frame,pieces
 T=frame.TILE; W=Path('public/world'); G=16
 SLOPE=.075; UNDER=7.; SEA=.3; LIFT=.17   # metres of fall per metre; how far out the sand goes on under water; level of the sea; of the sand over the ground
-pts=lambda r,o:np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o
-def poly(p,o):
-    q=[pts(r,o) for r in p if len(r)>5]; return shapely.make_valid(Polygon(q[0],q[1:])) if q else Polygon()
-def rings(p,o):
-    out=[]
-    for r in(p.exterior,*p.interiors):
-        a=np.rint((np.array(r.coords)[:-1]-o)*10).astype(int); a=a[np.any(a!=np.roll(a,1,0),1)]
-        if len(a)>2: out.append(np.diff(a,axis=0,prepend=[[0,0]]).ravel().tolist())
-    return out
 def polys(g): return [p for p in shapely.get_parts(g) if p.geom_type=='Polygon' and p.area>1]
-FILES={f:json.loads(Path(f).read_text()) for f in sorted(glob.glob(str(W/'[-0-9]*_*.json')))}
-TILES={k:t for d in FILES.values() for k,t in d.items()}
-rows=[(r,shapely.make_valid(frame.geom(r))) for r in json.load(open(sys.argv[1]))['rows'] if r.get('class') in('beach','sand')]
-paved=lambda r:dict(r.get('source_tags') or []).get('surface') in('asphalt','concrete','paving_stones')
+squares=Squares(W); TILES=squares.tiles
+rows=[(r,shapely.make_valid(frame.geom(r))) for r in fetched(sys.argv[1]) if r.get('class') in('beach','sand')]
+paved=lambda r:tags(r).get('surface') in('asphalt','concrete','paving_stones')
 near=lambda g:[k for i in range(int(g.bounds[0]//T),int(g.bounds[2]//T)+1) for j in range(int(g.bounds[1]//T),int(g.bounds[3]//T)+1) if (k:=f'{i}_{j}') in TILES]
-floor=lambda k:unary_union([poly(p,origin(k)) for p in TILES[k]['floor']]) if 'floor' in TILES[k] else box(*origin(k),*(origin(k)+T))
+floor=lambda k:unary_union([area(p,origin(k)) for p in TILES[k]['floor']]) if 'floor' in TILES[k] else box(*origin(k),*(origin(k)+T))
 land=lambda g:unary_union([floor(k).buffer(.06) for k in near(g)])   # the tiles are cut apart; a hair joins them again
 beach=[]; names=[]
 for r,g in rows:
     if r['class']!='beach' or paved(r): continue
     a=g.buffer(.8,join_style='mitre').intersection(land(g))
     if a.area<.5*g.area or a.boundary.intersection(land(g.buffer(30)).boundary.buffer(.3)).length<5: continue   # off the map, or no sea
-    beach.append(a); names.append(((r.get('names') or {}).get('primary') or 'without a name',round(a.area)))
+    beach.append(a); names.append((name(r) or 'without a name',round(a.area)))
 S=unary_union(beach)
 S=unary_union([S,*(g for r,g in rows if r['class']=='sand' and g.area>300 and g.distance(S)<15)])   # what joins them behind
 print(len(beach),'beaches,',round(S.area),'m²:',names)
@@ -49,12 +42,12 @@ n=0
 for k in near(S):
     o=origin(k); part=S.intersection(box(*o,*(o+T)))
     if 'floor' in TILES[k]: part=part.intersection(floor(k))
-    new=[['beach',rings(p,o)] for p in polys(part.simplify(.05))]
+    new=[['beach',corners(p,o)] for p in polys(part.simplify(.05))]
     if new: TILES[k].setdefault('green',[]).extend(new); n+=len(new)
 print(n,'pieces')
 # the ground, on its grid of 16 m
-Z=json.loads((W/'heights.json').read_text()); nx,nz=Z['nx'],Z['nz']; d=np.array(Z['d'],int).reshape(nz,nx)
-d[:,0]=np.cumsum(d[:,0]); h=np.cumsum(d,1); was=h.copy(); full=SOLID.buffer(0); shapely.prepare(full); shapely.prepare(S); shapely.prepare(FLOOR)
+Z=json.loads((W/'heights.json').read_text()); nx,nz=Z['nx'],Z['nz']
+h=grid(Z['d'],nx,nz); was=h.copy(); full=SOLID.buffer(0); shapely.prepare(full); shapely.prepare(S); shapely.prepare(FLOOR)
 b=S.buffer(45).bounds
 for j in range(int(b[1]//G)-Z['z0'],int(b[3]//G)+2-Z['z0']):
     for i in range(int(b[0]//G)-Z['x0'],int(b[2]//G)+2-Z['x0']):
@@ -72,14 +65,13 @@ print(f'the sand ends under water along {np.mean(np.array(edge)+LIFT<SEA):.0%} o
 wet=[]
 for k in near(S):
     t=TILES[k]; o=origin(k)
-    for name,l in [('trees',t.get('trees',[])),('lamps',t.get('lamps',[])),*(t.get('things') or {}).items(),*(t.get('park') or {}).items()]:
+    for kind,l in [('trees',t.get('trees',[])),('lamps',t.get('lamps',[])),*(t.get('things') or {}).items(),*(t.get('park') or {}).items()]:
         for a in l:
             x,z=np.array(a[:2])/10+o
-            if S.contains(shapely.Point(x,z)): wet.append((name,round(x),round(z),round(height(x,z)+LIFT-SEA,1)))
+            if S.contains(shapely.Point(x,z)): wet.append((kind,round(x),round(z),round(height(x,z)+LIFT-SEA,1)))
 print('standing on the sand:',len(wet),'of them in the water:',[w for w in wet if w[3]<.1])
 if '--write' in sys.argv:
-    for f,D in FILES.items(): Path(f).write_text(json.dumps(D,ensure_ascii=False,separators=(',',':')))
-    e=np.diff(h,axis=1,prepend=0); e[1:,0]=np.diff(h[:,0]); Z['d']=e.ravel().tolist(); (W/'heights.json').write_text(json.dumps(Z,separators=(',',':')))
+    squares.save(); Z['d']=steps(h); (W/'heights.json').write_text(dumps(Z))
     # the paper map, a tint of its own as in build_far.py
     c=json.loads((W/'city.json').read_text())['rect']; PX=pieces.PX
     im=pieces.read_map(W); m=np.zeros(im.shape[:2],np.uint8)

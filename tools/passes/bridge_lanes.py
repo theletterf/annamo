@@ -2,8 +2,8 @@
 import json
 import sys
 from collections import defaultdict
-from pathlib import Path
 from shapely import LineString, Point, box, union_all, get_parts, set_precision
+from finished import Squares
 from repo import known,world
 from road_audit import polygon, origin, encode
 
@@ -57,11 +57,6 @@ def repair(key,t):
     t['raised']=out
     return True
 
-for f in sorted(Path(world()).glob('*_*.json')):
-    if not f.stem.replace('-','').replace('_','').isdigit(): continue
-    tiles=json.loads(f.read_text())
-    changed=False
-    for key,t in tiles.items():
-        if key in gaps: changed |= repair(key,t)
-    if changed and '--write' in sys.argv:
-        f.write_text(json.dumps(tiles,ensure_ascii=False,separators=(',',':')))
+squares=Squares(world())
+changed=[key for key,t in squares.tiles.items() if key in gaps and repair(key,t)]
+if '--write' in sys.argv: squares.save(changed)

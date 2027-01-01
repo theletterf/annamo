@@ -17,7 +17,9 @@ from pathlib import Path
 import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
-from measure_roads import Grid,squares,streets,report
+from finished import each
+from measure_roads import Grid,streets,report
+from tiles import origin,run
 
 CROSS,ALONG,KEEP,SMOOTH=1.0,2.0,.25,.6   # how hard each wish pulls
 LIMIT=3.5                                # no node moves further than this, in metres
@@ -31,9 +33,9 @@ def frozen(G,world):
             for j in range(int((z-r)//STEP),int((z+r)//STEP)+2):
                 a,b=i-G.x0,j-G.z0
                 if 0<=b<f.shape[0] and 0<=a<f.shape[1]: f[b,a]=True
-    for (i,j),t in squares(world):
-        ox,oz=i*400,j*400
-        def pts(r): return np.array(r,float).reshape(-1,2).cumsum(0)*.1+(ox,oz)
+    for key,t in each(world):
+        o=origin(key)
+        def pts(r): return run(r,o)
         for e in t.get('edges',[]):
             if len(e)>8 and e[8]:                                    # a deck carries its own heights
                 for p,q in zip(pts(e[5])[:-1],pts(e[5])[1:]):

@@ -221,6 +221,23 @@ data = true
 run = "python tools/passes/squares.py {ov} --write"
 
 [[step]]
+name = "levels"
+about = "bridges, viaducts, underpasses and tunnels get a road surface of their own"
+data = true
+run = """
+rm -rf '{work}/levels'
+RONDAS_WORK={work}/levels python tools/world/rondas/ways_map.py {ov} {levels}
+RONDAS_WORK={work}/levels python tools/world/rondas/heights.py
+RONDAS_WORK={work}/levels python tools/world/rondas/ribbons.py
+RONDAS_WORK={work}/levels python tools/world/rondas/shapes.py
+RONDAS_WORK={work}/levels python tools/world/rondas/squares.py
+RONDAS_WORK={work}/levels python tools/world/rondas/ways_map.py back
+python tools/passes/restand.py --since {work}/levels/before/heights.json
+python tools/passes/build_lamps.py
+python tools/world/build_traffic.py {counts}
+"""
+
+[[step]]
 name = "life"
 
 [[step]]

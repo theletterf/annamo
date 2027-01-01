@@ -6,6 +6,7 @@ import { near } from '../render/shroud.js';
 import { POLES } from '#city/facts';
 import { THREE, SPARE, canvas, merge, tint, box, ball, rod, hash } from '../shared/util.js';
 import { grain } from '../buildings/textures.js';
+import { weathered } from './weathering.js';
 import { night } from '../render/night.js';
 import { noiseGLSL, wet } from '../sky/weather.js';
 import {homeLightGLSL} from '../buildings/homeLight.js';
@@ -58,7 +59,7 @@ export class Sheet {
   /** Behind the glass painted here one looks into a shop: a picture of shopRooms.webp, given real depth. */
   room(x, y, w, h, tile) { (this.rooms ??= []).push([x, y, w, h, tile, this.W, this.H]); return this; }
   mat(o = {}) { if (!this.m) { const t = new THREE.CanvasTexture(this.c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; if (this.tall) t.wrapT = THREE.RepeatWrapping; // `tall`: its floors repeat upwards and down a slope
-    t.anisotropy = 8; this.m = patch(new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 1.6, roughness: .86, side: THREE.DoubleSide, ...o }), true, this.rooms, this.homes, this.W, this.H); } return this.m; }
+    t.anisotropy = 8; this.m = weathered(patch(new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 1.6, roughness: .86, side: THREE.DoubleSide, ...o }), true, this.rooms, this.homes, this.W, this.H), { glass: true }); } return this.m; }
 }
 /** Masonry uses scene lighting alone. Only painted glass can emit room light. */
 export const WINDOWS = 24; // rooms upstairs that one sheet can have; all such sheets share one shader
@@ -135,7 +136,7 @@ export function patch(m, painted = true, rooms = null, homes = null, W = 1, H = 
   m.customProgramCacheKey = () => 'landmarkGlass' + N + (lived ? 'h' : '');
   return m;
 }
-let solidM = null; export const solidMat = () => solidM ??= patch(grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84 }), 3, .5, .45), false);
+let solidM = null; export const solidMat = () => solidM ??= weathered(patch(grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84 }), 3, .5, .45), false), { courses: 1 });
 
 /** The stretch of a wall as seen from the street: x runs to the right along it, z comes out of it. */
 export const front = (x0, z0, x1, z1) => { const w = Math.hypot(x1 - x0, z1 - z0); return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w, yaw: Math.atan2((z1 - z0) / w, -(x1 - x0) / w) }; };

@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { wading } from '../shared/river.js';
 import { WORDS } from '#city/facts';
 import { H } from '../shared/land.js';
@@ -197,10 +198,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     const rise = gy - (me.gy ?? gy) - Math.tan(me.tilt ?? 0) * way;
     if (!air && Math.abs(rise) > .05 && Math.abs(rise) < .4) {
       const strong = kick(me, rise);
-      if (strong > .35) {
-        sound.thud(strong * .25);
-        pad.rumble(strong * .4, 60);
-      }
+      if (strong > .35) pad.rumble(strong * .4, 60); // felt, not heard
     }
     return bounce(me, dt);
   }
@@ -234,7 +232,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
       return;
     }
     if (id === 'aranya') return swing(dt, asked);
-    if (id === 'drone') {
+    if (powered(id)) {
       drone.step(dt, controls.drone(pad.ride));
       sound.motor(Math.abs(me.v), 0, 0, false, 'drone');
       return;

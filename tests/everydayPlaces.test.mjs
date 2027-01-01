@@ -24,6 +24,12 @@ test('the second city has its post offices, police, theatres, museums, markets a
   assert.ok(of(POST) > 100 && of(20) > 100, 'post offices and tobacconists');
 });
 
+test('the nurseries and preschools of the city have their names on schools', () => {
+  const own = Object.values(places).flatMap(p => p[1]).filter(s => /^(Nido|Scuola dell'infanzia) \S/.test(s[5]) && s[7]);
+  assert.ok(own.length > 100, `${own.length}`);
+  for (const [, , , , k, n] of own) { assert.equal(id(k), 'school', n); assert.doesNotMatch(n, /0\/6|\s{2}|' /, n); }
+});
+
 test('a city says how its public buildings look by the names of the kinds', () => {
   assert.ok(!('CIVIC' in first)); assert.equal(TRADES.length, SHOPS.length);
   const ids = new Set(KINDS.map(k => k.id));

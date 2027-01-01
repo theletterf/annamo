@@ -69,7 +69,7 @@ Scripts that only know one place (`glories.py` and others) move to `cities/barce
 
 Moving files touches the README, the tests, `ci.yml`, `package.json` and comments in `src/`. It is one pull request with nothing else in it, at a quiet moment.
 
-What went into `lib/` is what was the same everywhere: the frame, the UTM series, `poly` and `pack`, and the path of the repository. Reading and writing whole squares still differs from script to script (some sort the files, some do not), so it stayed where it is. The scripts still import each other by plain name: `uv run` puts each folder on the path.
+What went into `lib/` is what was the same everywhere: the frame, the UTM series, `poly` and `pack`, and the path of the repository. Reading and writing whole squares stayed in each script at first; it is now in `finished.py`, with the other parts that several scripts had a copy of (see the table in `tools/README.md`). The scripts still import each other by plain name: `uv run` puts each folder on the path.
 
 ### 5. One command to rebuild a city (done)
 
@@ -94,7 +94,7 @@ The steps of every city are in one list, `tools/rebuild.toml`. `cities/<city>/re
 
 ### 7. Split the large files
 
-`build_world.py` first (done: its thirteen parts are in `tools/world/square/`), then the passes over 250 lines, one at a time and only under the tests from step 3.
+`build_world.py` first (done: its thirteen parts are in `tools/world/square/`), then the passes over 250 lines, one at a time and only under the tests from step 3. `clear_lanes.py`, `open_roads.py`, `bike_lanes.py`, `terraces.py` and `signs.py` have their longest functions in parts; what they do at the top of the file is still to be put into functions, as are the scripts of the Rondas (`tools/world/rondas/`), which have no tests yet.
 
 ## Not proposed
 

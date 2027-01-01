@@ -16,12 +16,12 @@ import laspy
 import numpy as np
 import shapely as sh
 import frame
+from finished import square_files
 
 ROOT = 'https://datacloud.icgc.cat/datacloud/lidar-territorial/laz_unzip/'
 
 def maps():
-    return sorted(p for p in Path('public/world').glob('*.json')
-                  if re.fullmatch(r'-?\d+_-?\d+', p.stem))
+    return list(map(Path, square_files('public/world')))
 
 def index():
     # One world file covers four 400 m squares.

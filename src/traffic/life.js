@@ -10,6 +10,9 @@ import { Fleet, oneOfEach } from './fleet.js';
 import { unlock } from './gridlock.js';
 import { along } from './lane.js';
 import { Parked } from './parked.js';
+import { standing } from './parkedShapes.js';
+import { MOBILE } from '../shared/detail.js';
+import { RETRO } from '../render/retro.js';
 import { advance, wheelGrade } from './rolling.js';
 import { beat } from './signals.js';
 import { Bodies } from './solid.js';
@@ -44,7 +47,8 @@ function stance(c, k, sample) {
 
 export function buildTraffic(scene, ground, solid, hi, registerStops) {
   const transit = buses(scene), updateTrams = trams(scene, ground, registerStops, solid);
-  const { K, lights } = kinds(hi), parked = new Parked(scene, K, hi ? [30, 75, 140, 330] : [10, 30, 80, 230]);
+  const { K, lights } = kinds(hi), light = !!MOBILE && !RETRO, parked = new Parked(scene, K, hi ? [30, 75, 140, 330] : [10, 30, 80, 230], light);
+  if (light) standing(K);
   const shade = contacts(scene, 256), fleet = new Fleet(scene, hi ? [30, 75, 140, 520] : [10, 30, 80, 400]);
   const phase = [2, 0], solids = new Bodies(), streets = new StreetNet(), drivers = new Drivers(streets, K, solids, updateTrams, phase, hi);
   fetch(WORLD + 'traffic.json').then(r => r.json()).then(d => { streets.count(d); drivers.recount(); }).catch(() => {}); // a city without counts goes by the lanes
@@ -91,8 +95,21 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
     },
     /** Takes what is parked away too, or brings it back: nothing that carries anyone is left. Nothing moves either while
         `setQuiet` is on. `solid`: the walls, those round parked cars among them. */
-    desert(on) {
-      parked.gone = on; parked.stale(); solid.noCars = on; dockedMat.visible = !on;
+    desert(on) { this.deserted = on; this.clearKerbs(); },
+    /** The debug panel's switch: every vehicle goes, moving or parked, but the city stays lived in. */
+    hide(off, me) {
+      if (!!this.off === off) return;
+      this.off = off;
+      this.clearKerbs();
+      this.again();
+      this.cars = [];
+      updateTrams(me, this.rail, off || this.quiet);
+      fleet.begin(me.x, me.z); fleet.end();
+      shade.begin(); shade.end();
+    },
+    clearKerbs() {
+      const gone = !!(this.deserted || this.off);
+      parked.gone = gone; parked.stale(); solid.noCars = gone; dockedMat.visible = !gone;
     },
     cast: () => oneOfEach(K),
     streets: () => streets.all,
@@ -106,7 +123,7 @@ export function buildTraffic(scene, ground, solid, hi, registerStops) {
     update(dt, me, cam) {
       const player = travel[me.travel] ?? travel.scooter, at = cam?.position ?? me;
       this.clock = drivers.time += dt; beat(this.clock); lightsAt(this.clock % 34, phase);
-      if (this.quiet) { // the kerbside fleet stays, and tram tracks, stops and the rider's shadow
+      if (this.quiet || this.off) { // the kerbside fleet stays, and tram tracks, stops and the rider's shadow
         updateTrams(me, this.rail, true);
         shade.begin(); fleet.begin(at.x, at.z);
         if (this.van) {

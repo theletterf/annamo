@@ -3,15 +3,17 @@
 python tools/world/build_places.py [dump.json | extract.osm.pbf]    writes public/world/places.json
 Without a file it asks Overpass. A .pbf extract of OpenStreetMap (needs osmium) is read with the same filter.
 """
-import collections,glob,json,math,re,sys,urllib.parse,urllib.request
+import collections,json,math,re,urllib.parse,urllib.request
 from pathlib import Path
 from shapely import make_valid
 from shapely.geometry import LineString,Point,Polygon
 from shapely.ops import polygonize,unary_union
 from shapely.strtree import STRtree
 import frame
+from finished import each
+from tiles import origin,run,walls as along
 
-AREA='(41.315,2.04,41.475,2.235)'   # the whole city, up to its line
+AREA='(41.315,2.04,41.497,2.262)'   # the city and the towns built beside it
 QUERY=f'''[out:json][timeout:80];
 (nwr["amenity"~"^(university|college|school|hospital|clinic|marketplace|theatre|library|townhall|courthouse|place_of_worship|police|fire_station|arts_centre)$"]{AREA};
 nwr["tourism"~"^(museum|attraction|gallery)$"]{AREA};
@@ -85,21 +87,14 @@ def outline(e):
 def records(data):
     """data: the arguments of build_places.py. Returns what places.json holds."""
     T=frame.TILE; units=[]; spot=[]; houses=collections.defaultdict(list); walls=collections.defaultdict(list)
-    for f in sorted(glob.glob('public/world/[-0-9]*_[-0-9]*.json')):
-        for key,t in json.loads(Path(f).read_text()).items():
-            ox,oz=(int(v)*T for v in key.split('_'))
-            for at,u in enumerate(t.get('units',[])):
-                x=z=0; ring=[]; r=u[6][0]
-                for a in range(0,len(r),2): x+=r[a]; z+=r[a+1]; ring.append((x/10+ox,z/10+oz))
-                if len(ring)<3: continue
-                g=make_valid(Polygon(ring)); units.append((u[2],u[0]/10,g)); spot.append((key,at)); houses[u[2]].append((u[0]/10,g))
-                c=u[7]; a=0; fresh=True
-                while a<len(c):
-                    if fresh: x,z=c[a],c[a+1]; a+=2; fresh=False; continue
-                    if c[a]==9999: a+=1; fresh=True; continue
-                    dx,dz,lo,k=c[a:a+4]; a+=4
-                    if k==0 and lo<1 and math.hypot(dx,dz)>8: walls[u[2]].append((x/10+ox,z/10+oz,(x+dx)/10+ox,(z+dz)/10+oz))
-                    x+=dx; z+=dz
+    for key,t in each('public/world'):
+        o=origin(key); ox,oz=o.tolist()   # plain numbers: numpy rounds halves another way
+        for at,u in enumerate(t.get('units',[])):
+            ring=run(u[6][0],o)
+            if len(ring)<3: continue
+            g=make_valid(Polygon(ring)); units.append((u[2],u[0]/10,g)); spot.append((key,at)); houses[u[2]].append((u[0]/10,g))
+            for x,z,dx,dz,lo,k in along(u[7]):   # a house without such a front is not in `walls`
+                if k==0 and lo<1 and math.hypot(dx,dz)>8: walls[u[2]].append((x/10+ox,z/10+oz,(x+dx)/10+ox,(z+dz)/10+oz))
     size={b:sum(g.area for _,g in l) for b,l in houses.items()}
     tree=STRtree([g for *_,g in units]); fronts=[(b,w) for b,l in walls.items() for w in l]; ftree=STRtree([LineString([w[:2],w[2:]]) for _,w in fronts])
 
@@ -148,10 +143,7 @@ def records(data):
         b,w=min(near,key=lambda q:LineString([q[1][:2],q[1][2:]]).distance(s)); L=LineString([w[:2],w[2:]]); at=L.project(s); at=min(max(at,min(4,L.length/2)),max(L.length-4,L.length/2)); p=L.interpolate(at); n=facing(w)
         signs[(k,name.lower())]=(k,name,b,w,False,(p.x,p.y))
     out=collections.defaultdict(lambda:[[],[],[],[]]); tile=lambda x,z:f'{math.floor(x/T)}_{math.floor(z/T)}'
-    where={}
-    for f in glob.glob('public/world/[-0-9]*_[-0-9]*.json'):
-        for key,t in json.loads(Path(f).read_text()).items():
-            for u in t.get('units',[]): where[u[2]]=key
+    where={u[2]:key for key,t in each('public/world') for u in t.get('units',[])}
     for b,k in sorted(kind.items()): out[where[b]][0].append([b,k])
     for k,name,b,w,own,*p in signs.values():
         x,z=p[0] if p else ((w[0]+w[2])/2,(w[1]+w[3])/2); n=facing(w)

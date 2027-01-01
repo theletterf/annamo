@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { PHONE } from '../shared/util.js';
 
 const RIDE = PHONE
@@ -19,7 +20,7 @@ export function makeHints({ trip, me, pad, say, launches }) {
     say('Hang glider', launch + ' to launch from a roof or steep slope' + (launches() ? ' · Search “launch” on the map' : ''));
   }
   function drone() {
-    say('Camera drone', pad.on ? 'Left stick to fly · ' + pad.buttonName('hop') + ' up, ' + pad.buttonName('skid') + ' down'
+    say(me.travel === 'vortex' ? 'Vortex X1 · Shift boosts' : 'Camera drone', pad.on ? 'Left stick to fly · ' + pad.buttonName('hop') + ' up, ' + pad.buttonName('skid') + ' down'
       : PHONE ? 'Slide a thumb to fly · ▲ and ▼ for height' : 'W A S D to fly · Space up, C down · V for its camera');
   }
   function gamepad() {
@@ -38,7 +39,7 @@ export function makeHints({ trip, me, pad, say, launches }) {
     hush() { told++; },
     ride() {
       if (me.travel === 'glider') flight();
-      else if (me.travel === 'drone') drone();
+      else if (powered(me.travel)) drone();
       else if (pad.on) gamepad();
       else lines();
     }

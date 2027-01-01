@@ -5,9 +5,10 @@ OVERTURE_DIR holds segment.json of tools/fetch/fetch_overture.py. tours.json of 
 of [name, longitude, latitude, what to say there], and may hold `shut`: points [longitude, latitude] no route passes, such as a passage under an
 arch that is a wall in the game. Each stop is moved to the nearest street that can be left again. A city without that file has no tours.
 """
-import collections,heapq,json,math,os,sys
+import collections,heapq,json,math,sys
 from pathlib import Path
 import numpy as np
+from overture import name as label,rows
 from repo import ROOT,world
 import frame
 SOURCE=Path(ROOT)/'cities'/frame.CITY/'tours.json'
@@ -39,13 +40,13 @@ def along(P,a,b):   # the stretch from a to b metres along
         s+=l
     return o
 out=collections.defaultdict(list); lines=[]
-for r in json.loads(Path(sys.argv[1],'segment.json').read_text())['rows']:
+for r in rows(sys.argv[1],'segment'):
     k=r.get('class'); one=way_of(r)
     if r.get('subtype')!='road' or k not in COST or one is None or r.get('subclass') in('parking_aisle','driveway'): continue
     if any({'is_tunnel','is_under_construction','is_indoor'}&set(f['values']) and not f.get('between') for f in r.get('road_flags') or []): continue
     c=np.array(r['geometry']['coordinates'],float)[:,:2]; xy=[tuple(map(float,p)) for p in frame.many(c[:,0],c[:,1])]
     if len(xy)<2 or not all((int(x//frame.TILE),int(z//frame.TILE)) in OPEN for x,z in xy): continue
-    name=(r.get('names') or {}).get('primary') or k; keep=0 if one else SIDE.get(k,0)
+    name=label(r) or k; keep=0 if one else SIDE.get(k,0)
     if one<0: xy=xy[::-1]
     whole=sum(math.dist(p,q) for p,q in zip(xy,xy[1:]))
     joins=sorted((1-j['at'] if one<0 else j['at'],j['connector_id']) for j in r.get('connectors') or [])

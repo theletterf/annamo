@@ -20,6 +20,7 @@ export const FOREST = './world/forest.json';
 /** The port's stacks, cranes, ships and tanks (cities/barcelona/tools/port.py), drawn by src/street/port.js, and the houses that are factories (tools/world/industry.py),
     drawn by src/buildings/factories.js. A city without these files has neither. */
 export const PORT = './world/port.json', PORT_DETAIL = './world/portdetail.json', INDUSTRY = './world/industry.json';
+export const AIRPORT = './world/airport.json';
 /** The boats under way off the port (src/street/portShips.js): the points of their fairway, and the boats. */
 export const FAIRWAY = {
   way: [[1050, 2450], [960, 3000], [800, 3700], [500, 4300], [300, 5500], [90, 6800], [-150, 7900]],
@@ -116,8 +117,9 @@ const BADALONA = [['fisher', 'worker', 'worker'], ['fisher', 'ornate', 'ornate']
 const GORG = BADALONA.with(4, ['selfmade', 'render60', 'estate']);
 /* names, looks by height, looks by period and height, and how far east for a name that Barcelona has too. */
 export const QUARTERS = [
-  [['Centre', 'Casagemes', 'Dalt de la Vila', 'Coll i Pujol', 'Raval'], ['village', 'mid', 'mid'], BADALONA, 6000],
-  [['Progrés', 'Gorg', 'la Mora', 'Can Claris'], ['low', 'mid', 'mid'], GORG, 5600],
+  [['Centre', 'Casagemes', 'Dalt de la Vila', 'Coll i Pujol', 'Raval', 'Canyadó', 'Manresà'], ['village', 'mid', 'mid'], BADALONA, 6000],
+  [['Progrés', 'Gorg', 'la Mora', 'Can Claris', 'el Remei'], ['low', 'mid', 'mid'], GORG, 5600],
+  [['Llefià', 'Lloreda', 'Sant Roc', 'Can Cabanyes', 'la Salut', 'Sistrells', 'Puigfred', 'Artigues', 'la Pau', 'Congrés', 'Bufalà', 'Morera', 'Pomar', 'Montigalà', 'Bonavista', 'Guixeres', 'Canyet', 'Mas Ram'], ['low', 'mid', 'mid'], BADALONA, 4400],
   [['Barceloneta'], ['beach', 'beach', 'mid']],
   [['Gràcia'], ['village', 'old', 'mid']],
   [['Diagonal Mar', 'Vila Olímpica', 'Parc i la Llacuna', 'Provençals', 'Prat Vermell'], ['shed', 'now', 'now']],

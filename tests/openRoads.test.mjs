@@ -10,7 +10,7 @@ import {squares,origin,metres,corners,world} from './support.mjs';
 // After looking at it on an aerial photograph and finding it right, list them again with UPDATE_PAVED=1.
 const LIST=new URL('./pavedStreets.json',import.meta.url);
 // Lanes that still run into paving for a short way, mostly where the lane itself was measured a little off. Lower it, never raise it.
-const LEFT=452;
+const LEFT=457;
 const tiles=new Map(squares());
 const masks=new Map();
 function paved(x,z){

@@ -11,6 +11,7 @@ import json,math,os,sys
 import numpy as np,shapely
 from shapely.geometry import LineString,Point,Polygon,box
 from repo import ROOT,world as folder
+from tiles import walls as along
 
 T=400
 class World:
@@ -234,15 +235,24 @@ def floors(W,houses):
         t=W.square(key,write=False); unit,=[u for u in t['units'] if u[2]==house]
         if unit[1]==count: continue
         if unit[:2]!=[46,1] or len(unit[6])!=1: raise ValueError(f'Review changed footprint {house}')
-        points=[tuple(p) for p in np.array(unit[6][0]).reshape(-1,2).cumsum(0).tolist()]; walls=unit[7]; x,z=walls[:2]; k=2; fronts=set()
-        while k<len(walls):
-            if walls[k]==9999: x,z=walls[k+1:k+3]; k+=3
-            else: dx,dz=walls[k:k+2]; fronts.add(((x,z),(x+dx,z+dz))); x+=dx; z+=dz; k+=4
+        points=[tuple(p) for p in np.array(unit[6][0]).reshape(-1,2).cumsum(0).tolist()]; walls=unit[7]; fronts={((x,z),(x+dx,z+dz)) for x,z,dx,dz,*_ in along(walls)}
         for n,(a,b) in enumerate(zip(points,points[1:]+points[:1])):   # tile rings run opposite the outward-facing wall chain
             if n in street: fronts.remove((b,a))
             else: walls.extend([9999,*b,a[0]-b[0],a[1]-b[1],46,3])
         if fronts: raise ValueError(f'Review changed walls {house}')
         unit[:2]=[46+32*(count-1),count]; W.square(key)
+
+def cover(W,houses):
+    """Roofs over what the land register draws as a yard: [square, number of the house, metres to the roof]. The largest part of the house gets it."""
+    for key,house,high in houses:
+        o=origin(key); unit=max((u for u in W.square(key)['units'] if u[2]==house),key=lambda u:polygon(u[6][:1],o).area); holes={tuple(p) for r in unit[6][1:] for p in np.array(r).reshape(-1,2).cumsum(0).tolist()}
+        chains=[[]]; k=0; walls=unit[7]
+        while k<len(walls):   # a chain begins with its corner; 9999 begins the next
+            if walls[k]==9999: chains.append(walls[k+1:k+3]); k+=3
+            elif k==0: chains[0]=walls[:2]; k=2
+            else: chains[-1]+=walls[k:k+4]; k+=4
+        chains=[c for c in chains if tuple(c[:2]) not in holes]; unit[0]=round(high*10); unit[6]=unit[6][:1]
+        unit[7]=chains[0]+[v for c in chains[1:] for v in (9999,*c)]
 
 # ---- a street as it is painted and furnished
 
@@ -280,7 +290,7 @@ def furnish(W,square,lamps=None,things=(),park=None):
         for kind in list(cars): cars[kind]=[r for r in cars[kind] if not area.contains(at(r))]
         for kind,x,z,turn in park['add']: cars[kind].append([*decimetres((x,z),o),turn])
 
-STEPS={f.__name__:f for f in(tree_kinds,add_trees,ground,promenade,cut_paving,move_lane,lift_roads,off_water,clear_road,stand,looks,floors,lanes,repaint,furnish)}
+STEPS={f.__name__:f for f in(tree_kinds,add_trees,ground,promenade,cut_paving,move_lane,lift_roads,off_water,clear_road,stand,looks,cover,floors,lanes,repaint,furnish)}
 
 def apply(W,fixes):
     for step in fixes['steps']:

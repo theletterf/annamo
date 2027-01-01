@@ -50,7 +50,9 @@ async function start(browser,url,label,strict,units=UNITS) {
   if(flag('fallback')) await page.addInitScript(()=>Object.defineProperty(navigator,'gpu',{value:undefined}));
   if(strict) await page.addInitScript(strictPage);
   if(units<UNITS) await page.addInitScript(fewUnits,units);
-  await page.goto(url,{waitUntil:'domcontentloaded',timeout:60e3});
+  // The page may wait long for its turn while the others draw, so it gets as long to arrive as to start.
+  await page.goto(url,{waitUntil:'domcontentloaded',timeout:PATIENCE});
+  console.log(`  ${label}: page there after ${((Date.now()-began)/1000).toFixed(0)} s`);
   await page.waitForFunction(()=>window.__game && !document.querySelector('#go').disabled || /failed|can’t draw/.test(document.querySelector('#what').textContent),null,{timeout:PATIENCE,polling:500}).catch(()=>{});
   const state=await page.evaluate(()=>({go:!!window.__game && !document.querySelector('#go').disabled,what:document.querySelector('#what').textContent,bar:document.querySelector('#bar i').style.transform}));
   if(!state.go) throw Error(`${label}: the game does not start. It stopped with the bar at ${state.bar||'its start'}: "${state.what}"\n${wrong.join('\n')}`);
@@ -105,7 +107,7 @@ const ride=(page,short)=>page.evaluate(async short=>{
   document.querySelector('#go').click(); g.mode='ride'; await run(1);
   await g.settled(); await run(1); // the pictures that may come after the start (src/shared/later.js)
   if(short) { g.key.KeyW=1; await run(8); g.key.KeyW=0; if(!(g.me.v>0)) out.push('The scooter does not move'); const e=g.renderer.getContext().getError(); return e ? [...out,'WebGL error '+e] : out; }
-  for(const code of ['Digit2','Digit3','Digit4','Digit5','Digit6','Digit1']) {
+  for(const code of ['Digit2','Digit3','Digit4','Digit5','Digit6','Digit9','Digit1']) {
     dispatchEvent(new KeyboardEvent('keydown',{code})); dispatchEvent(new KeyboardEvent('keyup',{code}));
     g.key.KeyW=1; await run(12); g.key.KeyW=0;
     if(!(g.me.v>0)) out.push(`${g.me.travel}: does not move`);

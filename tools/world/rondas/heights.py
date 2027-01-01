@@ -17,7 +17,12 @@ BIG=('motorway','trunk','motorway_link','trunk_link')
 T_={tuple(map(int,k.split('_'))) for f in glob.glob(R+'[-0-9]*_*.json') for k in json.load(open(f))}
 def inside_(p,m=90): return any((int((x+a)//400),int((z+b)//400)) in T_ for x,z in p for a in(-m,m) for b in(-m,m))
 W=[w for w in W if inside_(w['p'])]
-import os; LASER=os.path.exists(S+'ground_stays')   # ways_overture.py
+import os
+KNOWN=json.load(open(S+'known.json')) if os.path.exists(S+'known.json') else None   # ways_map.py: the city's map says how high each level lies
+FLAT=set(json.load(open(S+'flat.json'))) if KNOWN and os.path.exists(S+'flat.json') else set()   # what the first round found to lie on the ground all the same (see the end)
+for w in W:
+    if w['id'] in FLAT: [w.pop(k,0) for k in('own','over','high','room')]; w['t'].pop('bridge',0); w['t'].pop('tunnel',0); w['t']['layer']='0'; w['t']['highway']=w['t']['highway'].replace('motorway','primary').replace('trunk','primary')
+LASER=KNOWN is not None or os.path.exists(S+'ground_stays')   # ways_overture.py
 OVER={28822311, 29379316, 37457945, 82321817, 96807516, 96807534, 96807540, 114729916, 463852822, 464736746, 1021882216}   # bridges of ordinary streets over a road that is not sunk: they need a surface of their own
 def under(t): return t.get('tunnel') in('yes','covered') 
 def num(v,d):
@@ -49,7 +54,7 @@ done=set(); drop=set()
 for w in main:
     if w['id'] in done: continue
     g=[w,*group(w,done)]
-    if not any(x['t']['highway'] in BIG or x.get('over') for x in g) and (sum(x['g'].length for x in g)<55 or all(x['t']['highway'] in ('residential','unclassified') for x in g)): drop|={x['id'] for x in g}; [x.pop('k') for x in g]
+    if not any(x['t']['highway'] in BIG or x.get('over') or x.get('own') for x in g) and (sum(x['g'].length for x in g)<55 or all(x['t']['highway'] in ('residential','unclassified') for x in g)): drop|={x['id'] for x in g}; [x.pop('k') for x in g]
 main=[w for w in main if w['id'] not in drop]
 # the streets that lead down to a tunnel's mouth
 reach={}
@@ -108,7 +113,8 @@ for f in glob.glob(S+'mtm/*.json'):
         try: v=float(t.replace(',','.'))
         except ValueError: continue
         if -8<v<530: P.append((e,n,v))
-P=np.unique(np.array(P),axis=0); xy=G.loc(P[:,:2]); v=P[:,2]
+if KNOWN: P=np.unique(np.array(KNOWN['spots']),axis=0); xy=P[:,:2]; v=P[:,2]
+else: P=np.unique(np.array(P),axis=0); xy=G.loc(P[:,:2]); v=P[:,2]
 SP=shapely.points(xy)
 foot=[w['g'].buffer(w['hw']+.6,cap_style=2) for w in X]; inn=[w['g'].buffer(max(1,w['hw']-.7),cap_style=2) for w in X]
 top=lambda w:-9 if under(w['t']) else (5+lay(w['t']) if w['t'].get('bridge') else lay(w['t']))
@@ -123,6 +129,8 @@ for i,j in zip(a,b):
     k=top(X[j]); 
     if k>best[i] and k>-9: best[i]=k; owner[i]=j
 inside=owner>=0
+if KNOWN:   # those spots all lie on the ground, but a ramp is none, nor is the wall beside it: they count only where they agree with what lies around
+    ramp=[w['g'].buffer(w['hw']+3,cap_style=2) for w in X if w['k']=='lead' or not under(w['t'])]; inside=np.zeros(len(xy),bool); inside[np.unique(STRtree(ramp).query(SP,predicate='within')[0])]=True; best[:]=0
 # ground without the expressways, then with those of their heights that agree with it
 L=json.loads(open(R+'heights.json').read()); nx,nz,x0,z0=L['nx'],L['nz'],L['x0'],L['z0']; D=np.array(L['d'][:nx*nz],float).reshape(nz,nx); D[:,0]=np.cumsum(D[:,0]); OLD=np.cumsum(D,1)/10
 free=~inside&~onb
@@ -135,6 +143,9 @@ print("grid",round(time.time()-t0,1));FU=[f for f,w in zip(foot,X)]; PT=shapely.
 m=near<130; N=np.full(XX.shape,np.nan); N[m]=LinearNDInterpolator(ix,iv)(XX[m],ZZ[m]); dn=np.full(XX.shape,1e9); dn[m]=cKDTree(ix).query(np.stack([XX[m],ZZ[m]],1))[0]
 N=np.where(np.isnan(N)|(dn>45),OLD,N); smooth=gaussian_filter(N,.75); k=np.clip((90-near)/50,0,1); NEW=OLD*(1-k)+smooth*k; NEW=np.where(OLD<=1.2,np.where(NEW<1.2,OLD,NEW),np.maximum(NEW,1.2)); NEW=np.where(OLD<-1,OLD,NEW)
 if os.path.exists(S+'ground_stays'): NEW=OLD.copy()   # ways_overture.py: that ground was measured without the bridges
+if KNOWN:   # across a river the ground is the bridge (the city's levels.py)
+    from repo import own as city_own
+    stay=city_own(G.CITY,'levels').on_the_ground(); shapely.prepare(stay); keep=np.zeros(XX.shape); keep[m]=np.clip(1-(shapely.distance(PT.reshape(XX.shape)[m],stay)-20)/20,0,1); NEW=NEW*(1-keep)+OLD*keep
 d=NEW-OLD; print('ground moved at',int((np.abs(d)>.5).sum()),'of',int(m.sum()),'grid points; most',d.min().round(1),d.max().round(1))
 def H(x,z,A=NEW):
     x=np.asarray(x,float)/16-x0; z=np.asarray(z,float)/16-z0; i=np.clip(np.floor(x).astype(int),0,nx-2); j=np.clip(np.floor(z).astype(int),0,nz-2); a,b=x-i,z-j; p,q,r,t=A[j,i],A[j,i+1],A[j+1,i],A[j+1,i+1]
@@ -164,6 +175,23 @@ for j,i in zip(a,b):
     if under(w['t']) and not os.path.exists(S+'ground_stays') or w['k']=='way' and owner[i]!=j and best[i]>top(w) or onb[i] and not w['t'].get('bridge'): continue
     if w['k']=='lead' and i in over_tunnel: continue
     s=np.array(w['s']); dd=np.hypot(*(px[s]-xy[i]).T); k=dd.argmin(); I_.append(s[k]); V_.append(v[i]); cnt[j]+=1
+if KNOWN:   # each bridge and tunnel has the heights the map gives it, and a ramp those that differ from the ground
+    I_,V_=[],[]; cnt=collections.Counter(); told=np.zeros(M,bool)
+    def tell(j,w,q):
+        s=np.array(w['s']); d,k=cKDTree(px[s]).query(np.asarray(q)[:,:2]); I_.extend(s[k]); V_.extend(np.asarray(q)[:,2]); cnt[j]+=len(q); told[s]=True
+    lines=np.array(KNOWN['street']); LT_=STRtree(shapely.points(lines[:,:2])); lg=H(lines[:,0],lines[:,1])
+    for j,w in enumerate(X):
+        if w['k']=='way' and w.get('high'):
+            q=np.array(w['high'])
+            if under(w['t']): q=q[H(q[:,0],q[:,1])-q[:,2]>3]   # some tunnels the map has as high as what is above them
+            if len(q): tell(j,w,q)
+        elif w['k']=='way' and w.get('room'): q=np.array(w['room']); q[:,2]+=H(q[:,0],q[:,1]); tell(j,w,np.repeat(q,20,axis=0))
+        elif w['k']=='lead':
+            q=[]
+            for i in LT_.query(w['g'].buffer(w['hw']+2,cap_style=2),predicate='intersects'):
+                x,z,y,a,b=lines[i]; s=w['g'].project(Point(x,z)); e,f=(w['g'].interpolate(max(0,min(w['g'].length,s+t))) for t in(-1,1)); l=np.hypot(f.x-e.x,f.y-e.y) or 1
+                if abs(y-lg[i])>.8 and abs((f.x-e.x)*a+(f.y-e.y)*b)/l>.9: q.append((x,z,y))
+            if q: tell(j,w,q)
 I_=np.array(I_); V_=np.array(V_); print('samples',M,'levels on them',len(I_),round(time.time()-t0,1))
 E3=[]; E2=[]
 for w in X:
@@ -207,7 +235,7 @@ O=L2(np.arange(len(I_)),I_,np.ones(len(I_)),len(I_)); Id=sp.identity(M,format='c
 weak=np.full(M,2e-4); deepw=np.zeros(M); deep=np.zeros(M,bool)
 for w in X:
     if 'Rovira' in str(w['t']) or 'Vallvidrera' in str(w['t']) or under(w['t']) and lay(w['t'])<-1: deep[w['s']]=True
-pull=np.where(tn&~deep,4e-3,np.where(tn,2e-6,0)); 
+pull=np.where(tn&~deep,4e-3,np.where(tn,2e-6,0)); sunk=tn if not KNOWN else tn&~told; pull=np.where(sunk,pull,0)
 bridgeg=np.zeros(M)
 sg=[(j,w['s'][i],w['s'][i+1]) for j,w in enumerate(X) for i in range(len(w['s'])-1)]; SG=np.array(sg); sgT=STRtree([LineString([px[a],px[b]]) for _,a,b in sg]); HW=np.array([w['hw'] for w in X]); own=collections.defaultdict(set)
 for j,w in enumerate(X):
@@ -253,10 +281,22 @@ for it in range(20):
     if it==9 and len(KN):   # but not at the price of a ramp that nobody could drive up
         steep={j for j,w in enumerate(X) if (np.abs(np.diff(h[w['s']]))/np.maximum(2,np.hypot(*np.diff(px[w['s']],axis=0).T))).max()>.13}; near_={j for i in steep for n in(X[i]['s'][0],X[i]['s'][-1]) for j in own[n]}|steep
         fair=np.array([not {i,j}&near_ for i,j in KW],float); wk*=fair; print('crossings without room for a ramp',int((fair==0).sum()))
-    e=V_-h[I_]; w1=1/np.maximum(1,np.abs(e)/.35)**1.5; s2=C2@h; gr=np.where(np.abs(s2)>cap,300.,0)+np.where(gr>0,30,0); deepw=np.where(tn&(h>g-CLEAR+.05),2.,deepw*.6)
+    e=V_-h[I_]; w1=1/np.maximum(1,np.abs(e)/.35)**1.5; s2=C2@h; gr=np.where(np.abs(s2)>cap,300.,0)+np.where(gr>0,30,0); deepw=np.where(sunk&(h>g-CLEAR+.05),2.,deepw*.6)
 print('room over crossings: least',(CK@h).min().round(1) if len(KN) else '-'); e_=np.abs(CP@h)[np.abs(CP@h)<3.2]; print('roads side by side differ by',np.quantile(e_,[.5,.9,.99]).round(2)); print('levels missed: median',np.median(np.abs(e)).round(2),'p90',np.quantile(np.abs(e),.9).round(2),'steepest',np.quantile(np.abs(s2),[.5,.9,.99,1]).round(3),round(time.time()-t0,1))
 for nm,k in(('tunnel',tn),('open',op),('lead',ld),('bridge',br)):
     if k.any(): print(nm,int(k.sum()),'deck minus ground',np.quantile((h-g)[k],[0,.05,.25,.5,.75,.95,1]).round(1))
+if KNOWN and not os.path.exists(S+'flat.json'):   # a bridge hardly higher than the ground, or a tunnel that is no tunnel, stays a street: once more without those
+    flat=[]; by=collections.defaultdict(list); [by[n,under(w['t'])].append(w) for w in main for n in(w['n'][0],w['n'][-1])]; seen=set()
+    for w in main:
+        if w['id'] in seen: continue
+        k=[w]; seen.add(w['id'])
+        for a in k:
+            for n in(a['n'][0],a['n'][-1]):
+                for b in by[n,under(w['t'])]:
+                    if b['id'] not in seen: seen.add(b['id']); k.append(b)
+        r_=np.concatenate([(h-g)[a['s']] for a in k])
+        if r_.min()>-3.4 if under(w['t']) else r_.max()<1.7: flat+=[a['id'] for a in k]
+    json.dump(flat,open(S+'flat.json','w')); print('left on the ground after all',len(flat),flush=True); os.execv(sys.executable,[sys.executable,*sys.argv])
 import pickle; pickle.dump(dict(X=[{k:w.get(k) for k in('id','n','t','k','apart','lanes','lw','sl','sr','hw','one','over','s','p')} for w in X],px=px,h=h,g=g,NEW=NEW,OLD=OLD,street=street,E3=E3,tn=tn,ld=ld,br=br,T=T_,reach=reach,nx=nx,nz=nz,x0=x0,z0=z0,OB=[dict(p=w['p'],t=w['t'],id=w['id'],hw=float(o.area/w['g'].length/2)) for w,o in zip(OB,obuf)]),open(S+'a.pkl','wb')); print(round(time.time()-t0,1))
 
 # ordinary bridges: over a cutting they lie on the ground's own level; over a road that is not sunk they need a deck of their own

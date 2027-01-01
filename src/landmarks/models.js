@@ -1,5 +1,6 @@
 import { THREE, patch } from './kit.js';
 import { grain } from '../buildings/textures.js';
+import { weathered } from './weathering.js';
 import { bytes, fetchModel } from '../shared/packed.js';
 import { H } from '../shared/land.js';
 /* Monuments that are not drawn here but come from open models, made light by tools/assets/models/monuments.mjs. Each has two shapes, fetched as
@@ -22,7 +23,7 @@ const sound = f => f.replaceAll('normalize(gQ)', 'normalize(gQ+vec3(1e-5,2e-5,3e
     if(!(dot(normal,normal)>.25)) normal=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));`);
 const colored = (key, more, relief, scale) => {
   const m = patch(grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .84, side: THREE.DoubleSide }), 3, relief, scale), false), was = m.onBeforeCompile, old = m.customProgramCacheKey();
-  m.onBeforeCompile = (q, r) => { was.call(m, q, r); q.fragmentShader = more(sound(q.fragmentShader)); }; m.customProgramCacheKey = () => old + key; return m;
+  m.onBeforeCompile = (q, r) => { was.call(m, q, r); q.fragmentShader = more(sound(q.fragmentShader)); }; m.customProgramCacheKey = () => old + key; return weathered(m, { amount: key === 'scan' ? .35 : .85 });
 };
 /** The models have colors but no stones. Flat and gently bent walls get courses of ashlar, columns and statues do not; too far off to be told apart, the joints fade. */
 let stone = null; const ashlar = () => {

@@ -4,7 +4,8 @@ a mass of each for trees far off; at the foot, bark, and in its right corner a w
 ginkgo.webp: ginkgo, magnolia. mulberry.webp: mulberry, orange. weeping.webp: weeping willow, false pepper."""
 import sys, math, random
 from PIL import Image, ImageDraw
-O = sys.argv[1]; T = 512; STRIP = 32; M = 3
+from twigs import T, STRIP, bark, mass, save
+O = sys.argv[1]; M = 3
 CLEAR = (78, 100, 42, 0); WOOD = (88, 74, 50, 255)
 mix = lambda a, b, t: tuple(int(x + (y - x) * t) for x, y in zip(a, b)) + (255,)
 
@@ -82,28 +83,12 @@ def strands(kind):
                 u, v = x + random.gauss(0, 9), y + random.gauss(0, 15); d.ellipse([(u - 4.5) * M, (v - 4.5) * M, (u + 4.5) * M, (v + 4.5) * M], fill=(198, 72, 84, 255))
     return card.resize((T, T), 1)
 
-def mass(t, h, hanging=False):
-    card = Image.new('RGBA', (T, T), CLEAR)
-    for i in range(16):
-        s = random.randint(220, 290); q = t.resize((s, s), 3); a = i * 137.5; r = 120 * math.sqrt((16 - i) / 16)
-        q = q.rotate(180 + random.uniform(-12, 12) if hanging else -a, 3, expand=True)
-        x, y = T / 2 + math.sin(math.radians(a)) * r, T / 2 - math.cos(math.radians(a)) * r
-        card.alpha_composite(q, (int(min(max(x - q.width / 2, 0), T - q.width)), int(min(max(y - q.height / 2, 0), T - q.height))))
-    return card.resize((T, h), 3)
-
-def bark(base, dark):
-    im = Image.new('RGBA', (T, STRIP), base + (255,)); d = ImageDraw.Draw(im)
-    for _ in range(420):
-        x, y = random.randrange(T), random.randrange(STRIP)
-        d.line((x, y, x + random.randint(3, 16), y + random.randint(-1, 1)), fill=dark + (255,), width=random.randint(1, 3))
-    return im
-
 for name, seed, pair, hanging in (('ginkgo', 5, lambda: (twig(ginkgo, 46, 7, 9), twig(magnolia, 108, 4, 8)), False),
                                   ('mulberry', 7, lambda: (twig(mulberry, 92, 4, 8), twig(orange, 76, 5, 9)), False),
                                   ('weeping', 11, lambda: (strands('willow'), strands('pepper')), True)):
     random.seed(seed); sheet = Image.new('RGBA', (2 * T, 2 * T), CLEAR)
     for i, t in enumerate(pair()):
-        m = mass(t, T - STRIP, hanging)
+        m = mass(t, CLEAR, hanging)
         if name == 'mulberry' and i: # oranges that show from afar
             d = ImageDraw.Draw(m)
             for _ in range(70):
@@ -112,5 +97,4 @@ for name, seed, pair, hanging in (('ginkgo', 5, lambda: (twig(ginkgo, 46, 7, 9),
         # a twig picture stands with its stalk at the foot, also of those that hang
         sheet.paste(t, (i * T, 0)); sheet.paste(m, (i * T, T)); sheet.paste(bark((126, 112, 90), (74, 62, 48)), (i * T, 2 * T - STRIP))
     ImageDraw.Draw(sheet).rectangle((2 * T - 14, 2 * T - STRIP, 2 * T, 2 * T), fill=(255, 255, 255, 255))
-    a = sheet.getchannel('A'); flat = Image.new('RGB', sheet.size, CLEAR[:3]); flat.paste(sheet.convert('RGB'), mask=a); flat.putalpha(a)
-    flat.save(f'{O}/{name}.webp', quality=84, method=6, exact=True)
+    save(sheet, CLEAR, f'{O}/{name}.webp', 84)

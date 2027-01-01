@@ -12,7 +12,7 @@ On the map, use the **left stick** to pan and the **triggers** to zoom. **X / Sq
 
 In front of a metro entrance, press **G** or tap **Go down**. Step into a train when its doors open, and get off at any station of the 14 lines. Passages in the halls lead to other lines, and the stairs and lifts at any station on the map bring you back to the street.
 
-Press **O** for the radio, and **,** or **.** for another station, or choose one in the pause menu. It plays live streams straight from the broadcasters: in Barcelona eight public stations of 3Cat and RNE, elsewhere the city's own. It is off until you switch it on, and until then no broadcaster is contacted. The stations are listed in `radio.js` in the city's folder.
+Press **O** for the radio, and **,** or **.** for another station, or choose one with the radio button at the top of the screen. It plays live streams straight from the broadcasters: in Barcelona eight public stations of 3Cat and RNE, elsewhere the city's own. It is off until you switch it on, and until then no broadcaster is contacted. The stations are listed in `radio.js` in the city's folder.
 
 The red line on the map is the path you have ridden; **Clear my path** wipes it, and brings it back if you tap again before closing the map.
 
@@ -93,7 +93,7 @@ Mobile draws the city at 70% of the output width and height, then enlarges it wi
 
 A phone can take most of a second to make one large shader, so all of them should be made before the ride. `rehearse()` in `src/render/warm.js` draws one car of each make and one walker, too small to be seen, and a new square asks for its own shaders while it is still hidden. A new vehicle or creature with its own material belongs in that rehearsal.
 
-**Adapt sharpness to speed** is on unless you switch it off. In Full it never draws less than one dot for each dot of the page (two thirds of the sharpest on a Retina screen). In Mobile it can reduce the internal scale a further 25%. Use `?fix` to hold sharpness steady. Mobile targets 60 frames per second, switches to 30 after four seconds averaging below 38, and tries 60 again after 15 seconds. The speed test disables frame pacing and adaptive changes for a repeatable comparison.
+**Adapt picture to speed** is on unless you switch it off. A device that rides at an even 60 for a while also gets a finer picture (`src/render/finer.js`): up to every dot of a Retina screen in Full, more dots and smooth edges in Mobile. It is the first thing to go when pictures fall behind. In Full it never draws less than one dot for each dot of the page (two thirds of the sharpest on a Retina screen). In Mobile it can reduce the internal scale a further 25%. Use `?fix` to hold sharpness steady. Mobile targets 60 frames per second, switches to 30 after four seconds averaging below 38, and tries 60 again after 15 seconds. The speed test disables frame pacing and adaptive changes for a repeatable comparison.
 
 Run `npm run check:start -- --mobile` after building to exercise the touch defaults in Chromium. Add `--webgpu` to check the native renderer. These checks simulate touch input and use software rendering. Compare sustained frame rates and heat on real devices before judging battery life.
 
@@ -113,7 +113,7 @@ Browsers usually allow 16 textures in a shader, but Brave on an Android phone al
 
 ## Speed test
 
-Open the game with [`?bench`](https://bike-through-barcelona.algernon.workers.dev/?bench), or start the **Speed test** under Pause, **Picture**. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, how long the start took, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride. The minute begins once every picture is there (see [How it draws](#how-it-draws)); the result gives both that moment and the earlier one from which one could ride.
+Open the game with [`?bench`](https://bike-through-barcelona.algernon.workers.dev/?bench), or start the **Speed test** with the debug button at the top of the screen. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, how long the start took, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride. The minute begins once every picture is there (see [How it draws](#how-it-draws)); the result gives both that moment and the earlier one from which one could ride.
 
 Use `?bench=start&q=high` to measure a minute standing still at the starting point in Full detail, with traffic and pedestrians moving. In Barcelona this faces El Corte Inglés in Plaça de Catalunya. Compare the same browser, window size and power setting, using the reported pixel dimensions to check that the resolution matches. Add `&why` for the diagnostic laps.
 
@@ -123,7 +123,9 @@ The result also says how long the game's own work took in slow and in other fram
 
 `npm run check:speed` rides half a minute of the same street in Chromium with Mobile settings, four times, and reports the time the game's own work takes, how long the start and building the streets take, draw calls, triangles, shaders and the size of the download. `CITY` picks the city. With `--base=/path/to/another/dist` it rides both builds by turns and shows what changed; GitHub does that for every pull request that touches the game and writes the result in a comment.
 
-Nothing is drawn, as there is no graphics card on GitHub's machines. The check therefore cannot tell frames per second: for those, use the speed test above on a real device. Counts (draw calls, triangles, shaders, download) hardly vary between runs, and a change of more than 2% shows. Times vary, so a change shows only from 15 to 25% on, and only if every run of one build lies outside those of the other. Shaders built while riding are felt as hitches.
+Nothing is drawn, as most of GitHub's machines have no graphics card. Frames per second come from the check below and, for a phone, from the speed test above. Counts (draw calls, triangles, shaders, download) hardly vary between runs, and a change of more than 2% shows. Times vary, so a change shows only from 15 to 25% on, and only if every run of one build lies outside those of the other. Shaders built while riding are felt as hitches.
+
+`npm run check:fps` needs a graphics card and Google Chrome. It draws 300 frames of the same ride, each to its end before the next, eight times, and tells frames per second and how long the graphics card works on a frame. `--base` compares two builds: both are open at once and take turns every 25 frames. GitHub does that on Macs with an Apple M1, which takes about a quarter of an hour, and adds the result to the same comment. Those machines are shared, and the same build gets anything from 20 to 45 frames per second there, so compare only the two columns of one report. Identical builds came out within 4% of each other, and drawing what houses hide, about a sixth more work for the graphics card, showed as 13 and 15% fewer frames. A change shows from 6% on.
 
 The streaming check starts near Verdaguer, toggles traffic twice, crosses a tile boundary and samples rendered frames during resolution changes. A worker prepares pavement meshes, collision masks, light pools and lane wear. The main thread can build those resources independently if workers or canvas APIs are unavailable.
 

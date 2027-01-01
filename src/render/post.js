@@ -96,6 +96,8 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
   return {
     /** Photo mode puts its lens here (depthOfField.js), and how much brighter or darker it wants the picture. */
     lens: null, gain: 1,
+    /** The debug panel's settings, each a factor on the game's own. */
+    tune: { exposure: 1, shade: 1, glare: 1, sharpen: 1 },
     warm(...what) { fit(); return shadersFor(main,...what); },
     /** The next picture starts afresh: after a jump, nothing is left of the one before. */
     cut() { n = 0; still = 0; },
@@ -106,7 +108,7 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
       renderer.setRenderTarget(main); renderer.clear(); renderer.render(scene, cam); if (hi) cam.clearViewOffset();
       const D = main.depthTexture;
       if (hi) { const q = u(ao); q.tD.value = D; q.uInv.value.copy(inv); q.uPx.value.set(1 / w, 1 / h); q.uT.value = k % 16; q.uK.value = .5 / Math.tan(cam.fov * Math.PI / 360); run(ao, shade[0]); const b = u(blur); b.tA.value = shade[0].texture; b.uD.value.set(2 / w, 0); run(blur, shade[1]); b.tA.value = shade[1].texture; b.uD.value.set(0, 2 / h); run(blur, shade[0]); }
-      { const q = u(lay); q.uProj.value.copy(cam.projectionMatrix); q.tB.value = chain[Math.min(1, chain.length - 1)].texture; q.tC.value = main.texture; q.tD.value = D; q.tA.value = hi ? shade[0].texture : null; q.uAO.value = hi ? 1 : 0; q.uInv.value.copy(inv); q.uCam.value.copy(cam.matrixWorld); q.uSun.value.copy(sky.dir); q.uAir.value.copy(sky.air); run(lay, laid); }
+      { const q = u(lay); q.uProj.value.copy(cam.projectionMatrix); q.tB.value = chain[Math.min(1, chain.length - 1)].texture; q.tC.value = main.texture; q.tD.value = D; q.tA.value = hi ? shade[0].texture : null; q.uAO.value = hi ? this.tune.shade : 0; q.uInv.value.copy(inv); q.uCam.value.copy(cam.matrixWorld); q.uSun.value.copy(sky.dir); q.uAir.value.copy(sky.air); run(lay, laid); }
       let out = laid;
       if (hi) { const [a, b] = past, q = u(mix); q.tC.value = laid.texture; q.tH.value = a.texture; q.tM.value = main.texture; q.tD.value = D; q.uInv.value.copy(inv); q.uPx.value.set(1 / w, 1 / h); q.uCam.value.copy(cam.matrixWorld); q.uWas.value.copy(was); q.uMe.value.set(me.x, me.y, me.z); // what rides along moves with the rider, not with the street
         const t = q.uTurn.value.makeTranslation(me0.x, me0.y, me0.z); t.multiply(B.makeRotationY(me.yaw - me0.yaw)).multiply(B.makeTranslation(-me.x, -me.y, -me.z)); q.uNew.value = n ? Math.max(.07, 1 / (n + 1)) : 1; run(mix, b); past = [b, a]; out = b; }
@@ -114,7 +116,7 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
       if (this.lens) out = this.lens.apply(out.texture, D, w, h, cam);
       { const q = u(down); let src = out; q.uCap.value = 40; chain.forEach(c => { q.tA.value = src.texture; q.uPx.value.set(1 / src.width, 1 / src.height); run(down, c); src = c; q.uCap.value = 1e3; }); const p = u(up); let low = chain[chain.length - 1]; for (let i = chain.length - 2; i >= 0; i--) { p.tA.value = low.texture; p.tB.value = chain[i].texture; p.uPx.value.set(1 / low.width, 1 / low.height); run(up, back[i]); low = back[i]; }
         const m = u(meter); m.tA.value = chain[Math.min(3, chain.length - 1)].texture; m.tO.value = eyes[0].texture; m.uRate.value = still++ < 2 ? 1 : 1 - Math.exp(-dt * 1.6); m.uRange.value.set(.28 - night * night * .195, .7, 2.6 + (1 - night) * night * 4); run(meter, eyes[1]); eyes.reverse();
-        const f = u(film); f.tC.value = out.texture; f.tB.value = low.texture; f.tE.value = eyes[0].texture; f.uPx.value.set(1 / w, 1 / h); f.uGlare.value = .045 + night * .05; f.uT.value = k % 97; f.uGain.value = this.gain; run(film, null); }
+        const f = u(film); f.tC.value = out.texture; f.tB.value = low.texture; f.tE.value = eyes[0].texture; f.uPx.value.set(1 / w, 1 / h); f.uGlare.value = (.045 + night * .05) * this.tune.glare; f.uSharp.value = (hi ? .55 : 0) * this.tune.sharpen; f.uT.value = k % 97; f.uGain.value = this.gain * this.tune.exposure; run(film, null); }
     } };
 }
 
@@ -207,7 +209,7 @@ function mobilePicture(renderer,scene,cam,shadersFor){
   const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),material), eye=new THREE.Camera();
   quad.frustumCulled=false;
   return {
-    lens:null,gain:1,
+    lens:null,gain:1,tune:{exposure:1},
     warm:(...what)=>shadersFor(city,...what),cut(){},
     smooth(on){
       const samples=on ? SPOTS : 0;
@@ -232,7 +234,7 @@ function mobilePicture(renderer,scene,cam,shadersFor){
       renderer.render(scene,cam);
       behind.end();
       material.uniforms.image.value=this.lens ? this.lens.apply(city.texture,city.depthTexture,city.width,city.height,cam).texture : city.texture;
-      renderer.toneMappingExposure=.9*this.gain;
+      renderer.toneMappingExposure=.9*this.gain*this.tune.exposure;
       renderer.setRenderTarget(null);
       renderer.render(quad,eye);
     }

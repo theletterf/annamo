@@ -188,11 +188,13 @@ for j,w in enumerate(X):
         if a==b_: continue
         i=np.arange(a,b_+1); P=w['q'][i]; k=tk(*P[len(P)//2])
         if k not in TS: continue
-        D=np.round((P-np.array(k)*400)*10).astype(int); D=np.vstack([D[:1],np.diff(D,axis=0)]).ravel().tolist(); m_=(a+b_)//2; hh=w['hws'][m_]; n=w['lanes']
+        D=np.round((P-np.array(k)*400)*10).astype(int); D=np.vstack([D[:1],np.diff(D,axis=0)])
+        if not D[1:].any(): continue   # shorter than the map can tell
+        D=D.ravel().tolist(); m_=(a+b_)//2; hh=w['hws'][m_]; n=w['lanes']
         off=[round((-hh+w['sl']+(z+.5)*w['lw'])*10) for z in range(n)] if w['one'] else [round((z-(n-1)/2)*w['lw']*10) for z in range(n)]
         TILE[k].setdefault('edges',[]).append([key(s[a]),key(s[b_]),int(w['one']),round(hh*20),w['t'].get('name') or w['t'].get('tunnel:name') or '',D,off,-1,[cm(v) for v in h[np.array(s)[i]]],sp_]); new+=1
 # nothing may stand across a lane, or so close beside it that a car would scrape along it
-AGE=json.load(open(B0+'ages.json'))
+AGE=json.load(open(B0+'ages.json')); BOTANY=json.load(open(B0+'botany.json')) if os.path.exists(B0+'botany.json') else {}
 LP=[];LY=[]
 for w in X:
     hh=w['hws']; s=np.array(w['s']); n=w['lanes']
@@ -280,7 +282,10 @@ for k in sorted(set(R)|set(holes)):
         if nm=='bars' and t.get('dotted'): t['dotted']=[mp[n] for n in t['dotted'] if n in mp]
     ins=lambda x,z,s=.1,m_=0: W3.contains(Point(x*s+o[0],z*s+o[1])) or (m_ and W3.distance(Point(x*s+o[0],z*s+o[1]))<m_)
     for nm in('trees','lamps'):
-        if nm in t: n=len(t[nm]); t[nm]=[q for q in t[nm] if not ins(q[0],q[1],.1,.5)]; lost[nm]+=n-len(t[nm])
+        if nm not in t: continue
+        stays=[not ins(q[0],q[1],.1,.5) for q in t[nm]]; kinds=BOTANY.get('%d_%d'%k,'') if nm=='trees' else ''
+        if kinds and len(kinds)==len(stays): BOTANY['%d_%d'%k]=''.join(c for c,s_ in zip(kinds,stays) if s_)   # one letter a tree
+        t[nm]=[q for q,s_ in zip(t[nm],stays) if s_]; lost[nm]+=len(stays)-len(t[nm])
     for nm in('things','park'):
         for a in t.get(nm) or {}: n=len(t[nm][a]); t[nm][a]=[q for q in t[nm][a] if not ins(q[0],q[1],.1,.6 if nm=='things' else 1.4)]; lost[a]+=n-len(t[nm][a])
     if 'blocks' in t:
@@ -304,6 +309,7 @@ for w in sorted((w for w,u_ in zip(X,tunnel) if u_),key=lambda w:-w['L'][-1]):  
     a=w['q'][-1]-w['q'][0]; CJ['streets'].append([nm,round(q[0]),round(q[1]),round((math.atan2(a[1],a[0])+(math.pi if a[0]<0 else 0))%(2*math.pi),2),round(w['L'][-1])]); listed.add(nm); print('on the map',CJ['streets'][-1])
 CJ['count']=len(listed|fresh_); print('names',CJ['count']); json.dump(CJ,open(OUT+'city.json','w'),separators=(',',':'),ensure_ascii=False)
 json.dump(AGE,open(OUT+'ages.json','w'),separators=(',',':'),ensure_ascii=False)
+if BOTANY: json.dump(BOTANY,open(OUT+'botany.json','w'),separators=(',',':'))
 print('taken out of the way',dict(lost),round(time.time()-T1,1))
 os.makedirs(OUT,exist_ok=True)
 for f,d_ in files.items(): open(OUT+os.path.basename(f),'w').write(json.dumps(d_,separators=(',',':'),ensure_ascii=False))

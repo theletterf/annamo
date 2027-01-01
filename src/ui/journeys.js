@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { heading } from '../player/tours.js';
 import { ordinary } from '../player/travel.js';
 import { skinSettle } from '../buildings/skin.js';
@@ -57,7 +58,7 @@ export function makeJourneys({ $, me, trip, hi, still, tiles, traffic, people, f
     traffic.again();
     people.again();
     land();
-    if (me.travel === 'drone') drone.launch(); // it comes along, and takes off anew
+    if (powered(me.travel)) drone.launch(); // it comes along, and takes off anew
     game.camera.snap();
     game.picture.renew();
     post?.cut();

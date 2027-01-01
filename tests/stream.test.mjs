@@ -1,3 +1,4 @@
+import {streamingHeight, CRUISE_VORTEX, MAX_VORTEX} from '../src/shared/aircraft.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {planTiles, mobileBuildBudget} from '../src/street/stream.js';
@@ -50,4 +51,37 @@ test('mobile streaming leaves time for drawing and still progresses after a hitc
   assert.equal(mobileBuildBudget(35, 2, 60), .8);
   assert.equal(mobileBuildBudget(33.3, 5, 30), 2);
   assert.equal(mobileBuildBudget(80, 40, 30), .4);
+});
+
+test('full boost still prioritises the next square and fetches the next file',()=>{
+  const t=street();
+  planTiles(t,150,0,[668,0],false,10);
+  assert.deepEqual(t.queue.slice(0,2).map(row=>row[1]),[0,1]);
+  assert.ok(t.files.has('1_0'));
+});
+
+test('107 m flight prefetches without street builds and restores detail on descent',()=>{
+  const t=street();
+  planTiles(t,350,0,[668,0],false,10,107);
+  assert.ok(t.files.has('0_0') && t.files.has('1_0'));
+  assert.deepEqual(t.queue,[]);
+  planTiles(t,350,0,[668,0],false,11,78);
+  assert.equal(t.queue[0][1],0);
+  planTiles(t,350,0,[668,0],false,12,107);
+  assert.deepEqual(t.queue,[]);
+  planTiles(t,350,0,[668,0],false,13);
+  assert.ok(t.queue.length>=2);
+});
+
+test('Vortex restores street detail at 138 m when slowing to cruise or hovering',()=>{
+  const t=street();
+  const me={travel:'vortex', h:138, clearance:138, v:MAX_VORTEX};
+  for(const v of [MAX_VORTEX, CRUISE_VORTEX, MAX_VORTEX, 0]){
+    me.v=v;
+    const height=streamingHeight(me);
+    planTiles(t,350,0,[0,0],false,10,height);
+    assert.equal(height,v===MAX_VORTEX ? 138 : 0);
+    assert.equal(t.queue.length,v===MAX_VORTEX ? 0 : 2);
+  }
+  assert.equal(streamingHeight({...me,v:MAX_VORTEX,clearance:30}),30);
 });

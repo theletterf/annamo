@@ -12,7 +12,10 @@ lines with half their width, which the map does not give and is a guess. The foo
 Passeig d'Antonio Machado is still being built, so the survey found no deck there and tools/world/rondas/ways_overture.py laid it on the ground: here it gets
 its height back, level from one wall to the other. How it will look is a guess, and how deep the river is, is an estimate:
 no survey looks under water. Run it again after a change of heights.json."""
-import json,sys,re,glob
+from finished import each
+from relief import ground
+from tiles import area,origin
+import json,sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np,shapely
@@ -23,14 +26,7 @@ W=Path('public/world'); G=16; T=F.TILE; STEP=12; REACH=np.arange(-114,114.1,3); 
 # the middle of the river, roughly; the outline of the water puts it right
 AXIS=[(4010,-6390),(4040,-6120),(4080,-5870),(4360,-5450),(4560,-5190),(4780,-5010),(4960,-4850),(5110,-4720),(5216,-4682),(5330,-4610),(5447,-4548),(5560,-4470),(5670,-4395),(5760,-4340),(5850,-4270)]
 seen=Path(sys.argv[1])/'river.json'; have=json.loads(seen.read_text()) if seen.exists() else {}
-P=[]
-for f in glob.glob(str(W/'*_*.json')):
-    if not re.fullmatch(r'-?\d+_-?\d+',Path(f).stem): continue
-    for k,t in json.loads(Path(f).read_text()).items():
-        o=np.array([int(v)*T for v in k.split('_')],float)
-        for n,(p,_) in enumerate(t.get('pond',[])):
-            R=[np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o for r in p if len(r)>5]
-            if R: P.append((k,n,shapely.make_valid(Polygon(R[0],R[1:]))))
+P=[(k,n,area(p,origin(k))) for k,t in each(W) for n,(p,_) in enumerate(t.get('pond',[]))]
 A=LineString(AXIS); whole=unary_union([g.buffer(.3) for _,_,g in P if g.distance(A)<30]); RIV=max(shapely.get_parts(whole),key=lambda g:g.area)
 ponds={}
 for k,n,g in P:
@@ -72,7 +68,7 @@ END=np.clip(np.minimum(S,S[-1]-S)/70,0,1)   # at both ends the two grounds run t
 for i in range(0,len(S),24): print(round(S[i]),C[i].round().tolist(),'water',round(level[i],1),*(('L' if s<0 else 'R')+' wall at %.0f, top %.1f, foot %.1f, water to %.0f'%tuple(x[i] for x in B[s]) for s in(-1,1)))
 wall={s:C+N*(s*B[s][0])[:,None] for s in(-1,1)}; ring=Polygon(np.r_[wall[-1],wall[1][::-1]]); assert ring.is_valid
 WL={s:LineString(wall[s]) for s in(-1,1)}; mid=LineString(C); river=RIV.intersection(ring).buffer(.1)
-Z=json.loads((W/'heights.json').read_text()); nx,nz=Z['nx'],Z['nz']; d=np.array(Z['d'],int).reshape(nz,nx); d[:,0]=np.cumsum(d[:,0]); h=np.cumsum(d,1)/10
+h,Z=ground(W); nz,nx=h.shape
 up=[];low=[]; b=ring.buffer(36).bounds
 for j in range(int(b[1]//G),int(b[3]//G)+2):
     for i in range(int(b[0]//G),int(b[2]//G)+2):

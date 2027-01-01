@@ -8,8 +8,10 @@ public/world/harbor.json: for each basin the wall round it (`line`, `ring`) and 
 seafront.json (src/shared/land.js). A house that the wall would cut goes to the side where most of it stands. Where the ground runs down
 gently the two sides meet and there is no wall. The survey sees no water: under a quay's edge the ground goes on at the quay's height.
 Run it after a change of heights.json, and tools/passes/restand.py after it."""
-from tiles import origin
-import glob,json,re,sys
+from finished import each
+from tiles import area,origin
+import json,re,sys
+import relief
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import cv2,numpy as np,shapely
@@ -30,7 +32,7 @@ def ask(p):
     m=re.search(r"value_0\s*=\s*'?(-?[\d.]+)",t); v=float(m[1]) if m else -99; return v if v>-50 else np.nan
 X,Z=np.arange(BOX[0],BOX[2],S),np.arange(BOX[1],BOX[3],S)
 if not work.exists():
-    area=shapely.union_all([a.buffer(30) for _,a in BASINS.values()]); shapely.prepare(area); P=[(j,i) for j in range(len(Z)) for i in range(len(X)) if area.contains(shapely.Point(X[i],Z[j]))]; h=np.full((len(Z),len(X)),np.nan)
+    near=shapely.union_all([a.buffer(30) for _,a in BASINS.values()]); shapely.prepare(near); P=[(j,i) for j in range(len(Z)) for i in range(len(X)) if near.contains(shapely.Point(X[i],Z[j]))]; h=np.full((len(Z),len(X)),np.nan)
     with ThreadPoolExecutor(24) as ex:
         for n,((j,i),v) in enumerate(zip(P,ex.map(lambda q:ask((X[q[1]],Z[q[0]])),P))):
             h[j,i]=v
@@ -38,21 +40,17 @@ if not work.exists():
     np.savez(work,h=h)
 h=np.load(work)['h']; seen=~np.isnan(h)
 houses=[]; water=[]
-for f in W.glob('*_*.json'):
-    if not re.fullmatch(r'-?\d+_-?\d+',f.stem): continue
-    for k,t in json.loads(f.read_text()).items():
-        o=origin(k)
-        if not box(*o,*(o+T)).intersects(box(*BOX)): continue
-        g=lambda r:np.cumsum(np.array(r,float).reshape(-1,2),0)/10+o
-        houses+=[shapely.make_valid(Polygon(g(u[6][0]))) for u in t.get('units',[]) if len(u[6][0])>5 and u[2] not in SHAM]
-        water+=[shapely.make_valid(Polygon(g(p[0]))) for p,_ in t.get('pond',[]) if len(p[0])>5]
+for k,t in each(W):
+    o=origin(k)
+    if not box(*o,*(o+T)).intersects(box(*BOX)): continue
+    houses+=[area(u[6][:1],o) for u in t.get('units',[]) if u[2] not in SHAM]; water+=[area(p[:1],o) for p,_ in t.get('pond',[])]
 houses=[g for g in shapely.get_parts(shapely.union_all(houses).buffer(.3).buffer(-.3)) if g.area>30]; water=shapely.union_all(water).buffer(1); shapely.prepare(water)
-D=json.loads((W/'heights.json').read_text()); nx,nz=D['nx'],D['nz']; d=np.array(D['d'],int).reshape(nz,nx); d[:,0]=np.cumsum(d[:,0]); ground=np.cumsum(d,1)/10
+ground,D=relief.ground(W); nx=D['nx']
 XX,ZZ=np.meshgrid(X,Z); on=~shapely.contains_xy(water,XX,ZZ)&seen&(h>.7)      # samples that tell the height of a quay or a street, not of water
 out={}
-for name,(at,area) in BASINS.items():
+for name,(at,reach) in BASINS.items():
     full=np.where(seen,h,0).astype(np.float32); big=cv2.resize(full,None,fx=FINE,fy=FINE,interpolation=cv2.INTER_LINEAR); H_,W_=big.shape
-    fx,fz=(np.arange(W_)+.5)*S/FINE-S/2+BOX[0],(np.arange(H_)+.5)*S/FINE-S/2+BOX[1]; fx,fz=np.meshgrid(fx,fz); m=((big<LEVEL)&shapely.contains_xy(area,fx,fz)).astype(np.uint8)
+    fx,fz=(np.arange(W_)+.5)*S/FINE-S/2+BOX[0],(np.arange(H_)+.5)*S/FINE-S/2+BOX[1]; fx,fz=np.meshgrid(fx,fz); m=((big<LEVEL)&shapely.contains_xy(reach,fx,fz)).astype(np.uint8)
     m=cv2.morphologyEx(m,cv2.MORPH_OPEN,np.ones((5,5),np.uint8)); _,lab=cv2.connectedComponents(m); i,j=int((at[0]-BOX[0]+S/2)/S*FINE),int((at[1]-BOX[1]+S/2)/S*FINE); assert lab[j,i],name
     c,_=cv2.findContours((lab==lab[j,i]).astype(np.uint8),cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE); c=max(c,key=cv2.contourArea)[:,0].astype(float); ring=Polygon((c+.5)*S/FINE-S/2+BOX[:2]).buffer(0)
     for g in houses:

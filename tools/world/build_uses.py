@@ -9,6 +9,7 @@ cities/<city>/tools/uses.py, with a function records(DATA), DATA being the list 
 """
 import collections as C,json,os,sys
 import shapely
+from overture import rows
 from repo import own,world
 import frame as G
 from fronts import survey,fronts
@@ -18,7 +19,7 @@ def from_buildings(data,units,box):   # {house: kind}: a house more than half of
     size=C.Counter()
     for b,_,g in units: size[b]+=g.area
     tree=shapely.STRtree([g for *_,g in units]); use={}
-    for r in json.load(open(data+'/building.json'))['rows']:
+    for r in rows(data,'building'):
         if r.get('class') not in KINDS: continue
         s=G.geom(r).buffer(0); hit=C.Counter()
         if s.area<60 or not box(s.centroid): continue

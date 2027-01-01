@@ -155,6 +155,10 @@ def generate(cache,keep=False):
                 for _,s,_ in st:
                     p = Point(pos[s])
                     d = line.project(p)
+                    # The first stop of a round trip lies at both ends: it belongs to the way out.
+                    if not dist and d>line.length/2:
+                        half = substring(line,0,line.length/2)
+                        if half.distance(p)<line.distance(p)+30: d = half.project(p)
                     # A stop near both ends of a loop belongs to its later pass.
                     if dist and d<dist[-1]+1:
                         start = min(line.length,dist[-1]+1)

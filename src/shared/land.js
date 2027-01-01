@@ -1,20 +1,25 @@
 import * as THREE from 'three';
-import { inside, bounds } from './ring.js';
+import { inside, bounds, crossings } from './ring.js';
 import { listAt } from './lists.js';
 /* The lie of the land. Heights stand on a grid 16 m apart, and between them the ground is flat triangles, cut along x-z. Whatever lies on
    the ground is cut along the same lines, so that street, pavement and paint always share one surface.
    Along the sea and in the bed of a river the ground lies on two levels (tools/passes/seafront.py, tools/passes/river.py): below the wall counts a grid of its own, `under`. The squares the wall
-   runs through are cut along it, and each piece belongs to one side. */
+   runs through are cut along it, and each piece belongs to one side.
+   Both are kept in whole decimetres, as the files have them, and `under` only where the two grounds differ: they cover the whole city, and the worker has a copy. */
 export const G = 16, TILE = 400;
 /** Whether anything of tile t lies within `reach` of a place, measured along the axes. */
 export const reaches = (t, { x, z }, reach) => Math.abs(t.ox + TILE / 2 - x) <= TILE / 2 + reach && Math.abs(t.oz + TILE / 2 - z) <= TILE / 2 + reach;
-export const land = { rings: [], h: null, nx: 0, nz: 0, x0: 0, z0: 0, load(d) { this.nx = d.nx; this.nz = d.nz; this.x0 = d.x0; this.z0 = d.z0; this.dry = d.dry ?? []; const h = this.h = new Float32Array(d.nx * d.nz); let i = 0; for (let j = 0; j < d.nz; j++) { let v = j ? Math.round(h[(j - 1) * d.nx] * 10) : 0; for (let k = 0; k < d.nx; k++) { v += d.d[i]; h[i++] = v / 10; } } },
+export const land = { rings: [], h: null, nx: 0, nz: 0, x0: 0, z0: 0, load(d) { this.nx = d.nx; this.nz = d.nz; this.x0 = d.x0; this.z0 = d.z0; this.dry = d.dry ?? []; const h = this.h = new Int16Array(d.nx * d.nz); let i = 0; for (let j = 0; j < d.nz; j++) { let v = j ? h[(j - 1) * d.nx] : 0; for (let k = 0; k < d.nx; k++) { v += d.d[i]; h[i++] = v; } } },
   /** The two grounds there, one call for each place: `line` is the wall, `ring` holds what lies below it, `up` and `low` the heights that differ. */
   split({ line, ring, up, low }) {
-    const h = this.h, u = this.under ??= h.slice(), at = this.nx, zone = this.zone ??= new Uint8Array(h.length); for (const [k, v] of low) u[k] = v / 10; for (const [k, v] of up) h[k] = v / 10;
+    const h = this.h, u = this.under ??= new Map(), at = this.nx, zone = this.zone ??= new Uint8Array(h.length); for (const [k, v] of up) { if (!u.has(k)) u.set(k, h[k]); h[k] = v; } for (const [k, v] of low) u.set(k, v);
     this.rings.push(ring); this.wall ??= new Map(); const cell = (i, j) => (j - this.z0) * at + i - this.x0;
     const [a, c, b, d] = bounds(ring);
-    for (let i = Math.floor(a / G); i * G < b; i++) for (let j = Math.floor(c / G); j * G < d; j++) if (inside(ring, (i + .5) * G, (j + .5) * G)) zone[cell(i, j)] = 1;
+    // a row of squares at a time: a long river has thousands of corners, too many to go through for each square
+    for (let j = Math.floor(c / G); j * G < d; j++) {
+      const past = crossings(ring, (j + .5) * G);
+      for (let i = Math.floor(a / G), k = 0; i * G < b; i++) { while (k < past.length && past[k] <= (i + .5) * G) k++; if ((past.length - k) % 2) zone[cell(i, j)] = 1; }
+    }
     // where the outline passes, a point has to be looked at by itself; only the wall itself is a fold of the ground
     for (let i = 0, n = ring.length; i < n; i += 2) { const x0 = ring[i], z0 = ring[i + 1], x1 = ring[(i + 2) % n], z1 = ring[(i + 3) % n], m = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 4); for (let k = 0; k <= m; k++) zone[cell(Math.floor((x0 + (x1 - x0) * k / m) / G), Math.floor((z0 + (z1 - z0) * k / m) / G))] = 2; }
     for (let i = 0; i + 1 < line.length; i++) { if (!line[i] || !line[i + 1]) continue; /* null: the wall ends, and another begins */ const [x0, z0] = line[i], [x1, z1] = line[i + 1], l = Math.hypot(x1 - x0, z1 - z0), s = [(z1 - z0) / l, -(x1 - x0) / l]; s.push(x0 * s[0] + z0 * s[1], x0, z0, x1, z1); const m = Math.ceil(l * 4); for (let k = 0; k <= m; k++) { const q = cell(Math.floor((x0 + (x1 - x0) * k / m) / G), Math.floor((z0 + (z1 - z0) * k / m) / G)), r = listAt(this.wall, q); if (!r.includes(s)) r.push(s); } }
@@ -26,8 +31,10 @@ export function lower(x, z) { const k = land.zone?.[cellOf(x, z)]; return k === 
 /** Height of the bare ground. `side` says which of the two grounds is meant, for a point on the wall between them. */
 export function H(x, z, side) {
   const X = x, Z = z;
-  x = x / G - land.x0; z = z / G - land.z0; const i = x < 0 ? 0 : x > land.nx - 2 ? land.nx - 2 : x | 0, j = z < 0 ? 0 : z > land.nz - 2 ? land.nz - 2 : z | 0, a = Math.min(1, Math.max(0, x - i)), b = Math.min(1, Math.max(0, z - j)), k = j * land.nx + i, h = land.zone && (side ?? (land.zone[k] === 1 || land.zone[k] === 2 && below(X, Z))) ? land.under : land.h, p = h[k], t = h[k + land.nx + 1];
-  return a >= b ? p + a * (h[k + 1] - p) + b * (t - h[k + 1]) : p + b * (h[k + land.nx] - p) + a * (t - h[k + land.nx]);
+  x = x / G - land.x0; z = z / G - land.z0; const i = x < 0 ? 0 : x > land.nx - 2 ? land.nx - 2 : x | 0, j = z < 0 ? 0 : z > land.nz - 2 ? land.nz - 2 : z | 0, a = Math.min(1, Math.max(0, x - i)), b = Math.min(1, Math.max(0, z - j)), k = j * land.nx + i, h = land.h, corner = a >= b ? k + 1 : k + land.nx;
+  let p = h[k], q = h[corner], t = h[k + land.nx + 1];
+  if (land.zone && (side ?? (land.zone[k] === 1 || land.zone[k] === 2 && below(X, Z)))) { const u = land.under; p = u.get(k) ?? p; q = u.get(corner) ?? q; t = u.get(k + land.nx + 1) ?? t; }
+  return (a >= b ? p + a * (q - p) + b * (t - q) : p + b * (q - p) + a * (t - q)) / 10;
 }
 /** What is left and right of the line a·x + b·z = c, both in the order they came. */
 function cut(P, a, b, c) {

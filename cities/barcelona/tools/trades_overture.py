@@ -5,6 +5,7 @@ Only doors that a passer-by would see: no offices, no trades run from a home, no
 import collections,json,re,sys
 import numpy as np,shapely
 import frame as G
+from overture import name,rows
 from registry_survey import area
 D,TOWN,BASE=sys.argv[1:4]
 KINDS={0:'restaurant bar casual_eatery coffee_shop cafe smoothie_juice_bar pub brewery ice_cream_shop',1:'bakery',2:'books_music_and_video_store library',3:'fashion_and_apparel_store',5:'pharmacy_and_drug_store',8:'personal_or_beauty_service personal_care_and_beauty_store hair_salon beauty_salon',9:'convenience_store grocery_store supermarket',
@@ -15,11 +16,10 @@ KIND={c:k for k,v in KINDS.items() for c in v.split()}
 SAYS=[(5,r'farm[aà]cia'),(20,r'estanc|tabac'),(1,r'forn\b|fleca|panader|pastisser|pasteler|horno'),(4,r'frut|fruit|verdur'),(17,r'carn[ií]s|carnicer|peixat|pescader|pollast|poller|xarcut|charcut'),(9,r'lidl|condis|mercadona|caprabo|consum\b|bonpreu|esclat|aldi\b|\bdia\b|carrefour|supermerc|supermarket|alimentaci'),(23,r'kebab|pizz|burger|frankfurt'),
  (8,r'perruqu|peluqu|barber'),(14,r'[oò]ptica|joier|joyer|herbol'),(7,r'calçat|calzado|zapat|sabat'),(18,r'florist|flors\b|flores\b'),(16,r'tintorer|bugader|lavander'),(22,r'mobles|muebles'),(15,r'basar|bazar|ferreter'),(12,r'dental|veterin|podol|fisio'),(19,r'taller|garatge|autom[oò]|motor|pneum|neum'),(21,r'escola|escuela|acad[eè]mia|gimn')]
 ST=lambda n:next((k for k,p in SAYS if re.search(p,n.lower())),None)
-rows=json.load(open(D+'/place.json'))['rows']
-divisions=json.load(open(D+'/division_area.json'))['rows']; land=shapely.union_all([area(divisions,t) for t in TOWN.split(';')])
+divisions=rows(D,'division_area'); land=shapely.union_all([area(divisions,t) for t in TOWN.split(';')])
 base=json.load(open(BASE+'/trades.json')); near=shapely.STRtree([shapely.Point(a[0]/10,a[1]/10) for a in base]); out=[]; seen={}
-for r in sorted(rows,key=lambda r:-r['confidence']):
-    n=re.sub(r',?\s+(s\.?l\.?u?|s\.?a|s\.?c\.?p)\.?$','',' '.join(((r.get('names') or {}).get('primary') or '').split()),flags=re.I); c=r.get('basic_category')
+for r in sorted(rows(D,'place'),key=lambda r:-r['confidence']):
+    n=re.sub(r',?\s+(s\.?l\.?u?|s\.?a|s\.?c\.?p)\.?$','',' '.join(name(r).split()),flags=re.I); c=r.get('basic_category')
     if r['confidence']<.6 or r.get('operating_status')=='permanently_closed' or not 2<=len(n)<=34 or re.search(r'\d{4,}|@|www\.|https?:',n): continue
     if r['confidence']<.8 and ST(n) is None: continue   # neither sure to be there nor named after what it sells: often just a person's name
     if c not in KIND and c not in('food_and_beverage_store','specialty_store','shopping','second_hand_store'): continue

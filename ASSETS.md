@@ -23,6 +23,8 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | `cities/*/pitches.js` | OpenStreetMap contributors and Overture Maps | ODbL |
 | the same | Regione Lazio, Carta Tecnica Regionale | CC BY 4.0 |
 | `places.json` and `uses.json` in the same folder: churches, schools and other special buildings | Roma Capitale, [GeoRoma](https://geoportale.comune.roma.it/), Carta per la Qualità, layer of special buildings | The layer names no license. Used as open data under art. 52 of Italy's Codice dell'amministrazione digitale, naming the source; the city website's [legal notes](https://www.comune.roma.it/web/it/note-legali.page) keep the rights to its own contents |
+| `places.json` in the same folder: the city's nurseries and preschools | Roma Capitale, [open data](https://dati.comune.roma.it/), datasets d158 and d156, school year 2022-23, updated 2023-02-21 | CC BY (the portal names no version) |
+| the same: where their street numbers are | Overture Maps, addresses (OpenAddresses, Italy) | CC BY 4.0 |
 | Rome's timetables in the same folder | Roma Servizi per la Mobilità | CC BY-SA 4.0 |
 
 ## Photographs

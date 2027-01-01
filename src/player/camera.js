@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { PEAKS } from '#city/facts';
 import { THREE } from '../shared/util.js';
 import { clamp, lerp, wrap } from '../shared/numbers.js';
@@ -78,7 +79,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
   function place(m, e, l) {
     if (m === 0 && me.spill) m = 1; // thrown off: seen from outside until up again
     if (me.travel === 'aranya' && trip.mode !== 'cover' && trip.mode !== 'fly') return aranya.place(m, me, look, e, l, back());
-    if (me.travel === 'drone') return drone.eye(m, look, e, l, back());
+    if (powered(me.travel)) return drone.eye(m, look, e, l, back());
     if (me.travel === 'lizard') return lizard.place(m, me, look, e, l, back());
     if (me.travel === 'glider' && flight.elevated) return gliding(m, e, l);
     const drift = m === 1 && me.v > 2 ? (me.slip ?? 0) * (me.travel === 'car' ? .55 : .35) : 0;
@@ -140,7 +141,7 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
   }
   /** The autopilot turns the head to what there is to see. */
   function lookAround(dt) {
-    if (!pilot.view) return controls.ahead(dt, me.v > 1 && me.travel !== 'drone'); // the drone's lens stays where it is turned
+    if (!pilot.view) return controls.ahead(dt, me.v > 1 && !powered(me.travel)); // the drone's lens stays where it is turned
     const w = 1 - Math.exp(-dt * 1.6), a = Math.atan2(pilot.view.x - me.x, me.z - pilot.view.z) - me.yaw, held = controls.look;
     held.x = lerp(held.x, clamp(Math.atan2(Math.sin(a), Math.cos(a)), -2.2, 2.2), w);
     held.y = lerp(held.y, trip.view === 2 ? 0 : -.2, w);

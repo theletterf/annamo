@@ -1,3 +1,4 @@
+import { powered } from '../shared/aircraft.js';
 import { makeFeedback, spotLink } from './feedback.js';
 import { makeMenu } from './menu.js';
 
@@ -31,7 +32,7 @@ export function makePauseMenu({ $, me, trip, city, flight, store, act, found, se
   });
 
   function open() {
-    $('#returnLabel').textContent = me.travel === 'drone' ? 'Bring the drone back' : flight.start && me.travel === 'glider' ? 'Return to launch' : 'Return to the street';
+    $('#returnLabel').textContent = me.travel === 'vortex' ? 'Return to launch' : powered(me.travel) ? 'Bring the drone back' : flight.start && me.travel === 'glider' ? 'Return to launch' : 'Return to the street';
     feedback();
     $('#finds').textContent = `${found.size} of ${city.count} streets ridden, ${seen.size} of ${city.finds.length} landmarks found.`;
     camera.value = trip.view;

@@ -1,5 +1,6 @@
 import { VOICES } from '#city/facts';
 import { today, wet } from '../sky/weather.js';
+import { tap } from './mixer.js';
 import { remarks, fits, placeTopic, weatherTopic, weatherShare } from './remarks.js';
 const series = (prefix, count, start = 1) =>
   Array.from({ length: count }, (_, i) => prefix + '-' + String(start + i).padStart(2, '0'));
@@ -93,9 +94,12 @@ export function streetClips(ctx, bus) {
       src.buffer = data;
       clip.volume *= trim;
       gain.gain.value = 0;
-      src.connect(gain).connect(pan).connect(bus);
+      src.connect(gain);
+      pan.connect(bus);
+      const release = tap(ctx, slot === 'voice' ? 'voices' : slot === 'monster' ? 'zombies' : name, gain, pan,
+        { level: () => gain.gain.value * bus.gain.value, detail: slot === 'voice' || slot === 'monster' ? name : '' });
       Object.assign(clip, { src, gain, pan });
-      src.onended = () => { if (active.get(slot) === clip) active.delete(slot); };
+      src.onended = () => { release(); if (active.get(slot) === clip) active.delete(slot); };
       src.start();
     } catch {
       if (active.get(slot) === clip) active.delete(slot);
@@ -143,9 +147,9 @@ export function streetClips(ctx, bus) {
     }
     if (t >= nextTraffic && !active.has('traffic')) {
       const o = traffic.find(v => Math.hypot(v.x-me.x,v.z-me.z) < 17 &&
-        (v.k === 'bus' ? v.v < .6 : v.v > 1));
+        v.k !== 'bus' && v.v > 1);
       if (o) {
-        const sound = o.k === 'bus' ? 'brake' : o.k === 'tram' ? 'tram' : Math.random() < .5 ? 'horn' : 'beep';
+        const sound = o.k === 'tram' ? 'tram' : Math.random() < .5 ? 'horn' : 'beep';
         play('traffic', 'fx-' + sound, o, .62);
         nextTraffic = t + 14 + Math.random()*28;
       }

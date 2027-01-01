@@ -1,3 +1,4 @@
+import { powered, streamingHeight } from '../shared/aircraft.js';
 import { snow } from '../shared/snowCover.js';
 import { moving } from '#city/scenery';
 import { inhabited, moment } from '../buildings/business.js';
@@ -20,7 +21,7 @@ const SLOWER = 8; // pictures between two looks at what need not follow at once
 
 /** What happens from one picture to the next. `still`: only when asked to; `fixed`: always at the same size; `held`: the browser gives 30 pictures a second at most; `recover()` is there
     with WebGPU, for when a picture fails. */
-export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, still, fixed, held, benched, opt, pace, full, doubts, viewSize, world, tiles, ground, far, forest, port,
+export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, still, fixed, held, benched, opt, pace, full, doubts, finer, viewSize, world, tiles, ground, far, forest, port,
   sky, traffic, people, rider, player, parcelAt, sound, steer }, game) {
   const { below, climate, onboard, camera, controls, flight, hud, metro, pad, picture, riding } = game;
   const { heard, listen } = makeHearing(me, tiles, people), count = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
@@ -63,7 +64,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     if (rides()) ride(dt);
     if (!watch?.still) {
       traffic.update(dt, me, cam);
-      if (rides() && !game.bench && !flight.elevated && me.travel !== 'drone') onboard.step(dt, steer(), trip.view !== 0);
+      if (rides() && !game.bench && !flight.elevated && !powered(me.travel)) onboard.step(dt, steer(), trip.view !== 0);
       people.update(dt, me, cam);
       if (rides() && !game.bench) game.hunt?.step(onboard.aboard);
     }
@@ -75,7 +76,8 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     const speed = at === me ? Math.abs(me.v) : 0, ahead = (clamp(speed / 6) * 160 + Math.max(0, speed - 13) * 9) * Math.sign(me.v);
     const budget = clock && rides() ? mobileBuildBudget(interval, performance.now() - last, clock.rate)
       : raw > .025 ? 1.4 : hi ? 3.4 : 2.6;
-    const working = tiles.step(at.x, at.z, budget, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead]);
+    const height = at === me ? streamingHeight(me) : 0;
+    const working = tiles.step(at.x, at.z, budget, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead], height);
     if (game.bench && rides()) {
       game.bench.sample(interval, working);
       hud.test(game.bench.left, ROUTE.speed);
@@ -120,12 +122,13 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     tiles.update(x, z, cam.position.y);
     skinStep(x, z);
     port.step(x, z);
+    world.airport.step(x, z);
   }
   function hear(alive) {
     const { birds } = people;
     if (birds.rose && alive) sound.flutter(birds.rose, me);
     if (birds.rose) birds.rose = null;
-    sound.street(rides() || trip.mode === 'fly' && trip.fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies);
+    sound.street(rides() || trip.mode === 'fly' && trip.fly > .5, me, traffic.cars, opt.hour, heard, traffic.rail, traffic.quiet, people.P, people.zombies, trip.view === 0, Math.sin(me.yaw + cam.rotation.y));
   }
 
   function above(now, dt, raw, interval) {
@@ -153,9 +156,17 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
       if (clock?.held && pace.scale < 1) {
         pace.sharpen();
         viewSize.later();
-      } else if (opt.adapt && !fixed && clock?.rate !== 30 && pace.step(raw)) viewSize.later();
-      if (full && opt.adapt && !fixed && !clock?.held) full.step(raw, pace.scale === 1, pace.scale < 1 || pace.wait > 0 || clock?.rate === 30);
-      if (doubts && opt.adapt && !fixed && !clock?.held) doubts.step(raw, pace.scale === 1 && full.level === TOP, pace.scale <= pace.min || clock?.rate === 30);
+      }
+      if (opt.adapt && !fixed && !clock?.held) {
+        const eased = clock?.rate === 30;
+        if (finer && (eased ? finer.drop() : finer.step(raw, pace.scale === 1))) viewSize.later();
+        // while the finer picture is on, it is what gives way first
+        if (!finer?.level) {
+          if (!eased && pace.step(raw)) viewSize.later();
+          full?.step(raw, pace.scale === 1, pace.scale < 1 || pace.wait > 0 || eased);
+        }
+        doubts?.step(raw, pace.scale === 1 && full.level === TOP, pace.scale <= pace.min || eased);
+      }
     }
     if (trip.mode !== 'map' && trip.mode !== 'wait') {
       viewSize.settle(); // right before drawing, since it clears the picture

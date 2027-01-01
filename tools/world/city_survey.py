@@ -4,6 +4,8 @@ from collections import Counter
 import json
 from pathlib import Path
 import numpy as np
+from finished import square_files
+from tiles import walls as walls_of
 from shapely import MultiPoint, Polygon, contains_xy
 from roof_survey import WORLD, extend, frame, measurement
 
@@ -11,14 +13,7 @@ from roof_survey import WORLD, extend, frame, measurement
 def exposed(unit):
     # Lower only volumes with all edges visible down to the ground.
     chain=unit[7]
-    i=2
-    while i<len(chain):
-        if chain[i]==9999:
-            i+=3
-        elif chain[i+2]!=0:
-            return False
-        else:
-            i+=4
+    if any(foot for *_,foot,_ in walls_of(chain)): return False
     copy=unit[:7]+[chain.copy()]
     return extend(copy,unit[0]) and len(copy[7])==len(chain)
 
@@ -80,8 +75,7 @@ def process(folder,write,details_only=False):
     photos=json.loads((WORLD/'skins.json').read_text())['tiles']
     grids={int(p.stem):np.load(p,mmap_mode='r') for p in folder.glob('??????.npy')}
     counts=Counter()
-    for file in sorted(WORLD.glob('*_*.json')):
-        if not file.stem.replace('-','').replace('_','').isdigit(): continue
+    for file in map(Path,square_files(WORLD)):
         data=json.loads(file.read_text())
         changed=False
         for name,tile in data.items():

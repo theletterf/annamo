@@ -15,7 +15,7 @@ test('from Carrer de Pepe Rubianes to the Hotel Arts the promenade stands about 
 });
 test('at both ends the two grounds run together, and far from the wall nothing has moved', () => {
   for (const s of [.5, plan.length - .5]) { const a = by(s, -.3), b = by(s, .3); assert.ok(Math.abs(H(a.x, a.z) - H(b.x, b.z)) < .3, `${s}`); }
-  let n = 0; for (let k = 0; k < flat.length; k++) if (Math.abs(land.h[k] - flat[k]) > .05) n++; assert.ok(n > 100 && n < 400, `${n}`);
+  let n = 0; for (let k = 0; k < flat.length; k++) if (Math.abs(land.h[k] - flat[k]) > .5) n++; assert.ok(n > 100 && n < 400, `${n}`);
   for (let i = 0, r = plan && data.ring; i < r.length; i += 2) { const [, d] = along(r[i], r[i + 1]); if (d > 40) assert.ok(Math.abs(H(r[i], r[i + 1], true) - H(r[i], r[i + 1], false)) < .12, `${r[i]}, ${r[i + 1]}`); }
 });
 test('surfaces fall apart along the wall and none slopes across it', () => {

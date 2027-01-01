@@ -5,24 +5,19 @@ The inventory tells the kind, the wording and the spot, not the way a sign faces
 a sign looks at the traffic that comes towards it, a no entry sign out of the street it closes and towards the street that crosses it.
 Writes `signs` into the squares of public/world and the list of faces to tools/passes/signs/faces.json, which tools/assets/sign_sheet.mjs draws. May be run again.
 A post is [x, z (dm), what holds it (1 a post, 2 a lamp post, 3 a traffic light, 4 a wall, 5 a signpost for walkers, 6 an arm from a wall), top (cm), y (cm), yaw (1/100 rad), face, y, yaw, face, ...]; a face below zero is number -1-face of the square's `plates`."""
-from tiles import run
+from ckan import table
+from finished import Squares
+from tiles import run,tile_of
 from repo import ROOT,known
-import collections as C,glob,json,math,os,re,sys,urllib.request
+import collections as C,json,math,os,re,sys
 import numpy as np,shapely
 from scipy.spatial import cKDTree
 from shapely import STRtree
 from shapely.geometry import LineString,Point,Polygon
 HERE=os.path.dirname(os.path.abspath(__file__)); import frame as G
-WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(ROOT,'public','world',''); API='https://opendata-ajuntament.barcelona.cat/data/api/3/action/'
-def table(name,fields):
-    p=os.path.join(WORK,name+'.json')
-    if not os.path.exists(p):
-        get=lambda u:json.load(urllib.request.urlopen(API+u,timeout=90))['result']; i=[r for r in get('package_show?id='+name)['resources'] if r.get('datastore_active')][-1]['id']; r=[]; n=1
-        while len(r)<n: d=get(f'datastore_search?resource_id={i}&limit=32000&offset={len(r)}&sort=_id&fields={fields}'); n=d['total']; r+=d['records']
-        json.dump(r,open(p,'w'),ensure_ascii=False)
-    return json.load(open(p))
-SIGNS=table('infraestructures-inventari-senyals','ID_Senyal,Codi_Senyal,ID_Suport,X_ETRS89,Y_ETRS89,Desc_Llegenda,Data_Alta,Data_Baixa')
-HOLD={r['ID_Suport']:r['Desc_Tipus_Suport'] for r in table('infraestructures-inventari-suports','ID_Suport,Desc_Tipus_Suport,X_ETRS89,Y_ETRS89,Data_Baixa')}
+WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(ROOT,'public','world','')
+SIGNS=table(WORK,'infraestructures-inventari-senyals','ID_Senyal,Codi_Senyal,ID_Suport,X_ETRS89,Y_ETRS89,Desc_Llegenda,Data_Alta,Data_Baixa')
+HOLD={r['ID_Suport']:r['Desc_Tipus_Suport'] for r in table(WORK,'infraestructures-inventari-suports','ID_Suport,Desc_Tipus_Suport,X_ETRS89,Y_ETRS89,Data_Baixa')}
 
 # ---- what each code of the city looks like. A face is a name with its measures in metres; tools/assets/sign_sheet.mjs knows how to draw it.
 DISC,TRI,SQ=(.6,.6),(.7,.62),(.6,.6)
@@ -48,69 +43,36 @@ def note(t):   # the wording of a plate, brought down to what the city writes mo
         ('dissabte','Laborables de dilluns a dissabte 8-20 h'),('dilluns a divendres','Laborables de dilluns a divendres 8-20 h'),('0-24','0-24 h'),('5:00 a','5-23 h'),('23:00','23-5 h'),('de 7 a 22','De 7 a 22 h'),('diumenge','Diumenges de 6 a 16 h')):
         if k in s: return pre+v
     return pre.strip() or None
+BAY,TILE=(.45,.68),(.6,.8)
+FACES={'R-101':'noentry','R-100':'closed','R-308':'nopark','R-307':'nostop','R-303':'noleft','R-302':'noright','R-304':'nouturn','R-400a':'go|r','R-400b':'go|l','R-400c':'go|u','R-400d':'go|tr','R-400e':'go|tl','R-401a':'pass|r','R-401b':'pass|l','R-401c':'pass|b','R-402':'round','R-403a':'go|ur','R-403b':'go|ul','R-403c':'go|lr',
+  'R-116':'no|ped','R-114':'no|bike','R-106':'no|truck','R-107':'no|truck','R-104':'no|moto','R-102':'no|car','R-407':'cycle','R-407a':'cycle','R-407_FIN':'cyclend','R-410':'walk','R-305':'nopass','R-502':'end','R-500':'end'}
+WARN={'21':'children','15':'bump','25':'two','22':'bike','6':'tram','7':'tram','20':'ped','4':'round','18':'works','13':'curve','14':'curve','17':'narrow','1':'cross','3':'lights'}
+NOTES={'C-1a':'←','C-1b':'→','C-1c':'← →','C-5g':'Excepte serveis','B-11a':'← Excepte bus','B-11b':'→ Excepte bus','CID30min':'Excepte càrrega i descàrrega'}
+# by the whole code, or else by how it begins, the first that fits: name, width and height, and 1 for a plate under another sign
+WHOLE={**{c:(n,*DISC,0) for c,n in FACES.items()},'R-1':('yield',*TRI,0),'R-2':('stop',*DISC,0),'S-13':('crossing',*SQ,0),'S-18':('taxi',*SQ,0),'S-35':('bikes',*SQ,0),'S-35REC':('bikes',*SQ,0),'S-33':('bikes',*SQ,0),'S-11':('oneway',*SQ,0),'S-28':('living',.6,.42,0),'S-29':('livingend',.6,.42,0),
+  'A-7':('parkbike',.6,.9,0),'B-29abc':('loadnote',.45,.24,1),'B-9ab':('residents',*BAY,0),'A-51':('parkway|u',.6,.75,0),'A-54':('parkway|r',.6,.75,0),'A-55':('parkway|l',.6,.75,0),'B-46':('school',.6,.85,0),'B-1':('buslane',*SQ,0),'B-50':('mind|bus',.45,.6,0),'B-51':('mind|tram',.45,.6,0),
+  'Espejo':('mirror',*SQ,0),'GRUA':(*plate('grua'),1),'Caj_5-23h':(*plate('5-23 h'),1),'Caj_23-5h':(*plate('23-5 h'),1),'C-5w':('exbike',.6,.26,1),'C-5b':('exbike',.6,.26,1)}
+BEGINS=[(r'R-30[78][DILabcde]',lambda m,t:('nopark' if m[0][4]=='8' else 'nostop',*DISC,0)),(r'R-301_(\d+)',lambda m,t:('speed|'+m[1],*DISC,0)),(r'R-20([1-5])_([\d.]+)',lambda m,t:(f"limit|{'ttlwh'[int(m[1])-1]}|{m[2]}",*DISC,0)),('R-407',('cycle',*DISC,0)),('R-',None),
+  (r'P-(\d+)',lambda m,t:('warn|'+WARN.get(m[1],'!'),*TRI,0)),('S-17',('park',*SQ,0)),('S-15',('deadend',*SQ,0)),('S-19',('busstop',*SQ,0)),(r'A-27[ab]_(\d+)',lambda m,t:('zone|green|'+m[1],*BAY,0)),('A-27|A-28',('zone|green|',*BAY,0)),('A-25|A-22|A-24|A-26',('zone|blue|',*BAY,0)),
+  ('B-22|B-23|B-25|B-26|B-27|B-32|LVPART',('load',*BAY,0)),('A-3[2-5](.?)',lambda m,t:('wheel|'+(heading(t) or {'a':'l','b':'r'}.get(m[1],'')),.6,.2,1)),('A-52',('parkway|r',.6,.75,0)),('A-53',('parkway|l',.6,.75,0)),
+  ('A-42([ab]?)$',lambda m,t:(*plate(note(t) or {'a':'← Hotel','b':'→ Hotel'}.get(m[1],'Hotel')),1) if 'H' in (t or 'H') else words(m.string,t)),('A-4',lambda m,t:('charge',*BAY,0) if 'H' in (t or 'H') else words(m.string,t)),
+  ('B-1b',('buslane',*SQ,0)),('B-2b',('buslane2',*TILE,0)),('B-56',('shared',*DISC,0)),('B-55',('photo',.5,.5,0)),('B-41',('camera|radar',.45,.62,0)),('ZonaVig',('camera|zona',.45,.62,0)),('B-53',('camera|trànsit',.45,.62,0)),('B-61',('calm',*TILE,0)),('B-49',('NUMBER',.92,.3,0)),('VIANAN',('WALK',.95,.15,0)),
+  ('PuntVerd|B-92',('greenpoint',*BAY,0)),('Eurovelo',('eurovelo',.4,.4,0)),('A-|C-|CAJ|CID|Altres|B-11',lambda m,t:words(m.string,t))]
+def words(b,t):
+    """The plates that tell by their words what they mean."""
+    if b.startswith(('A-','C-','CAJ')) and re.match(r'\W*excepte bici',t.lower()): return 'exbike',.6,.26,1
+    n=note(t) or NOTES.get(b)
+    if not n: return None
+    return ('wheel|'+heading(t),.6,.2,1) if n.endswith('wheel') else (*plate(n),1)
 def face(c,t):
     """(name, width, height, is it a plate under another sign?) or None."""
-    b=re.sub(r'_OBSO.*|_Obsolet','',c); m=re.match(r'R-301_(\d+)',b)
-    if m: return 'speed|'+m[1],*DISC,0
-    P={'R-101':'noentry','R-100':'closed','R-308':'nopark','R-307':'nostop','R-303':'noleft','R-302':'noright','R-304':'nouturn','R-400a':'go|r','R-400b':'go|l','R-400c':'go|u','R-400d':'go|tr','R-400e':'go|tl','R-401a':'pass|r','R-401b':'pass|l','R-401c':'pass|b','R-402':'round','R-403a':'go|ur','R-403b':'go|ul','R-403c':'go|lr',
-       'R-116':'no|ped','R-114':'no|bike','R-106':'no|truck','R-107':'no|truck','R-104':'no|moto','R-102':'no|car','R-407':'cycle','R-407a':'cycle','R-407_FIN':'cyclend','R-410':'walk','R-305':'nopass','R-502':'end','R-500':'end'}
-    if b in P: return P[b],*DISC,0
-    if re.match(r'R-30[78][DILabcde]',b): return ('nopark' if b[4]=='8' else 'nostop'),*DISC,0
-    m=re.match(r'R-20([1-5])_([\d.]+)',b)
-    if m: return f"limit|{ {'1':'t','2':'t','3':'l','4':'w','5':'h'}[m[1]]}|{m[2]}",*DISC,0
-    if b.startswith('R-407'): return 'cycle',*DISC,0
-    if b=='R-1': return 'yield',*TRI,0
-    if b=='R-2': return 'stop',*DISC,0
-    if b.startswith('R-'): return None
-    m=re.match(r'P-(\d+)',b)
-    if m: return 'warn|'+{'21':'children','15':'bump','25':'two','22':'bike','6':'tram','7':'tram','20':'ped','4':'round','18':'works','13':'curve','14':'curve','17':'narrow','1':'cross','3':'lights'}.get(m[1],'!'),*TRI,0
-    if b.startswith('S-17'): return 'park',.6,.6,0
-    S={'S-13':'crossing','S-18':'taxi','S-35':'bikes','S-35REC':'bikes','S-28':'living','S-29':'livingend','S-33':'bikes','S-11':'oneway'}
-    if b in S: return S[b],*((.6,.42) if 'living' in S[b] else SQ),0
-    if b.startswith('S-15'): return 'deadend',*SQ,0
-    if b.startswith('S-19'): return 'busstop',*SQ,0
-    if b=='A-7': return 'parkbike',.6,.9,0
-    m=re.match(r'A-27[ab]_(\d+)',b)
-    if m: return 'zone|green|'+m[1],.45,.68,0
-    if b.startswith(('A-27','A-28')): return 'zone|green|',.45,.68,0
-    if b.startswith(('A-25','A-22','A-24','A-26')): return 'zone|blue|',.45,.68,0
-    if b.startswith(('B-22','B-23','B-25','B-26','B-27','B-32','LVPART')): return 'load',.45,.68,0
-    if b=='B-29abc': return 'loadnote',.45,.24,1
-    if b in('B-9ab',): return 'residents',.45,.68,0
-    if b.startswith('A-34') or b.startswith(('A-35','A-32','A-33')): h=heading(t) or {'a':'l','b':'r'}.get(b[4:5],''); return 'wheel|'+h,.6,.2,1
-    if b in('A-51',): return 'parkway|u',.6,.75,0
-    if b.startswith('A-52') or b=='A-54': return 'parkway|r',.6,.75,0
-    if b.startswith('A-53') or b=='A-55': return 'parkway|l',.6,.75,0
-    if b.startswith('A-4') and 'H' in (t or 'H'): 
-        if b in('A-42','A-42a','A-42b'): return *plate(note(t) or {'a':'← Hotel','b':'→ Hotel'}.get(b[4:5],'Hotel')),1
-        return 'charge',.45,.68,0
-    if b=='B-46': return 'school',.6,.85,0
-    if b=='B-1' or b.startswith('B-1b'): return 'buslane',.6,.6,0
-    if b.startswith('B-2b'): return 'buslane2',.6,.8,0
-    if b.startswith('B-56'): return 'shared',*DISC,0
-    if b.startswith('B-55'): return 'photo',.5,.5,0
-    if b.startswith(('B-53','B-41','ZonaVig')): return 'camera|'+{'B-41':'radar','Zona':'zona'}.get(b[:4],'trànsit'),.45,.62,0
-    if b=='B-50': return 'mind|bus',.45,.6,0
-    if b=='B-51': return 'mind|tram',.45,.6,0
-    if b.startswith('B-61'): return 'calm',.6,.8,0
-    if b.startswith('B-49'): return 'NUMBER',.92,.3,0
-    if b.startswith('VIANAN'): return 'WALK',.95,.15,0
-    if c=='Espejo': return 'mirror',.6,.6,0
-    if b=='GRUA': return *plate('grua'),1
-    if b.startswith('PuntVerd') or b.startswith('B-92'): return 'greenpoint',.45,.68,0
-    if b.startswith('Eurovelo'): return 'eurovelo',.4,.4,0
-    if b=='Caj_5-23h': return *plate('5-23 h'),1
-    if b=='Caj_23-5h': return *plate('23-5 h'),1
-    if b=='C-5w' or b=='C-5b' or (re.match(r'(A-|C-|CAJ)',b) and re.match(r'\W*excepte bici',t.lower())): return 'exbike',.6,.26,1
-    if re.match(r'(A-|C-|CAJ|CID|Altres|B-11)',b):
-        n=note(t) or {'C-1a':'←','C-1b':'→','C-1c':'← →','C-5g':'Excepte serveis','B-11a':'← Excepte bus','B-11b':'→ Excepte bus','CID30min':'Excepte càrrega i descàrrega'}.get(b)
-        if not n: return None
-        if n.endswith('wheel'): return 'wheel|'+(heading(t) or ''),.6,.2,1
-        return *plate(n),1
-    return None
+    b=re.sub(r'_OBSO.*|_Obsolet','',c)
+    if b in WHOLE: return WHOLE[b]
+    for begin,what in BEGINS:
+        if m:=re.match(begin,b): return what(m,t) if callable(what) else what
 
 # ---- the city as the game has it
-FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}
+squares=Squares(WORLD); W=squares.tiles
 E=[]; WALLS=[]; PAVE=[]; LEFT={}; lamps=[]; lights=[]; trees=[]
 def poly(p,o):
     try: a=Polygon(run(p[0],o),[run(h,o) for h in p[1:] if len(h)>5]); return a if a.is_valid else a.buffer(0)
@@ -182,7 +144,7 @@ ids=list(posts); XY=G.loc([posts[i][0][2:] for i in ids]); stat=C.Counter(); cou
 SURE=known('by_hand',(0,0,0))      # this stretch of Sepúlveda has its signs from photographs (cities/barcelona/drawings/sepulvedaStreet.js)
 done=[]
 for i,(x,z) in zip(ids,XY):
-    k=f'{int(x//400)}_{int(z//400)}'
+    k=tile_of(x,z)
     if k not in W: continue
     stat['posts in the city']+=1
     if math.dist((x,z),SURE[:2])<SURE[2]*2.2: stat['left to the hand-set stretch']+=1; continue
@@ -306,4 +268,4 @@ if WRITE:
         for n in('signs','plates'):
             t.pop(n,None)
             if (k,n) in out: t[n]=out[k,n]
-    for f,d in FILES.items(): json.dump(d,open(f,'w'),ensure_ascii=False,separators=(',',':'))
+    squares.save()

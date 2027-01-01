@@ -7,8 +7,10 @@ Overture: WORK/segment.json (tools/fetch/fetch_overture.py WORK 2.055 41.31 2.26
 or goes, and a street closed to cars that only runs through a stop leaves the traffic. May be run again. Afterwards run tools/passes/clear_lanes.py --write, tools/passes/build_lamps.py and tools/passes/squares.py WORK --write.
 tests/openRoads.test.mjs guards it."""
 from repo import world
-from tiles import origin, pack, poly, run
-import collections as C,glob,json,os,sys
+from finished import Squares
+from overture import rows
+from tiles import ground_edges,origin,outlines,pack,poly,polygons,run,way as middle
+import collections as C,json,os,sys
 import numpy as np,shapely
 from shapely import STRtree
 from shapely.geometry import LineString,Polygon,box
@@ -17,21 +19,18 @@ import frame as G
 WORK=sys.argv[1]; WRITE='--write' in sys.argv; WORLD=os.path.join(world(),'')
 ROADS=('motorway','trunk','primary','secondary','tertiary','unclassified','residential'); STONE=('paving_stones','sett','cobblestone','unhewn_cobblestone')
 CAR=.95       # half of what a car takes up
-FILES={f:json.load(open(f)) for f in glob.glob(WORLD+'[-0-9]*_*.json')}; W={k:t for d in FILES.values() for k,t in d.items()}; HOME={k:f for f,d in FILES.items() for k in d}
-polys=lambda g:[p for p in shapely.get_parts(g) if p.geom_type=='Polygon' and not p.is_empty]
+squares=Squares(WORLD); W=squares.tiles
 RAISED=[]; HOUSE=[]; KEEP=[]; E=[]
 for k,t in W.items():
     o=origin(k)
-    RAISED+=[p for r in t.get('raised',[]) if not(p:=poly(r,o)).is_empty]
-    HOUSE+=[p for u in t.get('units',[]) if not(p:=poly(u[6],o)).is_empty]
-    KEEP+=[p for g in t.get('green',[]) if not(p:=poly(g[1],o)).is_empty]+[p for q,_ in t.get('pond',[]) if not(p:=poly(q,o)).is_empty]
-    for e in t.get('edges',[]):
-        if len(e)>8 and e[8]: continue   # the Rondas have a surface of their own
-        p=run(e[5],o); p=p[np.r_[True,np.any(np.diff(p,axis=0),axis=1)]]
+    RAISED+=outlines(t.get('raised',[]),o); HOUSE+=outlines((u[6] for u in t.get('units',[])),o)
+    KEEP+=outlines((g[1] for g in t.get('green',[])),o)+outlines((q for q,_ in t.get('pond',[])),o)
+    for e in ground_edges(t):   # the Rondas have a surface of their own
+        p=middle(e,o)
         if len(p)>1: E.append((k,e,LineString(p)))
 PT,HT,KT=STRtree(RAISED),STRtree(HOUSE),STRtree(KEEP)
 # ---- what kind of street each piece is
-SEG=[r for r in json.load(open(f'{WORK}/segment.json'))['rows'] if r.get('subtype')=='road' and r['geometry']['type']=='LineString']
+SEG=[r for r in rows(WORK,'segment') if r.get('subtype')=='road' and r['geometry']['type']=='LineString']
 SL=[G.geom(r) for r in SEG]; ST=STRtree(SL)
 def way(g,s):
     a,b=g.interpolate(max(0,s-2)),g.interpolate(min(g.length,s+2)); d=np.array([b.x-a.x,b.y-a.y]); return d/(np.linalg.norm(d) or 1)
@@ -55,6 +54,12 @@ def blocked(P,N,off):   # where every lane lies under paving
     return col
 def stretches(col):
     d=np.diff(np.r_[0,col.astype(int),0]); return list(zip(np.flatnonzero(d==1),np.flatnonzero(d==-1)))
+CLOSED={'is_tunnel','is_covered','is_indoor','is_under_construction','is_abandoned'}
+def unfit(r):
+    """Why a street that the map knows as r is none that cars drive on asphalt, or None if it is one."""
+    if not r or r.get('class') not in ROADS: return 'not a road for cars'
+    if {x.get('value') for x in r.get('road_surface') or []}&set(STONE): return 'paved in stone'
+    if {v for x in r.get('road_flags') or [] for v in x.get('values') or []}&CLOSED: return 'tunnel or closed'
 def narrow(P,N):   # houses close on both sides: paved from wall to wall
     near=0
     for p,n in zip(P[::4],N[::4]):
@@ -70,12 +75,8 @@ for k,e,line in E:
     s,P,N=samples(line); col=blocked(P,N,offsets(e))
     found=[(a,b) for a,b in stretches(col) if b-a>=3 or b-a>=2 and (a==0 or b==len(col))]
     if not found: continue
-    r=match(line)
-    if not r or r.get('class') not in ROADS: stat['left: not a road for cars']+=1; continue
-    surf={x.get('value') for x in r.get('road_surface') or []}; flags={v for x in r.get('road_flags') or [] for v in x.get('values') or []}
-    if surf&set(STONE): stat['left: paved in stone']+=1; continue
-    if flags&{'is_tunnel','is_covered','is_indoor','is_under_construction','is_abandoned'}: stat['left: tunnel or closed']+=1; continue
-    if col.mean()>.8 and narrow(P,N): stat['left: narrow, paved from wall to wall']+=1; continue
+    why=unfit(match(line)) or ('narrow, paved from wall to wall' if col.mean()>.8 and narrow(P,N) else None)
+    if why: stat['left: '+why]+=1; continue
     off=[v/10 for v in offsets(e)]; mid=(min(off)+max(off))/2; half=(max(off)-min(off))/2+1.75
     mid_line=line.offset_curve(mid) if abs(mid)>.05 else line
     for a,b in found:
@@ -84,85 +85,90 @@ for k,e,line in E:
         q=piece.offset_curve(mid) if abs(mid)>.05 else piece
         cuts.append(q.buffer(half,cap_style=2,join_style=1)); stat['stretches opened']+=1; stat['metres opened']+=int(b-a)
 print(dict(stat))
+def clear_of(cut,keep_off):
+    stay=[HOUSE[i].buffer(keep_off,quad_segs=2) for i in HT.query(cut,predicate='dwithin',distance=keep_off)]+[KEEP[i].buffer(.3,quad_segs=2) for i in KT.query(cut,predicate='dwithin',distance=.3)]
+    return (cut.difference(unary_union(stay)) if stay else cut).buffer(-.3).buffer(.3)
+def minus(a,b):
+    """`a` without `b`. Outlines that all but touch can defeat the exact way; then to the millimetre."""
+    try: return a.difference(b)
+    except shapely.errors.GEOSException: return shapely.difference(shapely.make_valid(a),shapely.make_valid(b),grid_size=.001)
+def rest(p,cut):
+    """What a cut leaves of a piece of paving."""
+    left=polygons(minus(p,cut))
+    for q in left:
+        # a strip that the cut has parted from the rest is no island: it goes too
+        if len(left)>1 and q.buffer(-1).is_empty and q.distance(cut)<.1 and not len(HT.query(q,predicate='dwithin',distance=2)): continue
+        # no splinters left along the cut
+        yield from (r for r in polygons(minus(q,minus(cut.buffer(.6),q.buffer(-.3).buffer(.35)))) if r.area>2)
 def open_up(cuts,keep_off=.6):   # takes the cut out of the paving, keeping clear of houses, grass and water
     CT=STRtree(cuts); area=0; changed=[]
     for k,t in W.items():
         o=origin(k); sq=box(*o,*(o+400)); hit=CT.query(sq,predicate='intersects') if cuts else []
         if not len(hit) or not t.get('raised'): continue
-        cut=unary_union([cuts[i] for i in hit]).intersection(sq)
-        stay=[HOUSE[i].buffer(keep_off,quad_segs=2) for i in HT.query(cut,predicate='dwithin',distance=keep_off)]+[KEEP[i].buffer(.3,quad_segs=2) for i in KT.query(cut,predicate='dwithin',distance=.3)]
-        if stay: cut=cut.difference(unary_union(stay))
-        cut=cut.buffer(-.3).buffer(.3)
+        cut=clear_of(unary_union([cuts[i] for i in hit]).intersection(sq),keep_off)
         if cut.is_empty: continue
         out=[]; n=0
         for r in t['raised']:
             p=poly(r,o)
             if p.is_empty or p.intersection(cut).area<.5: out.append(r); continue
-            area+=p.intersection(cut).area; n+=1; changed.append(p.intersection(cut))
-            left=polys(p.difference(cut))
-            for q in left:
-                # a strip that the cut has parted from the rest is no island: it goes too
-                if len(left)>1 and q.buffer(-1).is_empty and q.distance(cut)<.1 and not len(HT.query(q,predicate='dwithin',distance=2)): continue
-                # no splinters left along the cut
-                for q2 in polys(q.difference(cut.buffer(.6).difference(q.buffer(-.3).buffer(.35)))):
-                    if q2.area>2 and (v:=pack(q2,o)): out.append(v)
-        if n: t['raised']=out; dirty.add(HOME[k])
+            area+=p.intersection(cut).area; n+=1; changed.append(p.intersection(cut)); out+=[v for q in rest(p,cut) if (v:=pack(q,o))]
+        if n: t['raised']=out; dirty.add(k)
     print(f'{area:.0f} m2 of paving opened'); return changed
 dirty=set(); changed=open_up(cuts)
 # ---- only some lanes covered
 def paving():
-    l=[p for t_k,t in W.items() for r in t.get('raised',[]) if not(p:=poly(r,origin(t_k))).is_empty]; return l,STRtree(l)
+    l=[p for k,t in W.items() for p in outlines(t.get('raised',[]),origin(k))]; return l,STRtree(l)
 now,RT=paving()
 def covered(pts):
     m=np.zeros(len(pts),bool); a,_=RT.query(shapely.points(pts),predicate='intersects'); m[a]=True; return m
-def proper(line):
-    r=match(line)
-    if not r or r.get('class') not in ROADS: return False
-    if {x.get('value') for x in r.get('road_surface') or []}&set(STONE): return False
-    return not {v for x in r.get('road_flags') or [] for v in x.get('values') or []}&{'is_tunnel','is_covered','is_indoor','is_under_construction','is_abandoned'}
+def proper(line): return not unfit(match(line))
 # a lane that lies under paving for most of its street is measured wrong: it moves onto the roadway, or goes
 moved=C.Counter()
-for k,e,line in E:
-    if line.length<8 or not e[6]: continue
+def aside(v,most,fits):
+    """The nearest place to v, at most so many decimetres away, that will do for its lane, or None."""
+    return next((v+s*d for d in range(2,most+1,2) for s in(1,-1) if fits(v+s*d)),None)
+def uncovered(e,line):
+    """The lanes of a street with those under paving moved onto the roadway or taken out, or None if there is nothing to change."""
     s,P,N=samples(line); two=not e[2]
     def share(v): return max(covered(P+N*u/10).mean() for u in((v,-v) if two else (v,)))
     bad=[v for v in e[6] if share(v)>.5]
-    if not bad or not (len(bad)<len(e[6]) or two and min(covered(P+N*v/10).mean() for v in offsets(e))<.2) or not proper(line): continue
+    if not bad or not (len(bad)<len(e[6]) or two and min(covered(P+N*v/10).mean() for v in offsets(e))<.2) or not proper(line): return None
     lanes=[v for v in e[6] if v not in bad]
     for v in bad:
-        for step in sorted((s_*d for d in range(2,41,2) for s_ in(1,-1)),key=abs):
-            u=v+step
-            if (two and (u<10 or u*v<0)) or any(abs(u-x)<24 for x in [*lanes,*(y for y in bad if y!=v)]) or share(u)>.1: continue
-            lanes.append(u); moved['lanes moved onto the roadway']+=1; break
-        else: moved['lanes without room, taken out']+=1
+        others=[*lanes,*(y for y in bad if y!=v)]; u=aside(v,40,lambda u:not(two and (u<10 or u*v<0) or any(abs(u-x)<24 for x in others) or share(u)>.1))
+        if u is None: moved['lanes without room, taken out']+=1
+        else: lanes.append(u); moved['lanes moved onto the roadway']+=1
+    return sorted(lanes)
+for k,e,line in E:
+    if line.length<8 or not e[6] or (lanes:=uncovered(e,line)) is None: continue
     if not lanes: moved['streets left as they were']+=1; continue
-    if sorted(lanes)!=sorted(e[6]): e[6]=sorted(lanes); dirty.add(HOME[k])
+    if lanes!=sorted(e[6]): e[6]=lanes; dirty.add(k)
 print(dict(moved))
 # a lane that runs into paving for a short way: the paving bulges into the road, unless it is an island or a median
 def island(p,n):   # roadway close by on both sides
     return all(not covered(p+n*s_*np.arange(.5,5.1,.5)[:,None]).all() for s_ in(1,-1))
 cuts=[]; bulge=C.Counter()
+def bulges(Q,N):
+    """Where the paving bulges into the lane along the points Q, as (first, last) of them."""
+    m=covered(Q)
+    if not m.any() or m.all(): return
+    for a,b in stretches(m):
+        if b-a<3 or b-a>.5*len(m): continue
+        mid=(a+b)//2; near=RT.query(shapely.points(Q[mid]),predicate='intersects')
+        if not len(near): continue
+        if np.median(shapely.distance(now[near[0]].boundary,shapely.points(Q[a:b])))<.4: bulge['left: barely over the kerb']+=1
+        elif island(Q[mid],N[mid]): bulge['left: an island or a median']+=1
+        else: yield a,b
 for k,e,line in E:
     if line.length<8 or not e[6]: continue
-    s,P,N=samples(line); found=None
-    for v in offsets(e):
-        Q=P+N*v/10; m=covered(Q)
-        if not m.any() or m.all(): continue
-        for a,b in stretches(m):
-            if b-a<3 or b-a>.5*len(m): continue
-            mid=(a+b)//2; pts=Q[a:b]; near=RT.query(shapely.points(Q[mid]),predicate='intersects')
-            if not len(near): continue
-            edge=now[near[0]].boundary
-            if np.median(shapely.distance(edge,shapely.points(pts)))<.4: bulge['left: barely over the kerb']+=1; continue
-            if island(Q[mid],N[mid]): bulge['left: an island or a median']+=1; continue
-            if found is None: found=proper(line)
-            if not found: continue
-            piece=Q[max(0,a-2):min(len(Q),b+2)]
-            cuts.append(LineString(piece).buffer(1.6,cap_style=2,join_style=1)); bulge['bulges cut back']+=1; bulge['metres of lane freed']+=int(b-a)
+    s,P,N=samples(line); fit=None
+    for Q,a,b in((Q,a,b) for v in offsets(e) for Q in[P+N*v/10] for a,b in bulges(Q,N)):
+        if fit is None: fit=proper(line)
+        if fit: cuts.append(LineString(Q[max(0,a-2):min(len(Q),b+2)]).buffer(1.6,cap_style=2,join_style=1)); bulge['bulges cut back']+=1; bulge['metres of lane freed']+=int(b-a)
 print(dict(bulge))
 changed+=open_up(cuts,1.2)
 # ---- tram platforms: lanes move aside, or go
-plats=[Polygon(np.array(r,float).reshape(-1,2).cumsum(0)/10) for _,r,_ in json.load(open(WORLD+'platforms.json')) if len(r)>=6]
+plats=[Polygon(run(r,0)) for _,r,_ in json.load(open(WORLD+'platforms.json')) if len(r)>=6]
 XT=STRtree(plats); moved=C.Counter()
 shut=[]
 now,RT=paving()
@@ -177,33 +183,32 @@ def clash(line,v,two):
 def paved(line,v,two):
     qs=[line.offset_curve(u/10) if u else line for u in((v,) if not two else (v,-v))]
     return sum(q.intersection(now[i]).length for q in qs for i in RT.query(q,predicate='intersects'))
-for k,e,line in E:
-    if not e[6] or not len(XT.query(line,predicate='dwithin',distance=12)): continue
-    two=not e[2]; lanes=list(e[6]); new=[]; drop=[]
+def off_platform(line,lanes,two):
+    """The lanes that are clear of a platform where they are or a little aside, and those that find no room."""
+    new=[]; drop=[]
     for n,v in enumerate(lanes):
         if clash(line,v,two)<=2: new.append(v); continue
-        others=[u for m,u in enumerate(lanes) if m!=n]
-        for step in sorted((s*d for d in range(2,31,2) for s in(1,-1)),key=abs):
-            u=v+step
-            if (two and u<10) or any(abs(u-x)<22 for x in others) or clash(line,u,two)>2 or paved(line,u,two)>paved(line,v,two)+1: continue
-            new.append(u); moved['lanes moved off a platform']+=1; break
-        else: drop.append(v)
+        others=lanes[:n]+lanes[n+1:]; u=aside(v,30,lambda u:not(two and u<10 or any(abs(u-x)<22 for x in others) or clash(line,u,two)>2 or paved(line,u,two)>paved(line,v,two)+1))
+        if u is None: drop.append(v)
+        else: new.append(u); moved['lanes moved off a platform']+=1
+    return new,drop
+for k,e,line in E:
+    if not e[6] or not len(XT.query(line,predicate='dwithin',distance=12)): continue
+    two=not e[2]; lanes=list(e[6]); new,drop=off_platform(line,lanes,two)
     if drop and not new:   # none has room beside it: one lane anywhere across the street that is clear
         free=[u for u in range(10 if two else -90,91,2) if clash(line,u,two)<=2 and paved(line,u,two)<=paved(line,drop[0],two)+1]
         if free: new=[min(free,key=lambda u:abs(u-drop[0]))]; moved['streets left with one clear lane']+=1
         elif closed(line): shut.append((k,e)); moved['bus-only streets through a tram stop, taken from the cars']+=1; continue
         else: new=drop[:]; moved['lanes left in a platform, no other way']+=len(drop)
     else: moved['lanes taken out of a platform']+=len(drop)
-    if new!=lanes: e[6]=new; dirty.add(HOME[k])
-for k,e in shut: W[k]['edges'].remove(e); dirty.add(HOME[k])
+    if new!=lanes: e[6]=new; dirty.add(k)
+for k,e in shut: W[k]['edges'].remove(e); dirty.add(k)
 print(dict(moved))
 if WRITE and dirty:
-    for f in dirty:
-        with open(f+'.part','w') as h: json.dump(FILES[f],h,ensure_ascii=False,separators=(',',':'))
-    for f in dirty: os.replace(f+'.part',f)
+    squares.save(dirty)
     if changed:   # the big map shows the same streets
         import cv2,pieces; X0,Z0=json.load(open(WORLD+'city.json'))['rect'][:2]; im=pieces.read_map(WORLD.rstrip('/'))
         px=lambda c:np.round((np.array(c.coords)-(X0,Z0))/pieces.PX*16).astype(np.int32)
         for g in changed:
-            for q in polys(g): cv2.fillPoly(im,[px(r) for r in(q.exterior,*q.interiors)],(241,248,251),lineType=cv2.LINE_8,shift=4)
+            for q in polygons(g): cv2.fillPoly(im,[px(r) for r in(q.exterior,*q.interiors)],(241,248,251),lineType=cv2.LINE_8,shift=4)
         pieces.save_map(WORLD.rstrip('/'),im,72)

@@ -1,7 +1,9 @@
+import { vortexSound } from './vortex.js';
 import { bearing } from './samples.js';
 import { carGearRpm } from '../player/travel.js';
+import { tap } from './mixer.js';
 /* What drives: the rider's own motor, and the nearest engines that pass. */
-export const motors = ['car', 'electric', 'bus', 'rail', 'moto', 'pedal', 'coast', 'drone'];
+export const motors = ['car', 'electric', 'bus', 'rail', 'pedal', 'coast', 'drone'];
 const MOST = 6;
 /** The nearest vehicles, as many as are heard at once. */
 export const nearest = (cars, me) => cars.map(o => [Math.hypot(o.x - me.x, o.z - me.z), o]).filter(a => a[0] < 75).sort((a, b) => a[0] - b[0]).slice(0, MOST).map(a => a[1]);
@@ -10,6 +12,7 @@ export const nearest = (cars, me) => cars.map(o => [Math.hypot(o.x - me.x, o.z -
 // playback rate and a random phase so similar vehicles don't sound in sync.
 // `siren` is the loop an ambulance on call adds to its engine.
 export function motorClips(ctx, bus) {
+  let vortex;
   const bank = new Map(), voices = new Map(), stopped = new WeakMap(), sirens = new WeakMap();
   async function load(kind) {
     bank.set(kind, null);
@@ -23,7 +26,9 @@ export function motorClips(ctx, bus) {
       bank.set(kind, { buffer, trim: Math.min(3, .11 / Math.sqrt(power/a.length)) });
     } catch { bank.delete(kind); }
   }
-  return (me, near, enabled, sigh) => {
+  return (me, near, enabled, sigh, inside, side) => {
+    if (me.travel === "vortex") vortex ??= vortexSound(ctx, bus);
+    vortex?.(me, enabled, inside, side);
     const t = ctx.currentTime;
     function mix(key, kind, level, pan, rate) {
       if (!bank.has(kind)) load(kind);
@@ -36,7 +41,9 @@ export function motorClips(ctx, bus) {
         gain.gain.value = 0;
         src.buffer = sample.buffer;
         src.loop = true;
-        src.connect(gain).connect(stereo).connect(bus);
+        src.connect(gain);
+        stereo.connect(bus);
+        src.onended = tap(ctx, kind === 'siren' ? 'ambulance' : 'motor-' + kind, gain, stereo, { level: () => gain.gain.value * bus.gain.value });
         src.start(0, Math.random()*src.buffer.duration);
         voices.set(key, v = { src, gain, stereo, kind });
       }
@@ -75,8 +82,8 @@ export function motorClips(ctx, bus) {
         const before = stopped.get(o);
         stopped.set(o, Math.abs(v) < .6);
         if (o.k === 'bus' && before === false && Math.abs(v) < .6) sigh?.(pan, d);
-        if (d > 40) continue;
-        const kind = o.k === 'tram' ? 'rail' : ['moto','bus'].includes(o.k) ? o.k : 'car';
+        if (d > 40 || o.k === 'moto') continue; // motorbikes are heard by their horn alone
+        const kind = o.k === 'tram' ? 'rail' : o.k === 'bus' ? 'bus' : 'car';
         const motion = Math.min(1,Math.abs(v)/14);
         const fall = 1/(1+(d/8)**1.7);
         mix(o, kind, fall*((kind === 'rail' ? 0 : .23) + .42*motion), pan, (.72+.65*motion)*shift);

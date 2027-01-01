@@ -1,6 +1,7 @@
 {
-  "about": "What the open map leaves out along the waterfront of Badalona: the kinds of its trees, palms and tamarisks, what its promenade is paved with, the pier without the bridge that the map has there, and that the quays of the canal are for walking. Which places have palms and which tamarisks was read off photographs; the kind of each single tree is a guess. The map has a street for cars on the quay of the canal, closed to everybody: it goes, with the cars parked along it. Writes botany.json and the tiles of the canal.",
+  "about": "What the open map leaves out along the waterfront of Badalona: the kinds of its trees, palms and tamarisks, what its promenade is paved with, the pier without the bridge that the map has there, and that the quays of the canal are for walking. Which places have palms and which tamarisks was read off photographs; the kind of each single tree is a guess. The map has a street for cars on the quay of the canal, closed to everybody: it goes, with the cars parked along it. The sports hall has a roof, 15 m up by the survey, where the register draws a yard. Writes botany.json and the tiles of the canal.",
   "steps": [
+    {"do": "cover", "houses": [["14_-17", 5252002, 15]]},
     {"do": "off_water", "squares": ["14_-16", "14_-15", "15_-16", "15_-15", "16_-16", "16_-15", "17_-16", "17_-15"], "water": "canal"},
     {
       "do": "promenade",
@@ -25,7 +26,7 @@
       "under": [[7124.4263, -6583.0682], [7142.636, -6611.7806], [7169.6595, -6594.642], [7151.4497, -6565.9295]]
     },
     {"do": "clear_road", "squares": ["17_-17", "18_-17"], "area": {"line": [[7125, -6602.3], [7350, -6458.8]], "reach": 9}},
-    {"do": "cut_paving", "rows": [["17_-20", "Carrer de la Costa", 7164, -7710, 9], ["15_-16", "Passatge del Riu Ebre", 6172, -6115, 9], ["16_-18", "Plaça de Pep Ventura", 6636, -7103, 5]]},
+    {"do": "cut_paving", "rows": [["17_-20", "Carrer de la Costa", 7164, -7710, 9], ["12_-18", "Carrer Ample", 4940, -6901, 14], ["15_-16", "Passatge del Riu Ebre", 6172, -6115, 9], ["16_-18", "Plaça de Pep Ventura", 6636, -7103, 5]]},
     {
       "do": "tree_kinds",
       "squares": [

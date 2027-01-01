@@ -34,7 +34,7 @@ test('Every shipped route has timed stops on a usable shape',()=>{
   const d=JSON.parse(readFileSync(new URL('../public/world/buses.json',import.meta.url)));
   const network=new Transit(d);
   for(const [,num,index,dist] of d.patterns) {
-    assert.ok(num && network.paths[index].length>1);
+    assert.ok(num && network.path(index).length>1);
     assert.ok(dist.at(-1)>dist[0] && dist.every((s,i)=>i===0||s>=dist[i-1]));
   }
   let last=0;
@@ -63,3 +63,9 @@ test('Kerbside routes select a parallel lane and ignore crossing traffic',()=>{
   assert.equal(busLane(0,0,-Math.PI/2,[{cx:0,cz:0,r:25,p:[[-20,0],[20,0]],lan:[0]}],tight),null);
 });
 
+
+test('A place along a packed path is the same as on the unpacked one',()=>{
+  const t=new Transit({...data,paths:[[0,0,5000,0,0,5000,-1234,777]]}), points=t.path(0);
+  assert.equal(points.length,4);
+  for(let d=-20;d<1300;d+=7) assert.deepEqual(t.place(0,d),point(points,d));
+});

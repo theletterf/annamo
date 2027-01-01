@@ -15,7 +15,7 @@ A city whose data come another way overrides all of it in cities/<city>/tools/tr
 Metro     tracks, stations and platforms of OpenStreetMap (ODbL); tools/transit/metro_access.py finds each entrance the nearest room on a pavement.
 Trams     whole lines, laid on the rails of OpenStreetMap. Platforms where OpenStreetMap has one and neither houses nor lanes are in the way.
 Buses     only the stretch of each trip that crosses the map, from the stop before it to the stop after."""
-import bisect,collections as C,csv,datetime as dt,glob,io,json,math,os,re,sys,zipfile
+import bisect,collections as C,csv,datetime as dt,io,json,math,os,re,sys,zipfile
 import numpy as np,shapely
 from shapely.geometry import LineString,Point,Polygon,shape
 from shapely.ops import substring,unary_union
@@ -23,11 +23,13 @@ import frame as G, metro_lines as M
 from freeze_timetable import freeze
 from metro_access import fit
 from pathlib import Path
+from finished import each
+from overture import name as label,rows,tags as label_tags
 from repo import ROOT,own,world
+from tiles import area,origin,run
 from rails import follower,refit
 W=world(); KNOWN=os.path.join(ROOT,'cities',G.CITY,'transit.json')
 CITY=json.load(open(KNOWN)) if os.path.exists(KNOWN) else {}
-rows=lambda d,n:json.load(open(f'{d}/{n}.json'))['rows']
 def dump(n,d): p=f'{W}/{n}.json'; json.dump(d,open(p,'w'),ensure_ascii=False,separators=(',',':')); print(n,os.path.getsize(p)//1000,'kB')
 
 LINES=CITY.get('lines',{}); STREET=CITY.get('street',{}); SPOTS=CITY.get('spots',{})
@@ -133,20 +135,19 @@ def raster(line): return [(a,b,False) for a,b in zip(*(lambda q:(q,q[1:]))(np.ar
 def lines(OV,GTFS):
     F=feed(GTFS); json.dump([[round(x,1),round(z,1),F[4][s]] for s,(x,z) in F[3].items() if MAP.contains(Point(x,z))],open(OV+'/stops.json','w'),ensure_ascii=False); T=[G.geom(r) for r in rows(OV,'segment') if r.get('class')=='tram']; tram=table('tram',F,follower([s for g in T for s in raster(g)])); dump('tram',tram); dump('buses',table('bus',F)); dump('platforms',platforms(OV,tram))
 def platforms(OV,tram):
-    track=unary_union([LineString(np.array(p,float).reshape(-1,2).cumsum(0)/10) for p in tram['paths']]).intersection(MAP.buffer(100)) if tram['paths'] else None; out=[]; why=C.Counter()
+    track=unary_union([LineString(run(p,0)) for p in tram['paths']]).intersection(MAP.buffer(100)) if tram['paths'] else None; out=[]; why=C.Counter()
     if track is None: return out
     room=track.buffer(1.3); shapely.prepare(track); solid=[]; raised=[]
-    for f in glob.glob(W+'/[-0-9]*_*.json'):
-        for k,t in json.load(open(f)).items():
-            o=np.array([int(v)*400 for v in k.split('_')],float); run=lambda r:np.array(r,float).reshape(-1,2).cumsum(0)/10+o
-            if track.distance(shapely.box(*o,*(o+400)))>10: continue
-            solid+=[shapely.make_valid(Polygon(run(u[6][0]))) for u in t.get('units',[]) if len(u[6][0])>5]; raised+=[Polygon(run(p[0]),[run(h) for h in p[1:] if len(h)>5]).buffer(0) for p in t.get('raised',[]) if len(p[0])>5]
-            for e in t.get('edges',[]):
-                l=LineString(run(e[5])) if len(e[5])>3 else None
-                if l and l.length>.5: own=[v/10 for v in e[6]]; solid+=[(l.offset_curve(v) if v else l).buffer(1.05,cap_style='flat') for v in own+([] if e[2] else [-v for v in own])]
+    for k,t in each(W):
+        o=origin(k)
+        if track.distance(shapely.box(*o,*(o+400)))>10: continue
+        solid+=[area(u[6][:1],o) for u in t.get('units',[]) if len(u[6][0])>5]; raised+=[Polygon(run(p[0],o),[run(h,o) for h in p[1:] if len(h)>5]).buffer(0) for p in t.get('raised',[]) if len(p[0])>5]
+        for e in t.get('edges',[]):
+            l=LineString(run(e[5],o)) if len(e[5])>3 else None
+            if l and l.length>.5: own=[v/10 for v in e[6]]; solid+=[(l.offset_curve(v) if v else l).buffer(1.05,cap_style='flat') for v in own+([] if e[2] else [-v for v in own])]
     solid=shapely.STRtree(solid); kerb=shapely.STRtree(raised)
     for r in rows(OV,'infrastructure'):
-        tags=dict(r.get('source_tags') or [])
+        tags=label_tags(r)
         if r['class']!='platform' or tags.get('tram')!='yes' and tags.get('railway')!='platform' or tags.get('subway')=='yes' or tags.get('train')=='yes' or r['geometry']['type']!='LineString': continue
         if not MAP.contains(Point(G.ll(*r['geometry']['coordinates'][0]))): continue
         g=G.geom(r); m=g.interpolate(.5,normalized=True)
@@ -158,7 +159,7 @@ def platforms(OV,tram):
         if R.intersection(room).area>.8: why['in the way of the trams']+=1; continue
         if sum(raised[i].intersection(R).area for i in kerb.query(R))>.5*R.area: why['pavement already']+=1; continue
         if len(solid.query(R,predicate='intersects')): why['houses or lanes there']+=1; continue
-        ring=np.round(np.array(R.exterior.coords)[:-1]*10).astype(int); out.append([(r.get('names') or {}).get('primary') or '',np.diff(ring,axis=0,prepend=0).ravel().tolist(),[]]); why['built']+=1
+        ring=np.round(np.array(R.exterior.coords)[:-1]*10).astype(int); out.append([label(r),np.diff(ring,axis=0,prepend=0).ravel().tolist(),[]]); why['built']+=1
     print('platforms',dict(why)); return out
 def main(*args):
     found=own(G.CITY,'transit')
