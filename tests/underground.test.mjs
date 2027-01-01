@@ -68,6 +68,18 @@ for (const [p, plan] of plans) {
   });
 }
 
+test('A plan traced from print keeps its size and is not mirrored', () => {
+  const sheet = JSON.parse(readFileSync(new URL('../cities/roma/priscilla-1864.json', import.meta.url))), { floors } = read('underground-priscilla.json');
+  const area = ring => { let n = 0; for (let i = 0; i < ring.length; i += 2) { const j = (i + 2) % ring.length; n += ring[i] * ring[j + 1] - ring[j] * ring[i + 1]; } return Math.abs(n / 2); };
+  const size = ([outline, ...holes]) => area(outline) - holes.reduce((n, h) => n + area(h), 0);
+  const ratio = floors.reduce((n, [, rings]) => n + size(rings), 0) / size(sheet.floor);
+  assert.ok(ratio > .97 && ratio < 1.12, ratio);
+  // the long gallery to the right of the top of the sheet lies in the north east, the one at its foot in the south west
+  const xs = floors.flatMap(([, [outline]]) => outline.filter((_, i) => !(i % 2)).map((x, i) => [x, outline[i * 2 + 1]]));
+  const east = xs.reduce((a, b) => (b[0] > a[0] ? b : a)), west = xs.reduce((a, b) => (b[0] < a[0] ? b : a));
+  assert.ok(east[1] < -15 && west[1] > 15);
+});
+
 test('Floors are cut small without gaps or overlaps', () => {
   const area = ts => ts.reduce((n, [a, b, c]) => n + ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2, 0), big = [[[0, 0], [9, 1], [2, 7]], [[9, 1], [9.5, 8], [2, 7]]], small = fine(big, 1);
   assert.ok(Math.abs(area(small) - area(big)) < 1e-9);

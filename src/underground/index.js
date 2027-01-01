@@ -24,7 +24,7 @@ export function makeUnderground({ renderer, cam, places, load, native }) {
     get on() { return !!here; }, get site() { return here?.site ?? null; }, get cave() { return cave; }, get scene() { return scene; },
     get news() { const n = news; news = null; return n; },
     /** What is said on arriving. */
-    get arrival() { return { place: here.name, title: here.name, text: `About ${here.site.plan.depth} m below the street` }; },
+    get arrival() { return { place: here.name, title: here.name, text: here.site.plan.depth ? `About ${here.site.plan.depth} m below the street` : `${here.site.kind}, ${here.site.period}` }; },
     /** The sign someone in the street stands at. */
     near(x, z) {
       let best = null, d = REACH;
@@ -57,7 +57,7 @@ export function makeUnderground({ renderer, cam, places, load, native }) {
       const now = cave.kind(you.x, you.z);
       if (now !== kind) {
         kind = now;
-        if (now === SUPPOSED && T - told > 45) { told = T; news = { title: 'Only supposed', text: 'Archaeologists think the gallery went on here. It has not been surveyed.' }; }
+        if (now === SUPPOSED && T - told > 45) { told = T; news = { title: 'Not certain', text: here.site.plan.unsure ?? 'Archaeologists think the gallery went on here. It has not been surveyed.' }; }
       }
       return cave.leaving(you) ? here : null;
     },

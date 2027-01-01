@@ -26,6 +26,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | `places.json` in the same folder: the city's nurseries and preschools | Roma Capitale, [open data](https://dati.comune.roma.it/), datasets d158 and d156, school year 2022-23, updated 2023-02-21 | CC BY (the portal names no version) |
 | the same: where their street numbers are | Overture Maps, addresses (OpenAddresses, Italy) | CC BY 4.0 |
 | `underground-vigna-randanini.json` in the same folder: the plan of the catacomb | Soprintendenza Speciale Archeologia Belle Arti e Paesaggio di Roma, [SITAR](https://www.archeositarproject.it/open-data/), finds 17087 and 17088 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). SITAR's map says so, its questions and answers say CC BY 4.0: the stricter one is kept. The file built from it is offered under the same license |
+| `underground-priscilla.json` in the same folder, and `cities/roma/priscilla-1864.json`: the plan of the catacomb | G. B. and M. S. de Rossi, [La Roma sotterranea cristiana, volume I](https://archive.org/details/laromasotterrane01ross), Rome 1864, second part, page 32, traced by hand | Public domain |
 | Rome's timetables in the same folder | Roma Servizi per la Mobilità | CC BY-SA 4.0 |
 
 ## Photographs
