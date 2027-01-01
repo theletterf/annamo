@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://simroma.com/sitemap.xml

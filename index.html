@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <!--page-->
-<title>{{game}}</title>
+<title>{{title}}</title>
 <meta name="description" content="{{description}}">
 <link rel="canonical" href="{{url}}">
 <link rel="icon" href="./favicon.ico" sizes="any">
@@ -17,7 +17,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="{{picture}}">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="claude:search" content="{{game}} is a free-roaming 3D game. Explore {{city}} on foot, by bike, scooter or car. Discover real streets, hills and landmarks with a searchable map, three camera views, weather and time controls.">
+{{structured}}<meta name="claude:search" content="{{game}} is a free-roaming 3D game. Explore {{city}} on foot, by bike, scooter or car. Discover real streets, hills and landmarks with a searchable map, three camera views, weather and time controls.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@500;700;800&display=swap">
 <style>
@@ -303,7 +303,7 @@ body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
 </section>
 <section data-page="about" aria-labelledby="page-about" hidden><button class="back" type="button">Menu</button><h2 id="page-about">About</h2>
 <div class="row wide" id="version"><b>Version</b><span></span></div>
-{{original}}<div class="row" id="feedback"><b>Feedback</b><p>Does something look wrong on your street, or do you have an idea? Report it on GitHub, with a link to where you are. You need a GitHub account, and what you post is public.</p><div class="acts"><a id="report" href="{{repo}}/issues/new" target="_blank" rel="noopener">Send feedback</a><a href="{{repo}}" target="_blank" rel="noopener">Source code</a></div></div>
+{{reading}}{{original}}<div class="row" id="feedback"><b>Feedback</b><p>Does something look wrong on your street, or do you have an idea? Report it on GitHub, with a link to where you are. You need a GitHub account, and what you post is public.</p><div class="acts"><a id="report" href="{{repo}}/issues/new" target="_blank" rel="noopener">Send feedback</a><a href="{{repo}}" target="_blank" rel="noopener">Source code</a></div></div>
 <details class="credits">
 <summary>Credits</summary>
 <div>

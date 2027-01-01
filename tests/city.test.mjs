@@ -51,10 +51,24 @@ test('The page of every city is complete and has its own address', () => {
   const html = read('index.html');
   for (const c of all) {
     const page = fill(html, c);
-    assert.ok(!page.includes('{{')); assert.ok(page.includes(`<title>${c.facts.GAME}</title>`)); assert.ok(page.includes(`<link rel="canonical" href="${c.site.url}">`));
+    assert.ok(!page.includes('{{')); assert.ok(page.includes(`<title>${c.site.title}</title>`)); assert.ok(page.includes(`<link rel="canonical" href="${c.site.url}">`));
+    assert.ok(c.site.title.includes(c.facts.GAME), c.id);
   }
   for (const f of [c => c.site.url, c => c.facts.GAME, c => c.facts.STORE, c => outDir(c.id)]) assert.equal(new Set(all.map(f)).size, all.length);
   assert.throws(() => fill('{{nothing}}', all[0]), /nothing/);
+});
+
+test('Pages to read beside the game are in the sitemap, and the page leads to them', () => {
+  for (const { id, site } of all) {
+    const at = id === HOME ? 'public/' : `cities/${id}/public/`, pages = readdirSync(new URL(at, root)).filter(f => f.endsWith('.html')).map(f => f.slice(0, -5)).sort();
+    assert.deepEqual([...site.reading.matchAll(/href="\/(\w+)"/g)].map(m => m[1]).sort(), pages, id);
+    const data = /^<script type="application\/ld\+json">(.*)<\/script>\n$/.exec(site.structured);
+    if (site.structured) assert.ok(JSON.parse(data[1])['@graph'].every(d => d.url === site.url), id);
+    if (!pages.length) continue;
+    assert.deepEqual([...read(at + 'sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]), ['', ...pages].map(p => site.url + p), id);
+    assert.ok(read(at + 'robots.txt').includes(`Sitemap: ${site.url}sitemap.xml`), id);
+    for (const p of pages) assert.ok(read(`${at}${p}.html`).includes(`<link rel="canonical" href="${site.url}${p}">`), `${id}: ${p}`);
+  }
 });
 
 test('Every city ships its own favicons and the page links them', () => {
