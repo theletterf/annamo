@@ -22,3 +22,7 @@ A second place of one kind is the time to move its drawing into `src/landmarks/`
 ## Folders
 
 Each file of `src/` lies in the folder of the part of the game it serves; only `main.js` stands outside. `docs/adr/0001-folders-and-typescript.md` says which folder holds what. Imports go from `main.js` to the features, to `render`, to `shared`, never back, and never round in a circle: `npm run check:imports` lists those that do, by the rules in `.dependency-cruiser.js`, and GitHub fails on them.
+
+## Houses are closed
+
+No house may look open or hang in the air: every main outline is closed from the ground to the roof. Balconies, open roofs (`u.open`), walk-through drawings (`open` of a drawing) and other openings are the exception, and have to be marked as such. `src/buildings/closeUp.js` does this for ordinary houses, `factory.js` for halls, and `src/landmarks/ground.js` takes the one great drawing down to the street. A new way of drawing houses has to do the same.
