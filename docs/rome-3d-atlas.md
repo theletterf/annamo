@@ -8,7 +8,7 @@ What the city of Rome and others publish that could make Rome's buildings better
 | [Atlante delle Scuole 3D](https://geoportale.comune.roma.it/atlantedellescuole3d/) | A viewer: schools as points on a 3D map. No models of single schools are documented | As above | Not used |
 | City map server (WFS), `DIPSCU:*`: nurseries and schools of 2026-27 with coordinates and building codes | GeoJSON, 390 nurseries, 333 preschools, 916 state schools | None stated | Not used in the game; it served to check the row below |
 | City map server, `DIPPC:100_Edifici_Volumi_2020`: 386,769 building volumes with heights | GeoJSON | None stated | Not needed: it has the fields of the regional map below, which comes with a license |
-| Regione Lazio, topographic map of 2020 (`2020_DBGT_5K_SHP/Roma.zip`, 1.2 GB, in the [file browser](https://geoportale.regione.lazio.it/cartografia/)) | Shapefiles with the classes of the 2014 map the game is built from, for the whole municipality instead of one sheet | The region's pages name CC BY 4.0 for the data it publishes; the file itself names none | **Best source for better buildings**, see below. For the next rebuild |
+| Regione Lazio, topographic map of 2020 (`2020_DBGT_5K_SHP/Roma.zip`, 1.2 GB, in the [file browser](https://geoportale.regione.lazio.it/cartografia/)) | Shapefiles with the classes of the 2014 map the game was built from, for the whole municipality instead of one sheet | The region's pages name CC BY 4.0 for the data it publishes; the file itself names none | **Used** since January 2027, see below |
 | [Open data](https://dati.comune.roma.it/), d158 and d156: nurseries and preschools of 2022-23 | CSV, with addresses and no coordinates | CC BY | **Used**, see below |
 | Overture Maps, layer `address`: 406,810 street numbers on Rome's map | GeoParquet | CC BY 4.0 | **Used** to place the row above. It can also place the city's list of shops (issue 72) |
 | Open data, d881: covered markets | CSV, with addresses | CC BY-SA | Not used: its share-alike terms do not mix with the ODbL of the map's files |
@@ -33,7 +33,7 @@ Compared with the 2014 map (`UN_VOL`, building volumes) inside the game's 1,935 
 - 2,178 volumes of the 2014 map (54 hectares) are no longer there.
 - The rest covers about the same ground: 198,483 volumes on 4,957 hectares, against 199,947 on 4,967. Most are still dated 2003, so roofs do not get finer.
 
-It takes a full rebuild with this map in place of `DBT_Lazio_RM374`. The other classes, and what the tools make of them, have not been tried.
+The game has been built from this map since January 2027. `cities/roma/tools/region.py` puts it together from the files of Rome, Ciampino, Frascati and Grottaferrata. From the 2014 map come the Vatican, which lies in no town of the region, and the ruins, because the newer one leaves out some arches of Nero's aqueduct.
 
 ## If the city says yes
 

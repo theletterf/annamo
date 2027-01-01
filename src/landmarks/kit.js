@@ -167,8 +167,14 @@ export class Work {
   /** `thin` sheets lie on something solid that casts the shadow for them. */
   thin = false;
   done(group) { const own = (g, m, keep = true, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; o.userData.landmark = true; o.userData.keep = keep; group.add(o); };
-    for (const l of near(this.solid)) own(merge(l.map(clean)), solidMat());
+    for (const l of near(this.solid)) own(slim(merge(l.map(clean))), solidMat());
     for (const [s, [p, u, n]] of this.faces) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); own(g, s.mat(), !!s.keep, !this.thin || !!s.keep); } }
+}
+/** Which way each corner faces, in bytes: a third of the room, and a city has a million and more of them. */
+function slim(g) {
+  const from = g.attributes.normal, N = new Int8Array(from.count * 4);
+  for (let i = 0; i < from.count; i++) for (let k = 0; k < 3; k++) N[i * 4 + k] = Math.round(Math.max(-1, Math.min(1, from.array[i * 3 + k])) * 127);
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); return g;
 }
 const clean = g => { if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); return g; };
 export const flat = (pts, n, color) => { const P = [], N = []; for (let i = 1; i < pts.length - 1; i++) for (const j of [0, i, i + 1]) { P.push(...pts[j]); N.push(...n); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return tint(g, color); };

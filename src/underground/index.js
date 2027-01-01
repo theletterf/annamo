@@ -11,6 +11,9 @@ const CLIMB = .7; // seconds on the stairs: half of it into the dark, half out o
 
 /** How much of the light is seen on the stairs: `t` seconds after the first step, not at all half-way. */
 const dusk = climb => climb ? Math.min(1, Math.abs(climb.t * 2 / CLIMB - 1)) : 1;
+/** A high hall gets a stronger lamp than a gallery, or its roof and far walls would be black. */
+const lamplight = height => { const k = clamp((height - 4) / 4, 0, 1); return { far: 26 + 26 * k, reach: 20 + 20 * k, power: 15 + 30 * k, glow: .22 + .4 * k }; };
+
 /** Walks someone for one step of the game, and returns how far. */
 function walk(cave, you, dt, { go, brake, turn, boost }) {
   const n = Math.ceil(dt * 5 / STEP);
@@ -67,6 +70,7 @@ class Underground {
   #bring(cave, spot) {
     this.#show?.dispose(); this.#life?.dispose();
     this.cave = cave; this.#show = build(cave); this.#life = inhabit(cave, this.#here.name + (cave.name ?? '')); this.scene.add(this.#show.group, this.#life.group); this.#kind = 0;
+    const { far, reach } = lamplight(cave.height); this.scene.fog.far = far; this.#lamp.distance = reach;
     Object.assign(this.you, cave.arrive(spot), { v: 0, stride: 0 });
   }
   async enter(door) {
@@ -122,7 +126,8 @@ class Underground {
     // the lamp is held out a little to the right, and never quite still
     const side = clamp(cave.clear(you.x, you.z) - .3, 0, .22), seen = dusk(this.#climb);
     this.#lamp.position.set(you.x + Math.cos(you.yaw) * side, 1.45 + bob, you.z + Math.sin(you.yaw) * side);
-    this.#lamp.intensity = (15 + Math.sin(T * 9) * .35 + Math.sin(T * 23) * .25) * seen; this.#glow.intensity = .22 * seen;
+    const { power, glow } = lamplight(cave.height);
+    this.#lamp.intensity = (1 + Math.sin(T * 9) * .023 + Math.sin(T * 23) * .017) * power * seen; this.#glow.intensity = glow * seen;
   }
   draw() { if (this.#out) this.#out(this.scene, this.cam); else { this.renderer.setRenderTarget(null); this.renderer.render(this.scene, this.cam); } }
   /** Where that is on the map above. */
