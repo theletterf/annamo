@@ -1,11 +1,9 @@
-/* How the bicycle, scooter and car drive: forgiving grip, with weight. Keys ease in, the pedals bite progressively,
-   a bicycle or scooter leans first and turns with its lean, a car's body rolls and pitches on springs, tires let go
-   and come back gradually, and a hard hit leaves a wobble. Feet are in travel.js. */
+/* How the scooter and car drive: forgiving grip, with weight. Keys ease in, the pedals bite progressively, a scooter leans
+   first and turns with its lean, a car's body rolls and pitches on springs, tires let go and come back gradually, and a
+   hard hit leaves a wobble. The bicycle is in bicycle.js, feet are in travel.js. */
 import { clamp, lerp } from '../shared/numbers.js';
+import { G, carve, ease, spring, towards, wobble } from './springs.js';
 import { carGearRpm, travel } from './travel.js';
-
-const G = 9.81;
-const towards = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-dt * rate));
 
 /** Brakes down to a stop, stands for `hold` seconds, and only then rolls backwards, at `most` m/s. Below `slow` it counts as standing. */
 function brakeOrHold(me, dt, brake, { slow, force, hold, back, most }) {
@@ -23,31 +21,6 @@ function brakeOrHold(me, dt, brake, { slow, force, hold, back, most }) {
   }
 }
 
-/** A damped spring: `me[key]` swings to `goal`, a little past it. */
-function spring(me, key, goal, k, c, dt) {
-  const speed = key + 'Speed';
-  me[speed] = (me[speed] ?? 0) + ((goal - (me[key] ?? 0)) * k - (me[speed] ?? 0) * c) * dt;
-  me[key] = (me[key] ?? 0) + me[speed] * dt;
-}
-
-/** Where the handlebar or wheel is asked to be: keys take a moment to get to full, and come back sooner. */
-function ease(me, turn, v, dt) {
-  const stick = me.stick ?? 0, back = Math.abs(turn) < Math.abs(stick) || turn * stick < 0;
-  const rate = (back ? 9 : clamp(5.6 - v * .09, 3, 5.6)) * dt;
-  me.stick = stick + clamp(turn - stick, -rate, rate);
-  return Math.sign(me.stick) * Math.abs(me.stick) ** 1.25;
-}
-
-/** What is left of a hard hit: a swing from side to side that dies away. */
-function wobble(me, dt) {
-  if (!me.wobble) return 0;
-  me.shaking = (me.shaking ?? 0) + dt * 17;
-  const w = Math.sin(me.shaking) * me.wobble;
-  me.wobble *= Math.exp(-dt * 2.2);
-  if (me.wobble < .02) me.wobble = me.shaking = 0;
-  return w;
-}
-
 /** A hit at `force` m/s: from a moderate one on, the rider wobbles and loses some more speed. */
 export function upset(me, force) {
   if (force < 4 || me.travel === 'foot') return;
@@ -56,43 +29,9 @@ export function upset(me, force) {
   me.v *= 1 - .25 * hard;
 }
 
-/** Turning of a two-wheeler: the rider leans toward the turn asked for, and the turn follows the lean. */
-function carve(me, dt, turn, { base, grip, lock, maxLean, quick }) {
-  const v = Math.abs(me.v);
-  const limit = Math.min(lock, Math.atan(grip * base / Math.max(4, v * v)) + .012);
-  const asked = ease(me, turn, v, dt) * limit;
-  me.steer = towards(me.steer, asked, me.hands ? 2.5 : 14, dt);
-  const wanted = me.v * Math.tan(me.steer) / base;
-  spring(me, 'bank', clamp(Math.atan(me.v * wanted / G), -maxLean, maxLean), quick, 2 * .82 * Math.sqrt(quick), dt);
-  // At walking pace the bar turns; from a jog on, the lean does.
-  const leaning = clamp((me.v - 1.5) / 3);
-  return lerp(wanted, G * Math.tan(me.bank) / Math.max(1.5, me.v), leaning);
-}
-
-function bicycle(me, dt, go, brake, turn, boost, wet) {
-  const cap = boost ? travel.bike.max : 7.5, before = me.v;
-  me.pedal = towards(me.pedal ?? 0, brake, 7, dt);
-  me.throttle = towards(me.throttle ?? 0, go, 3.2, dt);
-  if (brake) {
-    if (me.v > 0) me.v = Math.max(0, me.v - me.pedal * (5.6 - 1.2 * wet) * dt);
-  } else if (go && me.v < cap) {
-    const stroke = 1 + .22 * Math.sin((me.stride ?? 0) * Math.PI * 4) * clamp(1 - me.v / 8); // each push of a pedal
-    me.v = Math.min(cap, me.v + dt * me.throttle * (boost ? 2.5 : 1.7) * stroke * (1 - .55 * me.v / cap));
-  } else if (!go || me.v > cap) {
-    const drag = me.v < 0 ? 3 : .34 + .006 * me.v ** 2;
-    me.v -= Math.sign(me.v) * Math.min(Math.abs(me.v), drag * dt);
-  }
-  const rate = carve(me, dt, turn, { base: 1.06, grip: 8.6 - 2 * wet, lock: .72, maxLean: .66, quick: 62 });
-  const shake = wobble(me, dt);
-  me.yawRate = rate;
-  me.yaw += (rate + shake * .7) * dt;
-  me.lean = me.bank + shake * .16;
-  me.lat = 0; me.slip = 0;
-  const aLong = dt > 1e-5 ? (me.v - before) / dt : 0;
-  spring(me, 'dive', clamp(aLong * .007, -.05, .03), 140, 15, dt);
-}
-
-function car(me, dt, go, brake, turn, boost, { skid, wet, up }) {
+/** One step of the car. `skid` is the handbrake, `up` a raised pavement that drags. */
+export function driveCar(me, dt, go, brake, turn, boost, { skid = false, wet = 0, up = false } = {}) {
+  wet = clamp(wet);
   const before = me.v, cap = travel.car.max, speed = Math.abs(me.v), envGrip = 1 - .24 * wet;
   me.pedal = towards(me.pedal ?? 0, brake, 8, dt);
   me.throttle = towards(me.throttle ?? 0, go, 4.5, dt);
@@ -139,12 +78,6 @@ function car(me, dt, go, brake, turn, boost, { skid, wet, up }) {
   const aLong = dt > 1e-5 ? (me.v - before) / dt : 0;
   spring(me, 'dive', clamp(aLong * .0075, -.075, .05), 85, 9, dt);
   me.gear = carGearRpm(me.v).gear;
-}
-
-/** One step of the bicycle or the car. `skid` is the handbrake, `up` a raised pavement that drags. */
-export function driveWheels(me, dt, go, brake, turn, boost, { skid = false, wet = 0, up = false } = {}) {
-  if (me.travel === 'car') car(me, dt, go, brake, turn, boost, { skid, wet: clamp(wet), up });
-  else bicycle(me, dt, go, brake, turn, boost, clamp(wet));
 }
 
 /** One step of the scooter, with its stunts: wheelie, stoppie, no hands, spin in the air. */
