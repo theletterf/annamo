@@ -42,6 +42,7 @@ import { terminal, bridgeHead, HEADS } from './drawings/airport.js';
 import * as front from './drawings/passeig.js';
 import * as gorg from './drawings/gorg.js';
 import * as south from './drawings/gorgSouth.js';
+import * as catalana from './drawings/catalana.js';
 import { rocks } from './drawings/seafront.js';
 import { museum, santaMaria, station, vila } from './drawings/badalonaTown.js';
 import { palauEsports } from './drawings/palauEsports.js';
@@ -103,6 +104,8 @@ export const LANDMARKS = {
   7898246: { build: cityHall }, 6824102: { build: generalitat }, 4580161: { build: bishopsBridge, open: true }, 7560200: { build: royalPalace }, 4428565: { build: agatha }, 1206458: { build: lieutenantPalace },
   3638361: { takes: near(2242.8, 986.6, 15), build: seaFoot }, 4676363: { build: santPau }, 1927463: { build: pedralbes },
   1265691: { build: parish }, 8383675: { build: firstTownHall }, 3747540: { build: townHall }, 8286418: { build: mercat }, 788967: { build: brickCorner }, // Sant Adrià de Besòs
+  6936088: { build: catalana.south }, 3903067: { build: catalana.north }, 8095824: { build: catalana.framed }, 6716204: { build: catalana.golden }, 8676442: { build: catalana.golden }, 3443918: { build: catalana.posted }, 3472987: { build: catalana.posted }, 2364457: { build: catalana.posted }, // la Catalana
+  85911: { build: catalana.banded }, 6116866: { build: catalana.banded }, 6327041: { build: catalana.banded }, 1475232: { build: catalana.banded }, 1434336: { build: catalana.banded }, 236567: { build: catalana.golden },
   106882: { build: firaWalk }, 3654879: { build: firaHall }, 3479967: { build: firaHall }, 8012806: { build: firaHall }, 1468504: { build: bellvitge }, 3072573: { build: hermitage }, // L'Hospitalet
   738295: { build: campNou }, 47446: { build: vallHebron }, 6912504: { build: tradeCenter }, 2775392: { takes: near(1717, 1186, 100), build: tradeCenter }, 4546443: { takes: near(1717, 1186, 150), build: tradeCenter }, 171030: { takes: near(1717, 1186, 150), build: tradeCenter }, 2976430: { takes: near(1717, 1186, 105), build: tradeCenter }, 3372536: { build: mareNostrum }, 5856093: { build: diagonalOne }, 6023933: [{ takes: u => near(4899, -3350, 26)(u) && !(u.area < 80 && u.h > 50), build: princess }, { build: antares }],
   2473818: { build() {}, open: true }, // canopy, rings and huts of the park at Glòries: gloriesPark.js
