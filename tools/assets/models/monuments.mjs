@@ -1,15 +1,15 @@
 /* Open models of monuments become light meshes for a city: node monuments.mjs LIST.mjs MODELS_DIR OUT_DIR [NAME ...]
    LIST.mjs exports MONUMENTS: by name { id, heading, drop, keep, whole, near, far, turn, scale, at, plain, dye }, see cities/roma/tools/monuments.mjs. MODELS_DIR holds
-   <id>/model.glb, whose front looks to +z and whose units are metres; one that is not so is brought there by `turn` (degrees about x, then y, then z), `scale` and `at`, the
+   <id>/model.glb, or the file itself if `id` ends in .glb, whose front looks to +z and whose units are metres; one that is not so is brought there by `turn` (degrees about x, then y, then z), `scale` and `at`, the
    place in the turned model that becomes the middle of its foot. `plain` is for a scan, which shows its own stone or bronze and gets no drawn joints. Pictures on a model
-   become colors of its corners, and `dye(color, x, y, z)` may change those. The fine ones go to OUT_DIR, the rough ones to OUT_DIR/far.
+   become colors of its corners, and `dye(color, x, y, z, up)` may change those, or the model's own; `up` is 1 on a flat roof and 0 on a wall. The fine ones go to OUT_DIR, the rough ones to OUT_DIR/far.
    What comes out looks where the monument does, in the axes of the game: x east, y up, z south, metres from the model's own middle.
    Needs @gltf-transform/core, @gltf-transform/extensions, meshoptimizer and sharp. src/landmarks/models.js reads the files. */
-import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptSimplifier as S } from 'meshoptimizer'; import sharp from 'sharp';
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import { MeshoptDecoder, MeshoptSimplifier as S } from 'meshoptimizer'; import sharp from 'sharp';
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib'; import { pathToFileURL } from 'node:url';
 
-const [, , list, models, out, ...only] = process.argv; await S.ready; S.useExperimentalFeatures = true;
-const { MONUMENTS } = await import(pathToFileURL(path.resolve(list))), io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+const [, , list, models, out, ...only] = process.argv; await Promise.all([S.ready, MeshoptDecoder.ready]); S.useExperimentalFeatures = true;
+const { MONUMENTS } = await import(pathToFileURL(path.resolve(list))), io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
 const srgb = c => c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055;
 
 /** What a triangle's corner looks like: its own color times that of the picture there, 0 to 1 as on a screen. */
@@ -32,12 +32,12 @@ function setter({ turn = [0, 0, 0], scale = 1, at = [0, 0, 0] }, m) {
 }
 /** All triangles worth keeping, corners shared where place, normal and color agree, or in a scan where the place does. */
 async function read(model) {
-  const { id, drop, keep, whole } = model, doc = await io.read(path.join(models, id, 'model.glb')), P = [], N = [], C = [], I = [], fixed = [], known = new Map(), p = [], n = [];
+  const { id, drop, keep, whole } = model, doc = await io.read(path.join(models, id.endsWith('.glb') ? id : id + '/model.glb')), P = [], N = [], C = [], I = [], fixed = [], known = new Map(), p = [], n = [];
   for (const node of doc.getRoot().listNodes()) {
     if (!node.getMesh() || /^seat_/.test(node.getName()) || drop?.test(node.getName())) continue; const set = setter(model, node.getWorldMatrix());
     for (const prim of node.getMesh().listPrimitives()) { if (prim.getMode() !== 4) continue; // lines and dots
       const [A, B] = ['POSITION', 'NORMAL'].map(k => prim.getAttribute(k)), paint = await painter(prim), place = k => set(A.getElement(k, p)), ix = prim.getIndices()?.getArray() ?? Array.from({ length: A.getCount() }, (_, i) => i);
-      const corner = k => { const at = place(k), up = B ? set(B.getElement(k, n), true) : [0, 0, 0], own = paint(k), q = model.dye?.(own, ...at) ?? own, key = [...at.map(v => Math.round(v * 500)), ...(model.plain ? [] : [...up.map(v => Math.round(v * 40)), ...q.map(v => Math.round(v * 60))])].join(); let v = known.get(key); if (v === undefined) { known.set(key, v = P.length / 3); P.push(...at); N.push(...up); C.push(...q); } return v; };
+      const corner = k => { const at = place(k), up = B ? set(B.getElement(k, n), true) : [0, 0, 0], own = paint(k), q = model.dye?.(own, ...at, up[1]) ?? own, key = [...at.map(v => Math.round(v * 500)), ...(model.plain ? [] : [...up.map(v => Math.round(v * 40)), ...q.map(v => Math.round(v * 60))])].join(); let v = known.get(key); if (v === undefined) { known.set(key, v = P.length / 3); P.push(...at); N.push(...up); C.push(...q); } return v; };
       for (let i = 0; i + 2 < ix.length; i += 3) { const t = [0, 1, 2].map(k => place(ix[i + k])), mid = [0, 1, 2].map(d => (t[0][d] + t[1][d] + t[2][d]) / 3); if (keep && !keep(...mid, node.getName(), paint(ix[i]))) continue; const v = [0, 1, 2].map(k => corner(ix[i + k])); if (v[0] !== v[1] && v[1] !== v[2] && v[2] !== v[0]) (whole?.(...mid) ? fixed : I).push(...v); }
     }
   }
