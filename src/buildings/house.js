@@ -60,6 +60,8 @@ export function build(site, house) {
   if (!mine) closeUp(site, house);
 }
 // ---- the roof
+/** What lies on a roof, for shell.poly: its scale, its layer and its color. `sheet` is the metal or felt of a hall. */
+const covering = (b, clay, sheet) => [clay ? 1 / ROOF_SIZE : 1 / 1.6, clay ? LAY.roof : LAY.plain, sheet ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE];
 function roof(site, house) {
   const { u, b, n, ar, h, rings, shell } = house, store = house.use === STORES, pub = house.pub || store; // a shopping center has shop windows, but nobody lives under its roof
   const wide = store || pub === 2 || ar > (pub ? 450 : 2600); // halls and stadiums are not roofed in clay
@@ -69,9 +71,8 @@ function roof(site, house) {
     const top = u.top = h + .9;
     u.roofSteps = steps;
     if (n <= 2 && !house.pub && u.walls.every(w => w[4] < .1 && w[5] < 2)) house.alone = true;
-    const sheet = wide || u.roof[2] < 100;
-    for (const face of faces) shell.poly([face.ring], top, sheet ? .625 : 1 / ROOF_SIZE, sheet ? LAY.plain : LAY.roof,
-      sheet ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE, face);
+    const sheet = wide || u.roof[2] < 100, cover = covering(b, !sheet, sheet);
+    for (const face of faces) shell.poly([face.ring], top, ...cover, face);
     const color = site.look(b, n, house.pub, house.part).col;
     for (const [[x,z],[X,Z],a,c] of ends) {
       const len = Math.hypot(X-x,Z-z);
@@ -81,8 +82,7 @@ function roof(site, house) {
     }
     return;
   }
-  const clay = !wide && hash(b, 3) < .8;
-  shell.poly(rings, h, clay ? 1 / ROOF_SIZE : 1 / 1.6, clay ? LAY.roof : LAY.plain, wide ? SHEETS[Math.floor(hash(b, 5) * 3)] : WHITE);
+  shell.poly(rings, h, ...covering(b, !wide && hash(b, 3) < .8, wide));
   if (u.setback) setback(house);
   if (!wide && !pub && !house.booth && n > 1 && ar > 50) rooftop(site, house); else if (!u.setback && n > 3 && ar > 70) roofThings(site, house);
 }
