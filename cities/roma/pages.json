@@ -1,0 +1,308 @@
+{
+ "en": {
+  "path": "about",
+  "title": "SimRoma: a free 3D game set in the real Rome",
+  "description": "What is in SimRoma: the real streets of Rome in 3D, 16 guided tours, scooters, metro, trams and a hang glider. Free, in your browser.",
+  "picture": "The bridge with its statues and Castel Sant’Angelo from the seat of a scooter in SimRoma",
+  "heading": "SimRoma, a free 3D game set in the real Rome",
+  "intro": "SimRoma is a browser game in which you explore Rome in 3D, from the Colosseum and St Peter’s to the Appian Way, the EUR and the sea at Ostia. Streets, buildings and hills come from open maps and surveys of the city, so you can look for your own street, or ride one you walked on holiday. There is nothing to install and nothing to pay.",
+  "play": "Play SimRoma",
+  "headings": {
+   "move": "Ways to get around",
+   "tours": "Guided tours of Rome",
+   "more": "More to do",
+   "need": "What you need",
+   "source": "Where the city comes from"
+  },
+  "move": "Ride a scooter or a bicycle, drive a small car, walk, or board the metro, trams and buses. From above, take a hang glider or a camera drone. The weather and the time of day are yours to change.",
+  "guide": "Each tour leads you from stop to stop. An autopilot can do the riding while you look around.",
+  "more": [
+   "Visit the Galleria Borghese and look closely at its paintings and sculptures.",
+   "Deliver parcels across town as a courier, before the time runs out.",
+   "Run the Rome marathon, stage by stage, on closed streets.",
+   "Go below ground, where there are places to visit under the city.",
+   "Take pictures in photo mode."
+  ],
+  "need": "A recent browser on a computer, phone or tablet. You can play with a keyboard, a touch screen or a gamepad. The game’s menus are in English.",
+  "source": "The map is made from open data of Regione Lazio and Roma Capitale, OpenStreetMap and the Overture Maps Foundation. The full list of sources is in the game, in the menu under About. SimRoma is an independent project with no affiliation to Roma Capitale, ATAC, Regione Lazio or the Holy See. The <a href=\"{{repo}}\">source code</a> is open."
+ },
+ "it": {
+  "path": "it",
+  "title": "SimRoma: il gioco 3D gratis nella vera Roma",
+  "description": "Esplora Roma in 3D gratis nel browser: strade vere, 16 giri guidati, motorino, metro, tram e deltaplano, dal Colosseo al mare di Ostia.",
+  "picture": "Ponte Sant’Angelo con le sue statue e Castel Sant’Angelo visti dalla sella di un motorino in SimRoma",
+  "heading": "SimRoma, il gioco 3D gratuito ambientato nella vera Roma",
+  "intro": "SimRoma è un gioco per browser in cui esplori Roma in 3D, dal Colosseo e San Pietro all’Appia Antica, all’EUR e al mare di Ostia. Strade, palazzi e colli vengono da mappe e rilievi aperti della città: puoi cercare la tua via, o tornare in quella dove sei cresciuto. Non c’è niente da installare e niente da pagare.",
+  "play": "Gioca a SimRoma",
+  "headings": {
+   "move": "Come ci si muove",
+   "tours": "Giri guidati di Roma",
+   "more": "Altre cose da fare",
+   "need": "Cosa serve",
+   "source": "Da dove viene la città"
+  },
+  "move": "In motorino, in bicicletta, con una piccola auto, a piedi, oppure con metro, tram e autobus. Dall’alto, in deltaplano o con un drone. Il tempo e l’ora del giorno li scegli tu.",
+  "guide": "Ogni giro ti porta di tappa in tappa. Se vuoi solo guardarti intorno, guida il pilota automatico.",
+  "more": [
+   "Visitare la Galleria Borghese e guardare da vicino quadri e sculture.",
+   "Consegnare pacchi da un capo all’altro della città, prima che scada il tempo.",
+   "Correre la maratona di Roma, tappa per tappa, a strade chiuse.",
+   "Scendere sottoterra, nei luoghi da visitare sotto la città.",
+   "Scattare foto con la modalità fotografica."
+  ],
+  "need": "Un browser recente su computer, telefono o tablet. Si gioca con la tastiera, con il touch o con un gamepad. I menu del gioco sono in inglese.",
+  "source": "La mappa nasce dai dati aperti di Regione Lazio e Roma Capitale, da OpenStreetMap e dalla Overture Maps Foundation. L’elenco completo delle fonti è nel gioco, nel menu alla voce About. SimRoma è un progetto indipendente, senza alcun legame con Roma Capitale, ATAC, Regione Lazio o la Santa Sede. Il <a href=\"{{repo}}\">codice sorgente</a> è aperto.",
+  "tours": {
+   "prati": [
+    "Il giro di Prati",
+    "Da via Cola di Rienzo a San Pietro, Castel Sant’Angelo e piazza Mazzini"
+   ],
+   "centro": [
+    "Attraverso il centro storico",
+    "Da piazza del Popolo alla Fontana di Trevi, al Pantheon e a piazza Navona"
+   ],
+   "antica": [
+    "Roma antica",
+    "Da piazza Venezia lungo i fori e il Colosseo fino a Trastevere"
+   ],
+   "aventino": [
+    "Aventino e Testaccio",
+    "Dal Circo Massimo, sopra l’Aventino, fino alla Piramide e alle Terme di Caracalla"
+   ],
+   "laterano": [
+    "Da Termini al Laterano",
+    "Dalla stazione, per San Lorenzo, a Porta Maggiore, Santa Croce e San Giovanni"
+   ],
+   "ostiense": [
+    "Ostiense e Garbatella",
+    "Dalla Piramide, oltre i gasometri, a San Paolo e ai cortili della Garbatella"
+   ],
+   "appia": [
+    "Lungo l’Appia",
+    "Da Porta San Sebastiano, tra catacombe e tombe, poi giù per via Appia Pignatelli fino in fondo"
+   ],
+   "monte-mario": [
+    "Monte Mario e il Foro Italico",
+    "Sul colle più alto di Roma e poi giù agli stadi e a Ponte Milvio"
+   ],
+   "parioli": [
+    "Dal Flaminio al Coppedè",
+    "I nuovi spazi per musica, arte e sport, poi i Parioli, la Moschea e i palazzi da fiaba"
+   ],
+   "pigneto": [
+    "Il Pigneto e gli acquedotti a est",
+    "Dalla stazione Tiburtina, passando per un lago che nessuno aveva previsto, a tombe imperiali e agli archi di due acquedotti"
+   ],
+   "cinecitta": [
+    "Cinecittà e i suoi acquedotti",
+    "Gli studi del cinema, gli archi nei campi e una chiesa bianca con tre vele"
+   ],
+   "monte-sacro": [
+    "Monte Sacro e l’Aniene",
+    "Dal quartiere Africano alla città giardino, al monte della secessione della plebe e a un ponte antico"
+   ],
+   "corviale": [
+    "Dal Trullo a Corviale",
+    "Borgate ai margini della città, un palazzo lungo quasi un chilometro, un vecchio forte e una villa di campagna"
+   ],
+   "san-basilio": [
+    "Le case dipinte di San Basilio",
+    "Il quartiere a nord-est dove dal 2014 gli street artist dipingono intere facciate"
+   ],
+   "eur": [
+    "L’EUR",
+    "I palazzi bianchi di un’esposizione annullata dalla guerra, un laghetto, una nuvola e un luna park"
+   ],
+   "mare": [
+    "Ostia, antica e nuova",
+    "Dal castello e dagli scavi di Ostia Antica al porto, al pontile e alle spiagge"
+   ]
+  }
+ },
+ "es": {
+  "path": "es",
+  "title": "SimRoma: el juego 3D gratis en la Roma real",
+  "description": "Explora Roma en 3D gratis en el navegador: calles reales, 16 rutas guiadas, moto, metro, tranvía y ala delta, del Coliseo al mar de Ostia.",
+  "picture": "El puente con sus estatuas y el castillo de Sant’Angelo desde el asiento de una moto en SimRoma",
+  "heading": "SimRoma, un juego 3D gratuito ambientado en la Roma real",
+  "intro": "SimRoma es un juego de navegador en el que exploras Roma en 3D, desde el Coliseo y San Pedro hasta la Via Apia, el EUR y el mar de Ostia. Las calles, los edificios y las colinas proceden de mapas y levantamientos abiertos de la ciudad: puedes buscar una calle que conoces o volver a la que recorriste en vacaciones. No hay que instalar nada ni pagar nada.",
+  "play": "Jugar a SimRoma",
+  "headings": {
+   "move": "Cómo moverse",
+   "tours": "Rutas guiadas por Roma",
+   "more": "Más cosas que hacer",
+   "need": "Qué necesitas",
+   "source": "De dónde sale la ciudad"
+  },
+  "move": "En moto, en bicicleta, en un coche pequeño, a pie, o en metro, tranvía y autobús. Desde arriba, en ala delta o con un dron. El tiempo y la hora del día los eliges tú.",
+  "guide": "Cada ruta te lleva de parada en parada. Si solo quieres mirar, conduce el piloto automático.",
+  "more": [
+   "Visitar la Galería Borghese y mirar de cerca sus cuadros y esculturas.",
+   "Repartir paquetes de una punta a otra de la ciudad antes de que se acabe el tiempo.",
+   "Correr el maratón de Roma, etapa a etapa, por calles cortadas al tráfico.",
+   "Bajar bajo tierra, a los lugares que se visitan bajo la ciudad.",
+   "Hacer fotos con el modo foto."
+  ],
+  "need": "Un navegador reciente en un ordenador, móvil o tableta. Se juega con teclado, pantalla táctil o mando. Los menús del juego están en inglés.",
+  "source": "El mapa se basa en datos abiertos de Regione Lazio y Roma Capitale, de OpenStreetMap y de la Overture Maps Foundation. La lista completa de fuentes está en el juego, en el apartado About del menú. SimRoma es un proyecto independiente, sin relación con Roma Capitale, ATAC, Regione Lazio ni la Santa Sede. El <a href=\"{{repo}}\">código fuente</a> es abierto.",
+  "tours": {
+   "prati": [
+    "Vuelta por Prati",
+    "De Via Cola di Rienzo a San Pedro, el castillo y Piazza Mazzini"
+   ],
+   "centro": [
+    "A través del casco antiguo",
+    "De Piazza del Popolo a la Fontana de Trevi, el Panteón y Piazza Navona"
+   ],
+   "antica": [
+    "La Roma antigua",
+    "De Piazza Venezia, por los foros y el Coliseo, hasta el Trastevere"
+   ],
+   "aventino": [
+    "Aventino y Testaccio",
+    "Del Circo Máximo, por el Aventino, a la Pirámide y las Termas de Caracalla"
+   ],
+   "laterano": [
+    "De Termini a Letrán",
+    "De la estación, por San Lorenzo, a Porta Maggiore, Santa Croce y San Giovanni"
+   ],
+   "ostiense": [
+    "Ostiense y Garbatella",
+    "De la Pirámide, pasando por los gasómetros, a San Paolo y los patios de la Garbatella"
+   ],
+   "appia": [
+    "Por la Via Apia",
+    "De Porta San Sebastiano, entre catacumbas y tumbas, y luego por Via Appia Pignatelli hasta el final"
+   ],
+   "monte-mario": [
+    "Monte Mario y el Foro Itálico",
+    "Por la colina más alta de Roma y bajada a los estadios y al Ponte Milvio"
+   ],
+   "parioli": [
+    "Del Flaminio al Coppedè",
+    "Nuevos espacios para la música, el arte y el deporte, y después Parioli, la Mezquita y palacios de cuento"
+   ],
+   "pigneto": [
+    "Pigneto y los acueductos del este",
+    "De la estación Tiburtina, pasando por un lago que nadie había previsto, a tumbas imperiales y los arcos de dos acueductos"
+   ],
+   "cinecitta": [
+    "Cinecittà y sus acueductos",
+    "Estudios de cine, arcos en el campo y una iglesia blanca con tres velas"
+   ],
+   "monte-sacro": [
+    "Monte Sacro y el Aniene",
+    "Del barrio Africano a una ciudad jardín, la colina donde la plebe se declaró en huelga y un puente antiguo"
+   ],
+   "corviale": [
+    "Del Trullo a Corviale",
+    "Barrios en el borde de la ciudad, un edificio de casi un kilómetro de largo, un viejo fuerte y una villa de campo"
+   ],
+   "san-basilio": [
+    "Las casas pintadas de San Basilio",
+    "Un barrio del noreste donde artistas urbanos pintan fachadas enteras desde 2014"
+   ],
+   "eur": [
+    "El EUR",
+    "Palacios blancos de una exposición universal que la guerra canceló, un lago, una nube y un parque de atracciones"
+   ],
+   "mare": [
+    "Ostia, antigua y nueva",
+    "Del castillo y las ruinas de Ostia Antica al puerto, el muelle y las playas"
+   ]
+  }
+ },
+ "ca": {
+  "path": "ca",
+  "title": "SimRoma: el joc 3D gratuït a la Roma real",
+  "description": "Explora Roma en 3D gratis al navegador: carrers reals, 16 rutes guiades, moto, metro, tramvia i ala delta, del Colosseu al mar d’Òstia.",
+  "picture": "El pont amb les estàtues i el castell de Sant’Angelo des del seient d’una moto a SimRoma",
+  "heading": "SimRoma, un joc 3D gratuït ambientat a la Roma real",
+  "intro": "SimRoma és un joc de navegador en què explores Roma en 3D, des del Colosseu i Sant Pere fins a la Via Àpia, l’EUR i el mar d’Òstia. Els carrers, els edificis i els turons provenen de mapes i aixecaments oberts de la ciutat: pots buscar un carrer que coneixes o tornar al que vas recórrer de vacances. No cal instal·lar res ni pagar res.",
+  "play": "Juga a SimRoma",
+  "headings": {
+   "move": "Com moure’s",
+   "tours": "Rutes guiades per Roma",
+   "more": "Més coses per fer",
+   "need": "Què necessites",
+   "source": "D’on surt la ciutat"
+  },
+  "move": "En moto, en bicicleta, en un cotxe petit, a peu, o en metro, tramvia i autobús. Des de dalt, en ala delta o amb un dron. El temps i l’hora del dia els tries tu.",
+  "guide": "Cada ruta et porta de parada en parada. Si només vols mirar, condueix el pilot automàtic.",
+  "more": [
+   "Visitar la Galeria Borghese i mirar de prop els quadres i les escultures.",
+   "Repartir paquets d’una punta a l’altra de la ciutat abans que s’acabi el temps.",
+   "Córrer la marató de Roma, etapa a etapa, per carrers tallats al trànsit.",
+   "Baixar sota terra, als llocs que es visiten sota la ciutat.",
+   "Fer fotos amb el mode foto."
+  ],
+  "need": "Un navegador recent en un ordinador, mòbil o tauleta. S’hi juga amb teclat, pantalla tàctil o comandament. Els menús del joc són en anglès.",
+  "source": "El mapa es basa en dades obertes de Regione Lazio i Roma Capitale, d’OpenStreetMap i de l’Overture Maps Foundation. La llista completa de fonts és al joc, a l’apartat About del menú. SimRoma és un projecte independent, sense cap relació amb Roma Capitale, ATAC, Regione Lazio ni la Santa Seu. El <a href=\"{{repo}}\">codi font</a> és obert.",
+  "tours": {
+   "prati": [
+    "Volta per Prati",
+    "De Via Cola di Rienzo a Sant Pere, el castell i Piazza Mazzini"
+   ],
+   "centro": [
+    "A través del nucli antic",
+    "De Piazza del Popolo a la Fontana de Trevi, el Panteó i Piazza Navona"
+   ],
+   "antica": [
+    "La Roma antiga",
+    "De Piazza Venezia, pels fòrums i el Colosseu, fins al Trastevere"
+   ],
+   "aventino": [
+    "Aventí i Testaccio",
+    "Del Circ Màxim, per l’Aventí, a la Piràmide i les Termes de Caracal·la"
+   ],
+   "laterano": [
+    "De Termini al Laterà",
+    "De l’estació, per San Lorenzo, a Porta Maggiore, Santa Croce i San Giovanni"
+   ],
+   "ostiense": [
+    "Ostiense i Garbatella",
+    "De la Piràmide, passant pels gasòmetres, a San Paolo i els patis de la Garbatella"
+   ],
+   "appia": [
+    "Per la Via Àpia",
+    "De Porta San Sebastiano, entre catacumbes i tombes, i després per Via Appia Pignatelli fins al final"
+   ],
+   "monte-mario": [
+    "Monte Mario i el Foro Italico",
+    "Pel turó més alt de Roma i baixada als estadis i al Ponte Milvio"
+   ],
+   "parioli": [
+    "Del Flaminio al Coppedè",
+    "Nous espais per a la música, l’art i l’esport, i després Parioli, la Mesquita i palaus de conte"
+   ],
+   "pigneto": [
+    "Pigneto i els aqüeductes de l’est",
+    "De l’estació Tiburtina, passant per un llac que ningú no havia previst, a tombes imperials i els arcs de dos aqüeductes"
+   ],
+   "cinecitta": [
+    "Cinecittà i els seus aqüeductes",
+    "Estudis de cinema, arcs als camps i una església blanca amb tres veles"
+   ],
+   "monte-sacro": [
+    "Monte Sacro i l’Aniene",
+    "Del barri Africà a una ciutat jardí, el turó on la plebs es va declarar en vaga i un pont antic"
+   ],
+   "corviale": [
+    "Del Trullo a Corviale",
+    "Barris a la vora de la ciutat, un edifici de gairebé un quilòmetre de llarg, un vell fort i una vil·la de camp"
+   ],
+   "san-basilio": [
+    "Les cases pintades de San Basilio",
+    "Un barri del nord-est on artistes urbans pinten façanes senceres des del 2014"
+   ],
+   "eur": [
+    "L’EUR",
+    "Palaus blancs d’una exposició universal que la guerra va cancel·lar, un llac, un núvol i un parc d’atraccions"
+   ],
+   "mare": [
+    "Òstia, antiga i nova",
+    "Del castell i les ruïnes d’Ostia Antica al port, el moll i les platges"
+   ]
+  }
+ }
+}

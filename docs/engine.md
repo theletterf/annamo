@@ -116,7 +116,7 @@ Browsers usually allow 16 textures in a shader, but Brave on an Android phone al
 
 ## Speed test
 
-Open the game with [`?bench`](https://bike-through-barcelona.algernon.workers.dev/?bench), or start the **Speed test** with the debug button at the top of the screen. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, how long the start took, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride. The minute begins once every picture is there (see [How it draws](#how-it-draws)); the result gives both that moment and the earlier one from which one could ride.
+Open the game with [`?bench`](https://simbarna.com/?bench), or start the **Speed test** with the debug button at the top of the screen. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, how long the start took, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride. The minute begins once every picture is there (see [How it draws](#how-it-draws)); the result gives both that moment and the earlier one from which one could ride.
 
 Use `?bench=start&q=high` to measure a minute standing still at the starting point in Full detail, with traffic and pedestrians moving. In Barcelona this faces El Corte Inglés in Plaça de Catalunya. Compare the same browser, window size and power setting, using the reported pixel dimensions to check that the resolution matches. Add `&why` for the diagnostic laps.
 

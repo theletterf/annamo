@@ -1,21 +1,22 @@
 /* The published page: its address, what search engines and shared links say, and who is thanked. Only the build reads this; the game
    itself reads facts.js. Every city has an address of its own, and no page may name another city's: tools/city.mjs checks that. */
 export default {
-  url: 'https://bike-through-barcelona.algernon.workers.dev/',
+  url: 'https://simbarna.com/',
   /** Must match the name of the Worker in the Cloudflare dashboard. A city without one cannot be published. */
   worker: 'bike-through-barcelona',
   /** Domains of its own that Cloudflare points at the Worker, in the same account. Without any it is reached at workers.dev. */
-  domains: [],
+  domains: ['simbarna.com'],
+  /** Stay reachable at workers.dev too, where the game was first: old links and what players saved there keep working. */
+  workersDev: true,
   /** What the browser's tab and search results show as the title. */
-  title: 'SimBarna',
+  title: 'SimBarna: explore Barcelona in 3D in your browser',
   description: 'Explore Barcelona in 3D in your browser. Ride the metro, deliver parcels by bike, or glide over the rooftops from Collserola to the sea.',
   headline: 'SimBarna | Explore Barcelona in your browser',
   summary: 'Take the metro to your old neighbourhood, race a parcel across the Eixample, or follow a guided tour through a 3D Barcelona built from open data.',
   picture: 'A rider on a mint green scooter at a street corner in front of the Sagrada Família, as seen in the game',
-  /** Facts about the game for search engines, a JSON-LD script. Optional: leave it empty. */
-  structured: '',
-  /** For a city that has pages to read beside the game, files in its public/: a row on the About page that links to them. */
-  reading: '',
+  /** For search engines: other names of the game, and the place it is set in. */
+  aliases: ['Sim Barna', 'simbarna.com'],
+  place: { name: 'Barcelona', sameAs: 'https://www.wikidata.org/wiki/Q1492' },
   mapCredit: '© Ajuntament de Barcelona, OpenStreetMap contributors, Overture Maps Foundation',
   /** The language people in the street speak, for the thanks to ElevenLabs. */
   dialogue: 'Catalan',

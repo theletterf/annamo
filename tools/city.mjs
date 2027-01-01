@@ -4,6 +4,7 @@ import {cpSync,createReadStream,existsSync,readFileSync,readdirSync,rmSync,statS
 import {extname,join,relative,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {packRoofs,roofGroups,withRoofs} from './roof_tiles.mjs';
+import {reading,readingRow,structured} from './pages.mjs';
 import {REPO} from '../src/shared/repo.js';
 import {deflate,hasMesh,pack} from './assets/models/pack.mjs';
 
@@ -29,12 +30,14 @@ export const outDir=id=>id===HOME ? 'dist' : 'dist-'+id;
 export async function load(id) {
   const from=f=>import(pathToFileURL(join(CITIES,id,f)).href);
   const [facts,site]=await Promise.all([from('facts.js'),from('site.js')]);
-  return {id,facts,site:site.default,credits:readFileSync(join(CITIES,id,'credits.html'),'utf8')};
+  const json=f=>{ const at=join(CITIES,id,f); return existsSync(at) ? JSON.parse(readFileSync(at,'utf8')) : null; };
+  return {id,facts,site:site.default,credits:readFileSync(join(CITIES,id,'credits.html'),'utf8'),pages:json('pages.json'),tours:json('tours.json')?.tours ?? []};
 }
 
 /** index.html with the city's words in it. */
-export function fill(html,{facts,site,credits}) {
-  const words={...site,credits,city:facts.CITY,game:facts.GAME,repo:REPO,bikes:facts.WORDS.bikes,swinger:facts.WORDS.swinger,lizard:facts.WORDS.lizard,dust:facts.WORDS.dust};
+export function fill(html,city) {
+  const {facts,site,credits}=city;
+  const words={...site,credits,reading:readingRow(city),structured:structured(city),city:facts.CITY,game:facts.GAME,repo:REPO,bikes:facts.WORDS.bikes,swinger:facts.WORDS.swinger,lizard:facts.WORDS.lizard,dust:facts.WORDS.dust};
   return html.replace(/\{\{(\w+)\}\}/g,(_,k)=>{
     if(typeof words[k]!=='string') throw Error(`index.html asks for {{${k}}}, which ${facts.CITY} does not have`);
     return words[k];
@@ -152,6 +155,7 @@ export async function forCity(id) {
       /* With this page an address that does not exist is answered without running the Worker's code. Without it every probe of a
          bot for /xmlrpc.php and the like reaches the code, and Workers Issues takes them for trouble and sends an email. */
       writeFileSync(join(out,'404.html'),`<!doctype html><meta charset="utf-8"><title>Not found</title><p>Nothing here. <a href="/">${city.facts.GAME}</a>\n`);
+      for(const [name,text] of Object.entries(reading(city))) writeFileSync(join(out,name),text);
       await keepApart(id,out);
     }
   };
