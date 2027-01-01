@@ -1,5 +1,5 @@
 /* Street furniture of Rome, by the names src/nature/nature.js asks for. By eye, not measured. */
-import { THREE, box, merge, rod, tint } from '../../src/shared/propGeometry.js';
+import { THREE, box, merge, rod, shapeFrom, tint } from '../../src/shared/propGeometry.js';
 import { turned, visors } from '../../src/street/streetFurniture.js';
 
 /** The nasone: a cast-iron post with a cap, and a bent spout, the “nose”, that never stops running. Block its end and the water jumps from a hole on top. */
@@ -48,14 +48,50 @@ const signal = () => merge([...visors([3.22, 2.95, 2.68]), rod([0, 0, 0], [0, 3.
 const walk = () => merge([...visors([2.68, 2.43, 2.18]), rod([0, 0, 0], [0, 2.85, 0], .05, '#8b9190'), box(.26, .8, .2, 0, 2.43, .1, '#1d2320')]);
 const men = [['#ff3a28', 2.68], ['#35ff86', 2.18]];
 
-/** The big street containers: a dark body that narrows upwards, with the color of what goes in on its front. Glass goes into a green bell. */
-function bin(color, kind) {
-  if (kind === 4) return merge([turned([[.5, .06], [.62, .1], [.66, .5], [.62, 1.05], [.46, 1.45], [.2, 1.62], [0, 1.65]], color, 16), rod([0, .02, 0], [0, .1, 0], .5, '#2b2f30', .5, 12), ...pair(s => [rod([0, 1.22, s * .5], [0, 1.24, s * .6], .13, '#17191a', .13, 10)]), tint(new THREE.TorusGeometry(.11, .02, 5, 10).translate(0, 1.73, 0), '#9aa0a1'), box(.34, .3, .02, 0, .7, .655, '#e9e5d9')]);
-  const hull = new THREE.Shape(); hull.moveTo(-.55, .1); hull.lineTo(.58, .1); hull.lineTo(.6, .95); hull.lineTo(.42, 1.6); hull.quadraticCurveTo(0, 1.76, -.42, 1.6); hull.lineTo(-.58, .95); hull.closePath();
-  const slope = (w, h, d, y, z, c) => box(w, h, d, 0, 0, 0, c).rotateX(-.27).translate(0, y, z);
-  return merge([tint(new THREE.ExtrudeGeometry(hull, { depth: 1.3, bevelEnabled: false, curveSegments: 5 }).translate(0, 0, -.65).rotateY(-Math.PI / 2), '#4b5153'),
-    slope(1.02, .56, .03, 1.27, .525, color), slope(.6, .24, .03, 1.3, .535, '#17191a'), box(1.02, .2, .02, 0, .82, .6, color), box(.3, .3, .02, 0, .5, .595, '#d9d6cc'),
-    box(1.34, .1, 1.16, 0, .05, 0, '#2b2f30'), ...pair(s => [box(.05, .1, .7, s * .67, 1.05, 0, '#9aa0a1')])]);
+/* The containers of AMA, after photographs on the city's own site (comune.roma.it): the colors of the norm UNI 11686 since 2024, grey for what is left over, brown for
+   kitchen waste, yellow for plastic and metal, blue for paper. They stand 1.5 m apart on the map, so the two-metre ones are drawn narrower than they are. */
+const WASTE = ['#a3a9a8', '#7d5843', '#e3c522', '#1f5fae', '#4f7d3c'], HULL = '#3a3f42', ZINC = '#a7adae', PLATE = '#e6e6e0', HOLE = '#141617';
+/** A side seen from the end, `half` a list of [z, y] from the foot up the front; the back is the same. Drawn out to the width `w` round `x`. */
+const loaf = (half, w, color, x = 0) => {
+  const side = new THREE.Shape([...half, ...half.toReversed().map(([z, y]) => [-z, y])].map(([z, y]) => new THREE.Vector2(-z, y)));
+  return tint(new THREE.ExtrudeGeometry(side, { depth: w, bevelEnabled: false }).translate(0, 0, -w / 2).rotateY(Math.PI / 2).translate(x, 0, 0), color);
+};
+/** The red and white arrows on the corners, for drivers at night: a plate `h` high whose stripes rise towards the middle `s` points away from. */
+function arrows(x, y, z, h, s) {
+  const w = .15, n = 4, step = h / n, rise = .09, stripes = Array.from({ length: n }, (_, i) => {
+    const low = y - h / 2 + i * step, tall = step / 2, cut = v => Math.min(v, y + h / 2), out = x + s * w / 2, mid = x - s * w / 2;
+    const q = [[out, low], [mid, cut(low + rise)], [mid, cut(low + rise + tall)], [out, cut(low + tall)]].flatMap(([a, b]) => [a, b, z + .012]);
+    return tint(shapeFrom(q, { index: s > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3] }), '#c3262b');
+  });
+  return [box(w, h, .016, x, y, z, '#f0efe9'), ...stripes];
+}
+/** What stands on the front: the panel in the color of the waste, its white card with a picture, and the lines of writing. */
+const notice = (w, h, y, z, color) => [box(w, h, .012, 0, y, z, color), box(w * .68, h * .5, .012, -w * .06, y - h * .1, z + .006, PLATE), box(w * .2, h * .36, .012, -w * .2, y - h * .1, z + .01, '#4a4f52'),
+  ...[0, 1, 2].map(i => box(w * .24, .016, .012, w * .12, y - h * .1 + (i - 1) * .05, z + .01, '#8d9294')), box(w * .5, .03, .012, -w * .06, y + h * .33, z + .006, PLATE)];
+/** The bell for glass, with a hole on either side, the eye it is lifted by and the arrows. */
+const bell = color => merge([turned([[.66, 0], [.68, .05], [.68, .14], [.63, .17], [.6, .7], [.56, 1.15], [.46, 1.45], [.27, 1.64], [0, 1.7]], color, 20),
+  ...pair(s => [rod([0, 1.22, s * .44], [0, 1.24, s * .57], .125, HOLE, .125, 12)]), tint(new THREE.TorusGeometry(.08, .018, 5, 10).translate(0, 1.75, 0), ZINC),
+  ...pair(s => arrows(0, .5, .625, .36, s).map(g => g.rotateY(s * .62))), box(.36, .3, .02, 0, .62, .615, PLATE), box(.3, .07, .02, 0, .71, .62, color)]);
+/** The one in most streets, emptied from its side: a dark tub that widens upwards, two steel arms to lift it by, and a lid in the color of the waste. */
+function bin(_, kind) {
+  const color = WASTE[kind]; if (kind === 4) return bell(color);
+  const front = [...pair(s => arrows(s * .58, .66, .5, .5, s)), ...notice(.52, .56, .68, .5, kind ? color : '#7c8385')].map(g => g.translate(0, -.1, -.49).rotateX(.065).translate(0, .1, .49));
+  const lid = loaf([[.57, 1.13], [.57, 1.2], [.4, 1.42], [.2, 1.48]], 1.34, color), slope = g => g.rotateX(-.66).translate(0, 1.315, .492);
+  const mouths = {
+    0: pair(s => [slope(rod([s * .32, 0, 0], [s * .32, 0, .012], .1, HOLE, .1, 14))]), 1: [slope(box(.62, .18, .02, 0, 0, 0, '#694836')), slope(box(.3, .025, .04, 0, -.05, .02, HOLE))],
+    2: pair(s => [slope(rod([s * .32, 0, 0], [s * .32, 0, .012], .1, HOLE, .1, 14))]), 3: [box(1.14, .3, .34, 0, 1.43, .27, color), box(1.02, .2, .02, 0, 1.43, .437, '#7a5a3a'), ...[-2, -1, 0, 1, 2].map(i => box(.012, .2, .022, i * .17, 1.43, .44, HOLE))],
+  }[kind];
+  return merge([loaf([[.48, .1], [.545, 1.1]], 1.3, HULL), box(1.38, .07, 1.16, 0, 1.1, 0, '#2b2f31'), ...[.3, .98].map(y => box(1.33, .035, .99 + y * .13, 0, y, 0, '#33383a')), lid, ...mouths, ...front,
+    ...pair(s => [box(.035, .95, .16, s * .675, .85, 0, ZINC), rod([s * .67, 1.02, 0], [s * .74, 1.02, 0], .035, ZINC), ...pair(d => [box(.16, .1, .2, s * .5, .05, d * .34, '#1d2021')])])]);
+}
+/** The “campana bilaterale” of some quarters (TOP_BINS in facts.js), emptied from above: two high cheeks, between them a lid that rolls back on either side, a foot of steel and a knob on top. */
+function topBin(_, kind) {
+  const color = WASTE[kind]; if (kind === 4) return bell(color);
+  const grey = '#566067', w = kind === 1 ? 1.16 : 1.4, out = [[.62, .16], [.6, 1], [.56, 1.28], [.45, 1.53], [.29, 1.69], [.12, 1.74]], cheek = .13;
+  const face = [...pair(s => arrows(s * (w / 2 - .09), .5, .622, .42, s)), ...notice(w - .4, .56, .6, .622, kind ? color : '#7c8385'), box(w - .28, .06, .03, 0, 1.0, .595, ZINC), rod([-.16, 1.1, .6], [.16, 1.1, .6], .016, HOLE, .016, 5)];
+  return merge([loaf([[.6, .16], [.58, 1.02]], w - .1, grey), loaf([[.57, 1.02], [.53, 1.26], [.42, 1.5], [.27, 1.65], [.12, 1.69]], w - 2 * cheek, color), ...pair(s => [loaf(out, cheek, grey, s * (w - cheek) / 2)]),
+    box(w + .04, .14, 1.36, 0, .09, 0, ZINC), box(w - .06, .04, 1.2, 0, .02, 0, '#1d2021'), rod([0, 1.66, 0], [0, 1.8, 0], .035, ZINC), rod([0, 1.8, 0], [0, 1.84, 0], .075, ZINC, .06, 10),
+    ...face, ...face.map(g => g.clone().rotateY(Math.PI))]);
 }
 
 /** The basket after the old cast-iron one: ribs, a rim and a low lid, with a pale shield for the city's letters. */
@@ -73,4 +109,4 @@ const bollards = () => {
 };
 
 /** By the names that src/nature/nature.js asks for. */
-export const PROPS = { bollards, fountain: nasone, lamp, lampFar, lampGlow, bench, shelter, signal, walk, men, bin, basket };
+export const PROPS = { bollards, fountain: nasone, lamp, lampFar, lampGlow, bench, shelter, signal, walk, men, bin, topBin, basket };

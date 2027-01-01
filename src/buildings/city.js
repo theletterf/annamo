@@ -23,7 +23,7 @@ import { SPOTS, WALLS, small } from '#city/scenery';
 import { TILE } from '../shared/land.js';
 import { periodOf, styleOf } from './quarters.js';
 import { works as factoriesOf } from './factories.js';
-import { build, survey } from './house.js';
+import { build, survey, plinthOf } from './house.js';
 import { inside } from '../shared/ring.js';
 import { civic, placesAt } from './places.js';
 import { claim } from '../landmarks/index.js';
@@ -223,7 +223,7 @@ let kit = null;
 /** Tells the wheel about the walls of the well-known houses, which are drawn in landmarks/. */
 function known(site) {
   const { t, ox, oz } = site, set = new Set(), free = new Map(); // free: `open` of a drawing. One walks right through, or through the walls whose middle it names
-  for (const c of t.claims.values()) for (const u of c.set) { set.add(u); if (c.drawing?.open) free.set(u, c.drawing.open); }
+  for (const c of t.claims.values()) for (const u of c.set) { set.add(u); u.drawn = true; if (c.drawing?.open) free.set(u, c.drawing.open); else u.claimed = true; }
   for (const w of WALLS) if (Math.floor((w[0] + w[2]) / 2 / TILE) === t.i && Math.floor((w[1] + w[3]) / 2 / TILE) === t.j) t.solid.push(w);
   return u => {
     if (!set.has(u)) return false;
@@ -262,7 +262,7 @@ export function* raise(t) {
   const roofs = t.W.roofs;
   for (const [ui, u] of t.W.units.entries()) {
     if (roofs?.[ui]) u.roof = matchRoof(u, roofs[ui]);
-    if (special(site, ui, u)) continue;
+    if (special(site, ui, u)) { if (u.claimed) plinthOf(site, ui, u); continue; }
     if (u.foot = footOf(u)) underside(t, u);
     const house = survey(site, ui, u); if (++busy % 40 === 0) yield;
     Up.by = u.base; build(site, house);

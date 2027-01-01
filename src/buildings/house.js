@@ -15,6 +15,7 @@ import { showPhoto } from './photoFront.js';
 import { LAY } from './facadeSheets.js';
 import { THREE, hash } from '../shared/util.js';
 import { Wall, WHITE, hexOf } from './wall.js';
+import { closeUp, underpin } from './closeUp.js';
 /* One house of a tile: its roof and its walls, from the pavement to the cornice. `site` is what its tile keeps while its houses go up,
    see raise() in city.js. */
 const SHEETS = ['#a9aaa6', '#bdbab2', '#9b9d9c'].map(c => new THREE.Color(c)), STEEL = new THREE.Color('#b9bdb9'), SLATE = new THREE.Color('#5d6068');
@@ -25,6 +26,12 @@ function outline(o) {
   const m = o.length / 2; let cx = 0, cz = 0, ar = 0;
   for (let k = 0; k < m; k++) { const j = (k + 1) % m; cx += o[k * 2]; cz += o[k * 2 + 1]; ar += o[k * 2] * o[j * 2 + 1] - o[j * 2] * o[k * 2 + 1]; }
   return { cx: cx / m, cz: cz / m, ar: Math.abs(ar) / 2, m };
+}
+/** The floor of a house drawn by hand may stand over a street that falls away. */
+export function plinthOf(site, ui, u) {
+  const house = survey(site, ui, u), { ox, oz } = site;
+  const shell = house.shell = site.at(house.cx, house.cz); shell.by = u.base; shell.grit = gritAt(house.cx + ox, house.cz + oz);
+  underpin(site, house);
 }
 /** What is known of a house before it is built. */
 export function survey(site, ui, u) {
@@ -48,6 +55,7 @@ export function build(site, house) {
     shell.poly(house.rings, mine.roof(house.h), 1 / 1.6, LAY.roof, WHITE);
   } else roof(site, house);
   for (const w of u.walls) buildWall(site, house, w);
+  if (!mine) closeUp(site, house);
 }
 // ---- the roof
 function roof(site, house) {

@@ -16,7 +16,8 @@ async function webgpu(view) {
     return null;
   }
 }
-function webgl(canvas) {
+function webgl(canvas, refused) {
+  canvas.addEventListener('webglcontextcreationerror', e => refused(e.statusMessage), { once: true });
   try {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     renderer.setOpaqueSort(nearFirst);
@@ -33,8 +34,9 @@ export async function makeRenderer(canvas, hi, lost) {
   const gpu = await webgpu(canvas), native = !!gpu;
   if (RETRO) facets();
   installSnow();
-  const recover = native ? guardDevice(gpu, lost) : undefined, renderer = gpu ?? webgl(canvas);
-  if (!renderer) return { renderer };
+  let blocked = false;
+  const recover = native ? guardDevice(gpu, lost) : undefined, renderer = gpu ?? webgl(canvas, why => { blocked = /block/i.test(why); });
+  if (!renderer) return { renderer, blocked };
   REACH.fullWebGL = hi && !native;
   REACH.hide = !!MOBILE && !native;
   PHONE.spare = !!MOBILE && !native && !RETRO;

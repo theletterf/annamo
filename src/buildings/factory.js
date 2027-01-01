@@ -1,4 +1,5 @@
 import { roofStrips } from './roof.js';
+import { gaps } from './gaps.js';
 import * as THREE from 'three';
 import { hash, pick } from '../shared/hash.js';
 import { area, inside, clip, toPoints } from '../shared/ring.js';
@@ -135,7 +136,17 @@ class Factory {
       if (side === 0 && (!longest || len > longest.len)) longest = w;
       this.openings(w, side);
     }
+    this.close();
     return longest;
+  }
+  /** Where the map has no wall and no neighbour stands, a plain one closes the hall down to the ground. */
+  close() {
+    const { t, u, h, col, kind } = this, ground = (x, z) => t.street(x, z);
+    for (const p of this.outline) for (const [[ax, az], [bx, bz]] of edges(p)) {
+      const len = Math.hypot(bx - ax, bz - az); if (len < .15) continue;
+      const dx = (bx - ax) / len, dz = (bz - az) / len;
+      for (const [s, e, from, to] of gaps(u, t.W.units, [ax, az, bx, bz], h, ground)) this.wall(ax + dx * s, az + dz * s, ax + dx * e, az + dz * e, from, to, to, col, kind, -.03);
+    }
   }
   /** The pavement before a wall, `s` metres from its left end. */
   ground({ x1, z1, wx, wz, nx, nz }, s) { return this.t.street(x1 - wx * s + nx * .3, z1 - wz * s + nz * .3) - this.base; }

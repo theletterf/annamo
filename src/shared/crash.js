@@ -17,14 +17,17 @@ export function foreign(error, file = '') {
 
 /** `url` is where reports go, `page` the window. */
 export function makeReporter(url, page, version) {
-  const told = new Set(), began = Date.now();
+  const told = new Set();
   let context = () => ({}), riding = false, cutOff = false;
+  let card = '';
+  // Not Date.now(): the speed test stops that clock at a day of its own.
+  const after = () => Math.round(performance.now() / 1000);
   const details = () => {
     try {
       const { quality, mode, x = 0, z = 0 } = context();
       // to the nearest 100 m: enough to find the corner, not where someone stood
-      return { quality, mode, x: Math.round(x / 100) * 100, z: Math.round(z / 100) * 100 };
-    } catch { return {}; }
+      return { card, quality, mode, x: Math.round(x / 100) * 100, z: Math.round(z / 100) * 100 };
+    } catch { return { card }; }
   };
   function send(report) {
     try { page.navigator.sendBeacon(url, JSON.stringify(report)); } catch { /* a report must never break the game */ }
@@ -33,13 +36,13 @@ export function makeReporter(url, page, version) {
     const message = String(error?.message ?? error ?? '').slice(0, 500);
     if (!url || told.size >= MOST || told.has(kind + message)) return;
     told.add(kind + message);
-    send({ kind, message, stack: String(error?.stack ?? '').slice(0, 4000), version, after: Math.round((Date.now() - began) / 1000), ...details() });
+    send({ kind, message, stack: String(error?.stack ?? '').slice(0, 4000), version, after: after(), ...details() });
   }
 
   // The note that a ride is open. It is taken down whenever the page is hidden or left, where a phone may drop it without it being a fault.
   const note = () => {
     try {
-      if (riding && page.document.visibilityState === 'visible') page.localStorage.setItem(OPEN, JSON.stringify({ version, after: Math.round((Date.now() - began) / 1000), ...details() }));
+      if (riding && page.document.visibilityState === 'visible') page.localStorage.setItem(OPEN, JSON.stringify({ version, after: after(), ...details() }));
       else page.localStorage.removeItem(OPEN);
     } catch { /* storage is closed to us: no such reports */ }
   };
@@ -68,6 +71,8 @@ export function makeReporter(url, page, version) {
     report,
     /** Whether the last ride ended that way. */
     get cutOff() { return cutOff; },
+    /** What draws: some faults happen on one kind of graphics card only. */
+    drawsWith(name) { card = String(name ?? '').slice(0, 120); },
     /** The city is up. From here on `say()` tells where the ride is and how it is drawn. */
     ride(say) {
       context = say;
