@@ -29,8 +29,13 @@ def picture(D,W):   # there is no aerial photograph with a clear licence: roofs,
     fill('AR_VRD_AR_VRD_SUP',[(62,98,84),(56,90,80),(70,104,96)]); fill('AC_VEI',[(112,114,116)]); fill('AC_PED',[(150,160,168)]); fill('PONTE',[(140,150,158)])
     fill('UN_VOL',[(92,122,168),(100,132,178),(112,140,182),(128,150,180),(150,164,180),(86,112,152),(160,172,184)])
     for x,z in shapely.get_coordinates(layer('ALBERO')): cv2.circle(im,(int((x-x0)/m),int((z-z0)/m)),2,(44,74+int(rng.integers(20)),58),-1,cv2.LINE_AA)
+    country(im,m)
     n=cv2.resize(rng.normal(0,7,(H//3,Wd//3,1)).astype(np.float32),(Wd,H))[...,None]; im=np.clip(im+n,0,255).astype(np.uint8)
     cv2.imwrite(W+'/ortho.webp',im,[cv2.IMWRITE_WEBP_QUALITY,70]); json.dump([x0,z0,x1,z1],open(W+'/ortho.webp.json','w')); print('picture',im.shape,os.path.getsize(W+'/ortho.webp')//1000,'kB')
+def country(im,m):   # past the last town the region drew nothing is known: fields, as on the horizon
+    import cv2
+    k=round(300/m); bare=cv2.erode(cv2.inRange(im,(142,160,172),(142,160,172)),np.ones((k,k),np.uint8),borderValue=255); n,part,stats,_=cv2.connectedComponentsWithStats(bare)
+    wide=[i for i in range(1,n) if stats[i,4]*m*m>1e6]; out=cv2.dilate(np.isin(part,wide).astype(np.uint8),np.ones((k+2,k+2),np.uint8)); im[(out>0)&(im==(142,160,172)).all(2)]=(68,104,94); print('fields past the map',len(wide))
 def places(OV,OUT):
     units,walls,where=survey(OUT); streets=fronts(walls,OUT)
     shops,busy,post=trades.from_places(OV,OUT); trades.write(OUT,shops)
