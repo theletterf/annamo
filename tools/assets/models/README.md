@@ -4,6 +4,14 @@
 
 A city can also stand open models of its monuments on the map. `node tools/assets/models/monuments.mjs cities/<city>/tools/monuments.mjs MODELS_DIR cities/<city>/public/monuments` thins them twice, from a list that says which parts to keep: a rough shape of each goes into `cities/<city>/monuments.json`, which is part of the game, and a fine one is fetched only when somebody comes near (`Monument` in `src/landmarks/models.js`). Scans of statues go the same way: `turn`, `scale` and `at` in the list set them upright and to size, and their pictures become colors of the surface. A small one also says from how far off it is no longer drawn (`gone`) and what stops a wheel (`stop`). The tool needs `@gltf-transform/core`, `@gltf-transform/extensions`, `meshoptimizer` and `sharp`, which are not among the project's dependencies.
 
+The [Codriver library](https://github.com/codriver-io/codriver-3d-assets) has landmarks of many cities, in metres and already turned as the world is. To add one, or to take over a newer version:
+
+1. Clone the library. Its models are in `public/models/buildings`, which is the MODELS_DIR. Look at `NAME.json` there: `origin` is its place (`metres` in `src/shared/frame.js` turns that into the city's own), and `bounds` its size.
+2. Add it to the city's list with `id: 'NAME-near.glb'` and `heading: 180`, and run the tool with the names of the models to make at the end, since other models come from other folders. The rough shape is made from the same file, not from Codriver's `-far.glb`.
+3. Place it in the city's `monuments.js` with the number of the house it replaces, and take out what the game drew there, domes as well.
+4. Compare both in the game before you keep it: a drawing by hand may show more, such as words on a front.
+5. Credit it in `credits.html`: the model's name, Codriver / 9570-6198 Québec inc., CC BY 4.0, what was changed, and OpenStreetMap contributors for the outline.
+
 The ancient city of `past.html` takes ten monuments from a project that builds them in code: `node tools/assets/models/ancient.mjs cities/<city>/tools/ancient_models.mjs CLONE cities/<city>/public/ancient/models.json`. [docs/history.md](../../../docs/history.md#the-ten-models) tells how.
 
 For additional walkers, unpack the low-detail archive from [rocketbox-threejs](https://github.com/ch-bas/rocketbox-threejs/releases) and run `node tools/assets/models/neighbours.mjs UNPACKED_DIR` from the repository root with `three`, `sharp` and `meshoptimizer` installed. Keep the Rocketbox license and credits alongside the generated files. The game selects six extra adults and four children at load time. The original walkers and rider work independently if those files are unavailable.

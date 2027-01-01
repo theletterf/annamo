@@ -27,29 +27,23 @@ try {
     const o=new T.Mesh(geometry,m);
     scene.add(o);return o;
   }
-  const tex=new T.DataTexture(new Uint8Array(64).fill(125),4,4);tex.needsUpdate=true;
-  const arr=new T.DataArrayTexture(new Uint8Array(128).fill(130),4,4,2);arr.needsUpdate=true;
+  const tex=new T.DataTexture(new Uint8Array(64).fill(125),4,4);tex.magFilter=tex.minFilter=T.LinearFilter;tex.needsUpdate=true;
   const night={value:.6};
-  const {bringDisplays,hasHomes,roomPhotos}=await import('/src/buildings/displays.js');
-  bringDisplays(true);
-  if(!hasHomes()) throw Error('No interior sheets');
+  // A patched material, as the city writes them: GLSL put into the chunks of three.js.
+  const own=new T.MeshStandardMaterial({map:tex});
+  own.onBeforeCompile=q=>{
+    q.uniforms.uNight=night;
+    q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nattribute float glow; varying float vGlow;').replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=glow;');
+    q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nuniform float uNight; varying float vGlow;')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfor(int i=0;i<2;i++) totalEmissiveRadiance+=vGlow>.2 ? vec3(uNight) : vec3(0.);');
+  };
+  put({glow:1},own);
   const std=()=>new T.MeshStandardMaterial();
-  const wall=std();wall.fronts={s:{n:2,col:arr,mat:arr},layout:{store:1,plain:2},night,kinds:[0,1],roomPhotos};
-  wall.lamps={tex,wall:true,TILE:400,lampLevel:night,wet:{uWet:night}};
-  put({fl:4,fuv:2,by:1},wall);
-  const m=std();m.map=tex;m.signLight={night,cityHour:night,letters:true};put({glow:1,hours:1},m);
-  const plate=std();plate.map=tex;plate.plate={night};put({cell:4},plate);
-  for(const kind of ['dog','bird','lead']){const m=std();m.creature=kind;m.wag=night;put({aRig:4,iD:4,iA:3,iB:3,iS:1},m);}
   const {sway}=await import('/src/sky/breeze.js');
   for(const part of ['stem','crown','palm']){
     const m=sway(std(),part), o=put({aHinge:4,aBend:4},m), many=new T.InstancedMesh(o.geometry,m,2);
     scene.remove(o); for(const i of [0,1]) many.setMatrixAt(i,new T.Matrix4().makeTranslation(i,0,0)); scene.add(many);
   }
-  const tram=std();tram.tramSection={section:0,logo:tex};put({pane:1},tram);
-  const r1=new T.MeshPhysicalMaterial(); r1.userData={uPaint:{value:new T.Color()},uOn:{value:new T.Vector2()}};r1.busBody=true;r1.defines.DRIVEN=1;put({color:3,spin:4,lock:2,axle:3,mt:4},r1);
-  const {dressSea,U}=await import('/src/nature/water.js');
-  U.uRip.value=U.uShore.value=tex;
-  for(const fan of [true,false]) put({},dressSea(std(),{},true,fan));
   const {makeStorm}=await import('/src/sky/storm.js');
   const storm=makeStorm(scene);
   storm.strike(new T.Vector3());storm.step(1,cam,96);
@@ -58,9 +52,9 @@ try {
   const {makeRain}=await import('/src/sky/weather.js');
   const rain=makeRain(scene,true); rain.mesh.visible=true;rain.mesh.geometry.instanceCount=1;
   scene.add(new T.HemisphereLight());
-  r.carve(r,{},tex,256);
-  const post=r.finish(r,scene,cam,true);
-  post.resize?.(.7);await post.warm();post.draw();
+  cam.updateMatrixWorld();
+  r.setRenderTarget(new T.WebGLRenderTarget(64,64,{type:T.HalfFloatType,samples:4})); r.render(scene,cam);
+  r.setRenderTarget(null); r.render(scene,cam);
   await r.backend.device.queue.onSubmittedWorkDone();
 
  });

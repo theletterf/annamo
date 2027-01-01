@@ -7,7 +7,7 @@ import { masked } from '../render/tileMask.js';
 import { gutterIndex } from './gutters.js';
 import { THREE } from '../shared/util.js';
 import { soilAt, brine } from '../buildings/far.js';
-import { basinsAt, level, panOf } from '../nature/water.js';
+import { basinsAt, level, offshore, panOf } from '../nature/water.js';
 import { levelAt, river } from '../shared/river.js';
 import { H, TILE, Drape } from '../shared/land.js';
 import { area, within } from '../shared/ring.js';
@@ -82,6 +82,7 @@ function* flow(t, at, gravel) {
 /** The bed under a tile that is partly sea, and the harbour's water over it. */
 function* seabed(t, harbour) {
   const bed = draped(t, t.W.cut?.[1], -.3);
+  for (let i = 0; i < bed.p.length; i += 3) if (offshore(bed.p[i] + t.ox, bed.p[i + 2] + t.oz) > -4) bed.p[i + 1] = Math.min(bed.p[i + 1], -1); // heights are measured far apart: beside a quay those of the land reach out over the water
   if (harbour.length) {
     const wet = (x, z) => harbour.some(([p]) => within(p, x, z)), near = [0, -17, 17];
     for (let i = 0; i < bed.p.length; i += 3) { const x = bed.p[i], z = bed.p[i + 2]; if (near.some(a => near.some(b => wet(x + a, z + b)))) bed.p[i + 1] = -1; }

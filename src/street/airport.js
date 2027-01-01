@@ -58,8 +58,17 @@ function lamps(runways) {
       at.push(x, H(x, z) + .5, z); color.push(1, .93, Math.min(s, l - s) < 300 ? .25 : .82);
     }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
-  const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 3.5, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false }));
+  // Each a small square, as wide from afar as from near: WebGPU draws no points wider than one dot.
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at), 3)); g.setAttribute('color', new THREE.InstancedBufferAttribute(new Float32Array(color), 3)); g.instanceCount = at.length / 3;
+  g.boundingSphere = new THREE.Sphere().setFromPoints(Array.from({ length: at.length / 3 }, (_, i) => new THREE.Vector3().fromArray(at, i * 3)));
+  const uView = { value: new THREE.Vector2(1, 1) }, look = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false });
+  look.onBeforeCompile = q => {
+    q.uniforms.uView = uView;
+    q.vertexShader = 'attribute vec3 at; uniform vec2 uView;\n' + q.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=at;').replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.xy+=position.xy*3.5/uView*gl_Position.w;');
+  };
+  look.customProgramCacheKey = () => 'runway lamps';
+  const m = new THREE.Mesh(g, look); m.onBeforeRender = renderer => renderer.getSize(uView.value);
   m.name = 'airport lamps';
   return m;
 }

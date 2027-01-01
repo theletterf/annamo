@@ -10,7 +10,7 @@ import { makeVanHunt } from './vanHunt.js';
 
 /** What one plays, one mode at a time: free, courier, underground, the marathon, time travel, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
     and what is left of the time on screen. */
-export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, journeys, sites, history, past: known, here, sound, say, stage }, game) {
+export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, journeys, sites, museums, history, past: known, here, sound, say, stage }, game) {
   let mode = people.zombies ? 'zombies' : 'free';
   const courier = () => game.courier, head = $('#jobHead');
   const delivery = makeDelivery({ $, courier, me, here, store, sound, say });
@@ -35,13 +35,15 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   const jobs = wireModes({ $, courier, by: () => me.travel, here, choose, drop: () => delivery.drop(), take });
   const hunt = makeVanHunt({ $, me, trip, store, traffic, sound, say, here });
   const past = makeTimeTravel({ $, history, known, store, me, here, say, go(p) { act.menu(); journeys.jump([p.x, p.z, p.name]); } });
-  const down = makeSiteList({ $, places: sites, here, async go(p) {
+  const list = (box, name, places, yaw, head, words) => makeSiteList({ box: $(box), list: $(name), places, here, head, async go(p) {
     act.menu();
-    await journeys.jump([...p.front, p.name], { yaw: -p.post[2] });
-    say(p.name, p.plan ? 'The way down is here' : 'The sign tells more');
+    await journeys.jump([...p.front, p.name], { yaw: yaw(p) });
+    say(p.name, words(p));
   } });
+  const down = list('#sites', '#siteList', sites, p => -p.post[2], open => open ? 'Playable: go down and walk around' : 'Only a sign in the street, nothing to enter', p => p.plan ? 'The way down is here' : 'The sign tells more');
+  const halls = list('#museums', '#museumList', museums, p => p.look + Math.PI, () => 'Playable: go in and look around', () => 'The door is here');
   const race = makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say, stage }, game);
-  const draw = () => { jobs(mode); hunt.draw(); race.draw(); down.draw(mode === 'under'); past.draw(); };
+  const draw = () => { jobs(mode); hunt.draw(); race.draw(); down.draw(mode === 'under'); halls.draw(mode === 'museum'); past.draw(); };
 
   /** Who is out: the usual, only walkers after the rider (zombies), nobody at all (the last van, and the marathon, which
       brings its own people). `closed`: nothing is parked either. */

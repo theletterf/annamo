@@ -23,16 +23,22 @@ def small(im):
 def clear(out,*names):
     for n in names:
         for f in glob.glob(os.path.join(out,n)): os.remove(f)
-def write_ortho(im,rect,out,quality=72):
+def write_ortho(im,rect,out,quality=72,tiles=()):
+    """`tiles`: the squares there are. A piece none of them lies on, in the corners of a city that is no rectangle, is only on the small sheet: `bare` in city.json."""
     meta,cuts=layout(rect,im.shape,RIM); clear(out,'ortho.webp','ortho-*.webp')
     for a,b,u0,v0,u1,v1 in cuts: put(f'{out}/ortho-{a}_{b}.webp',im[v0:v1,u0:u1],quality)
     thumbs(out,meta)
+    k=lambda i,j:(j*TILE-meta['z0'])//meta['cell']*meta['nx']+(i*TILE-meta['x0'])//meta['cell']
+    bare=sorted(set(range(meta['nx']*meta['nz']))-{k(i,j) for i,j in tiles}) if tiles else []
+    if bare: meta['bare']=bare; clear(out,*(f"ortho-{n%meta['nx']}_{n//meta['nx']}.webp" for n in bare))
     return meta
 def thumbs(world,meta):
-    """All pieces of the photograph on one small sheet, each stretched to a square: the game starts with it."""
-    s=np.zeros((meta['nz']*THUMB,meta['nx']*THUMB,3),np.uint8)
+    """All pieces of the photograph on one small sheet, each stretched to a square: the game starts with it. A piece that is only there stays as it is."""
+    s=cv2.imread(f'{world}/ortho-small.webp') if meta.get('bare') else np.zeros((meta['nz']*THUMB,meta['nx']*THUMB,3),np.uint8)
     for b in range(meta['nz']):
-        for a in range(meta['nx']): s[b*THUMB:(b+1)*THUMB,a*THUMB:(a+1)*THUMB]=cv2.resize(cv2.imread(f'{world}/ortho-{a}_{b}.webp'),(THUMB,THUMB),interpolation=cv2.INTER_AREA)
+        for a in range(meta['nx']):
+            if b*meta['nx']+a in meta.get('bare',()): continue
+            s[b*THUMB:(b+1)*THUMB,a*THUMB:(a+1)*THUMB]=cv2.resize(cv2.imread(f'{world}/ortho-{a}_{b}.webp'),(THUMB,THUMB),interpolation=cv2.INTER_AREA)
     put(f'{world}/ortho-small.webp',s,60)
 def write_map(im,rect,out,quality=60):
     meta,cuts=layout(rect,im.shape,2); clear(out,'map-*.webp','paper.webp','paper-*.webp')

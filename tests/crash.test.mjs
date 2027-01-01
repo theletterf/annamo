@@ -77,6 +77,13 @@ test('the server writes what the game and the browser send as errors', async t =
   assert.equal((await post(JSON.stringify({ kind: 'error', message: 'broke', stack: 'Error: broke\n    at f (game.js:1:2)' }))).status, 204);
   assert.equal(written.mock.calls[0].arguments[0].stack, 'Game error: broke\n    at f (game.js:1:2)');
   assert.equal(read([{ type: 'deprecation' }, { type: 'crash', body: { reason: 'oom' } }])[0][0].message, 'the browser says the tab died (oom)');
+  assert.equal(written.mock.calls[0].arguments[1].what, 'broke');
+  const ours = agent => read({ kind: 'start failed', message: 'missing sky_day' }, agent).length;
+  assert.equal(ours('Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)'), 0);
+  assert.equal(ours('Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) Chrome/156.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'), 0);
+  assert.equal(ours('Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36'), 1);
+  assert.equal(ours('Mozilla/5.0 (Linux; Android 12; CUBOT X50) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Mobile Safari/537.36'), 1);
+  assert.equal(ours(null), 1);
   assert.equal((await post('{', {})).status, 400);
   assert.equal((await post('x'.repeat(20000))).status, 413);
   assert.equal((await post('{}', { Origin: 'https://elsewhere.example' })).status, 403);

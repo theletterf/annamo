@@ -1,7 +1,7 @@
 import { powered, streamingHeight } from '../shared/aircraft.js';
 import { snow } from '../shared/snowCover.js';
 import { moving } from '#city/scenery';
-import { inhabited, moment } from '../buildings/business.js';
+import { moment } from '../buildings/business.js';
 import { wind } from '../nature/nature.js';
 import { ROUTE } from '../render/bench.js';
 import { guardFrame } from '../render/graphics.js';
@@ -43,7 +43,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     snow[0] = 0; sound.wheelsInSnow(0, 0);
     if (below.on && below.noise) sound.metro(below.noise);
     viewSize.settle();
-    if (trip.mode === 'map' || !below.on) return;
+    if (trip.mode === 'map' || trip.mode === 'art' || !below.on) return;
     below.eye(look);
     below.draw(climate.dark);
   }
@@ -62,7 +62,6 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   function live(dt, watch) {
     trip.time += dt;
     moment.value = wind.value = sky.U.t.value = trip.time;
-    inhabited.value = traffic.quiet ? 0 : 1;
     moving(trip.time, people.deserted);
     if (rides()) ride(dt);
     if (!watch?.still) {
@@ -194,6 +193,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     const interval = now - last, raw = Math.min(.25, interval / 1000), dt = Math.min(.05, raw);
     last = now;
     pad.poll(now, dt);
+    sound.map(trip.mode === 'map');
     if (below.on) under(dt);
     else above(now, dt, raw, interval);
     if (!first && !still) next();

@@ -50,6 +50,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
   /** Whatever leads in or out here: a lift, a door or the stairs. */
   function stairs() {
     const { onboard, metro } = game;
+    if (metro.art.look()) return; // in a museum: closer to the painting
     if (me.roof || lift.site()) lift.use();
     else if (flight.elevated || powered(me.travel)) return;
     else if (onboard.aboard) stepOut(onboard);

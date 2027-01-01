@@ -1,11 +1,24 @@
+import { carPeople } from '../render/carPeople.js';
 import { PLATE as PLATE_STYLE } from '#city/facts';
 import { through } from '../render/glass.js';
 import * as THREE from 'three';
-/* What one sees through the windows of a car: seats, steering wheel, the light from the other side, and whoever sits in it. Nothing of it is
-   built: the pane follows the line of sight into a box and draws what it meets, as the buses do (cabin.js). And the number plates. */
+/* What one sees through the windows of a car: seats, steering wheel, the light from the other side. Nothing of it is
+   built: the pane follows the line of sight into a box and draws what it meets, as the buses do (cabin.js). Who sits in it is drawn by people/behindGlass.js. And the number plates. */
 
 /** Shared by every car paint: 0 by day, 1 at night, when the cabins are dark. */
 export const dusk = { value: 0 };
+
+// The sedan also uses plain black for the large sloping side panes.
+// Restore their glass tag before the taxi, parked and rolling meshes share it.
+export function sedanGlass(g) {
+  const { position: p, mt } = g.attributes;
+  for (let i = 0; i < p.count; i++) {
+    if (mt.getX(i) || mt.getY(i) || mt.getZ(i) || mt.getW(i)) continue;
+    const x = Math.abs(p.getX(i)), y = p.getY(i), z = p.getZ(i);
+    if (y > .93 && y < 1.34 && z > -.82 && z < 1.34 && Math.abs(x + .61 * y - 1.43) < .035)
+      mt.array[i * 4 + 1] = 10;
+  }
+}
 
 /** Where the seats of a model are, from its own panes: [roof, driver's head, sill, back wall] in bytes of 1/80 m, lengths counted from 1.6 m before the middle. */
 export function cabinOf(g, forward = false) {
@@ -52,9 +65,11 @@ function glyphs() {
   sheet = new THREE.CanvasTexture(c); sheet.anisotropy = 4; return sheet;
 }
 
+/** How much of a driver or passenger shows by day, of what shows at night. */
+const BY_DAY = '.25';
 const inside = `
-varying vec3 vCarRay; flat varying vec4 vCab; flat varying highp float vWho;
-uniform float uDusk; uniform sampler2D uGlyphs;
+varying vec3 vCarRay; flat varying vec4 vCab; flat varying highp float vWho, vDistance;
+uniform sampler2D uPeople; uniform float uDusk; uniform sampler2D uGlyphs;
 float whim(float k){ return fract(sin(vWho*917.3+k*12.9898)*4375.545); }
 vec3 numberPlate(vec2 q){
   if(q.x<.085) return length(vec2((q.x-.043)*4.5,q.y-.68))<.13 ? vec3(.75,.6,.05) : vec3(.01,.05,.4);
@@ -73,32 +88,6 @@ bool ball(inout Hit m, vec3 p, vec3 d, vec3 c, vec3 r, vec3 paint){
   vec3 a=(p-c)/r, b=d/r; float A=dot(b,b), B=dot(a,b), q=B*B-A*(dot(a,a)-1.); if(q<0.) return false;
   float t=(-B-sqrt(q))/A; if(t<0. || t>m.t) return false;
   m.t=t; m.n=normalize((a+t*b)/r); m.c=paint; return true;
-}
-/** An arm from a to b. */
-void limb(inout Hit m, vec3 p, vec3 d, vec3 a, vec3 b, float r, vec3 paint, vec3 skin){
-  vec3 ba=b-a, oa=p-a; float baba=dot(ba,ba), bard=dot(ba,d), baoa=dot(ba,oa), A=baba-bard*bard, B=baba*dot(d,oa)-baoa*bard, C=baba*(dot(oa,oa)-r*r)-baoa*baoa, h=B*B-A*C; if(h<0.) return;
-  float t=(-B-sqrt(h))/A, y=baoa+t*bard; if(t<0. || t>m.t || y<0. || y>baba) return;
-  m.t=t; m.n=(oa+t*d-ba*y/baba)/r; m.c=y>baba*.8 ? skin : paint;
-}
-/** Somebody sitting, p counted from between the eyes. */
-void passenger(inout Hit m, vec3 p, vec3 d, float k, bool drives){
-  vec3 mid=p-vec3(0.,-.2,-.1); float b=dot(mid,d); if(b*b-dot(mid,mid)+.3<0.) return;
-  float tone=whim(k+9.), dark=whim(k+13.), lean=whim(k+21.)*.3-.15; bool longHair=whim(k+25.)>.55;
-  vec3 skin=mix(vec3(.2,.1,.055),vec3(.68,.42,.28),sqrt(tone)), hair=mix(vec3(.02,.014,.01),vec3(.24,.15,.075),dark*dark), coat=mix(vec3(.035,.05,.09),whim(k+17.)>.5 ? vec3(.42,.4,.36) : vec3(.3,.07,.05),whim(k+15.));
-  ball(m,p,d,vec3(0.,-.46,.05),vec3(.175,.27,.115),coat); ball(m,p,d,vec3(0.,-.265,.045),vec3(.215,.085,.085),coat);
-  ball(m,p,d,vec3(0.,-.15,.025),vec3(.05,.1,.052),skin*.75);
-  if(drives) for(int s=0;s<2;s++){ float o=s==0 ? -1. : 1.; limb(m,p,d,vec3(o*.185,-.29,.03),vec3(o*.165,-.4,-.44),.045,coat*.9,skin); }
-  // The head looks a little to one side.
-  float c=cos(lean), s=sin(lean); mat3 turn=mat3(c,0.,s,0.,1.,0.,-s,0.,c); vec3 P=turn*p, D=turn*d; Hit h=m; bool any=false;
-  if(ball(h,P,D,vec3(0.),vec3(.077,.118,.097),skin)){
-    any=true; vec3 q=(P+h.t*D)/vec3(.077,.118,.097); float f=smoothstep(-.35,-.65,q.z);
-    float eyes=1.-smoothstep(.07,.13,length((vec2(abs(q.x),q.y)-vec2(.4,.06))*vec2(.8,1.5))), brow=smoothstep(.2,.1,abs(abs(q.x)-.4))*smoothstep(.07,.03,abs(q.y-.27)), mouth=smoothstep(.34,.2,abs(q.x))*smoothstep(.07,.03,abs(q.y+.5));
-    h.c=mix(h.c,vec3(.03,.02,.018),f*eyes*.85); h.c=mix(h.c,hair,f*brow*.7); h.c=mix(h.c,skin*vec3(.62,.36,.36),f*mouth);
-  }
-  any=ball(h,P,D,vec3(0.,-.015,-.095),vec3(.014,.026,.02),skin*1.05) || any;
-  any=ball(h,P,D,vec3(0.,.026,.022),vec3(.084,.116,.097),hair) || any;
-  if(longHair) any=ball(h,P,D,vec3(0.,-.075,.05),vec3(.088,.13,.06),hair) || any;
-  if(any){ h.n=h.n*turn; m=h; }
 }
 vec3 carInside(vec3 p, vec3 d){
   float roof=vCab.x/80., head=vCab.y/80.-1.6, sill=vCab.z/80., rear=vCab.w/80.-1.6, eye=roof-.2;
@@ -121,11 +110,6 @@ vec3 carInside(vec3 p, vec3 d){
 #ifdef DRIVEN
   float w=(head-.5-p.z)*inv.z; vec2 r=(p+w*d).xy-vec2(-.36,eye-.42);
   if(w>0. && w<m.t && abs(length(r)-.18)<.017){ m.t=w; m.c=vec3(.012); m.n=vec3(0.); }
-  for(int i=0;i<4;i++){
-    float k=float(i), one=whim(k+1.);
-    if(i==1 && one>.36 || i>1 && (!bench || one>.2)) continue;
-    passenger(m,p-vec3(i==0 || i==2 ? -.36 : .36,eye-whim(k+5.)*.05,head+(i>1 ? .9 : 0.)),d,k,i==0);
-  }
 #endif
   // Light comes in from above, through the windshield and from both sides.
   if(m.t<end) col=m.c*(dot(m.n,m.n)<.5 ? 1. : .5+.38*m.n.y+.22*abs(m.n.x)-.2*m.n.z);
@@ -134,11 +118,13 @@ vec3 carInside(vec3 p, vec3 d){
 `;
 /** Lets one see into the cars drawn by carPaint. reach: how far off the cabins fade away, in metres. */
 export function applySeats(q, reach) {
+  q.uniforms.uPeople = carPeople;
   q.uniforms.uDusk = dusk; q.uniforms.uGlyphs = { value: glyphs() };
-  q.vertexShader = 'attribute vec4 cab; varying vec3 vCarRay; flat varying vec4 vCab; flat varying highp float vWho;\n' + q.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
-    mat3 turned=mat3(modelViewMatrix); vWho=0.;
+  q.vertexShader = 'attribute vec4 cab; varying vec3 vCarRay; flat varying vec4 vCab; flat varying highp float vWho, vDistance;\n' + q.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    mat3 turned=mat3(modelViewMatrix); vWho=0.; vDistance=0.;
     #ifdef USE_INSTANCING
       turned*=mat3(instanceMatrix);
+      vDistance=length((modelViewMatrix*instanceMatrix[3]).xyz);
     #endif
     #ifdef USE_INSTANCING_COLOR
       vWho=fract(instanceColor.r*57.);
@@ -151,6 +137,13 @@ export function applySeats(q, reach) {
     if(glazed>.5 && vCab.x>1. && vP.y>vCab.z/80.-.04 && away<${reach.toFixed(1)}) {
       float clear=letThrough(normal,normalize(vViewPosition));
       outgoingLight+=carInside(vP,vCarRay/away)*clear*mix(.05,.012,uDusk)*(1.-smoothstep(${(reach * .6).toFixed(1)},${reach.toFixed(1)},away));
+      #ifdef DRIVEN
+        vec4 person=textureSize(uPeople,0).x>1 ? texelFetch(uPeople,ivec2(gl_FragCoord.xy),0) : vec4(0.);
+        // By day the glass outshines whoever sits behind it; after dark they show in full.
+        float shows=mix(${BY_DAY},1.,smoothstep(.5,1.,uDusk));
+        if(person.a>0. && abs(person.a*255.-1.-vDistance*5.)<.6)
+          outgoingLight=mix(outgoingLight,person.rgb,clear*shows);
+      #endif
     }
     #include <opaque_fragment>`);
 }

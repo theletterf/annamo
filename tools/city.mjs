@@ -10,7 +10,7 @@ import {deflate,hasMesh,pack} from './assets/models/pack.mjs';
 export const ROOT=fileURLToPath(new URL('..',import.meta.url)), HOME='barcelona';
 const CITIES=join(ROOT,'cities'), PUBLIC=join(ROOT,'public');
 /** What in public/ belongs to Barcelona alone. Other cities bring their own in cities/<name>/public. */
-export const OWN=['world','towns','monuments','metro','stops','PHOTOS.md','social.jpg','favicon.ico','favicon.svg','apple-touch-icon.png'];
+export const OWN=['world','towns','monuments','metro','museums','stops','PHOTOS.md','social.jpg','favicon.ico','favicon.svg','apple-touch-icon.png'];
 
 export const cities=()=>readdirSync(CITIES,{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name).sort();
 
@@ -87,7 +87,7 @@ async function packed(file) {
 }
 /** In a built city every model becomes a .mesh. */
 async function packModels(out) {
-  for(const dir of ['models','monuments','ancient'].map(d=>join(out,d)).filter(existsSync)) for(const f of walk(dir).filter(f=>/\.(json|bin)$/.test(f))) {
+  for(const dir of ['models','monuments','ancient','museums'].map(d=>join(out,d)).filter(existsSync)) for(const f of walk(dir).filter(f=>/\.(json|bin)$/.test(f))) {
     const data=await packed(f); if(!data) continue;
     writeFileSync(f.replace(/\.\w+$/,'.mesh'),data); rmSync(f);
   }
@@ -130,7 +130,7 @@ export async function forCity(id) {
         res.end(withRoofs(join(world,'world',name),roofs.get(name)));
       });
       server.middlewares.use(async (req,res,next)=>{
-        const path=/^\/((?:models|monuments|ancient)\/[\w/-]+)\.mesh(?:\?|$)/.exec(req.url)?.[1];
+        const path=/^\/((?:models|monuments|ancient|museums)\/[\w/-]+)\.mesh(?:\?|$)/.exec(req.url)?.[1];
         const file=path && [mine,PUBLIC].flatMap(d=>['.json','.bin'].map(e=>join(d,path+e))).find(existsSync);
         if(!file) return next();
         try { res.setHeader('Content-Type','application/octet-stream'); res.end(await packed(file)); } catch(e) { next(e); }

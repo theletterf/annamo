@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { hash } from '../shared/hash.js';
 import { clamp } from '../shared/numbers.js';
 import { inside } from '../shared/ring.js';
+import { seaward, seawardGLSL } from '../shared/coast.js';
 import { wet, noiseGLSL } from '../sky/weather.js';
 import { SEA } from './beach.js';
 import { TAP } from '#city/facts';
@@ -12,6 +13,8 @@ import * as FACTS from '#city/facts';
    Waves are drawn on a fan of triangles that goes along with the eye; further out the sea is flat and only its light moves.
    Which pond is what, where jets stand and how far it is to the shore: tools/world/build_water.py. */
 const COAST = FACTS.COAST, WATER = FACTS.WATER;
+/** Outside that picture: is it open sea there? */
+const openSea = (x, z) => seaward(x, z) ?? (x > RECT[0] && z > 0);
 let RECT = COAST?.shore ?? [0, 0, 1, 1]; // what shore.png covers: water.json says it, or else the city's facts
 const shoreVec = r => [r[0], r[1], 1 / (r[2] - r[0]), 1 / (r[3] - r[1])];
 export const U = {
@@ -51,7 +54,7 @@ export async function loadWater() {
 /** Metres from a place to the shore: over 0 at sea, at most 112; under 0 on land. */
 export function offshore(x, z, s = shore) {
   if (!s) return -15; const i = Math.floor((x - RECT[0]) / (RECT[2] - RECT[0]) * s.w), j = Math.floor((z - RECT[1]) / (RECT[3] - RECT[1]) * s.h);
-  if (i < 0 || j < 0 || i >= s.w || j >= s.h) return x > RECT[0] && z > 0 ? 112 : -15; return (s.d[(j * s.w + i) * 4] - 30) / 2;
+  if (i < 0 || j < 0 || i >= s.w || j >= s.h) return openSea(x, z) ? 112 : -15; return (s.d[(j * s.w + i) * 4] - 30) / 2;
 }
 /** Whether any of the sea lies within r metres. */
 export function seaside(x, z, r) { for (let k = 0; k < 17; k++) { const a = k * Math.PI / 4, q = k === 16 ? 0 : k < 8 ? r : r * .5; if (offshore(x + Math.cos(a) * q, z + Math.sin(a) * q) > 0) return true; } return false; }
@@ -61,7 +64,9 @@ const TURN = 2 * Math.PI / 600, beat = w => (Math.round(w / TURN) * TURN).toFixe
 export const SWELL = [[52, .8, .6, .27], [27, .45, .89, .15], [14.5, .97, -.24, .075], [7.9, .3, .95, .036]].map(([l, x, z, a]) => { const k = 2 * Math.PI / l; return { x: x * k, z: z * k, w: Math.sqrt(9.81 * k), a }; });
 /** What the shaders of the sea share. Heights only ever add to the flat sea, so that the two never fight. */
 const seaGLSL = `uniform sampler2D uShore,uRip; uniform vec4 uShoreR; uniform float uTime,uGust;
-  vec3 shoreAt(vec2 p){ vec2 u=(p-uShoreR.xy)*uShoreR.zw; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return vec3(112.,0.,1.); vec3 s=texture2D(uShore,u).rgb; return vec3((s.r*255.-30.)*.5,s.g,s.b); }
+  vec3 shoreAt(vec2 p){ vec2 u=(p-uShoreR.xy)*uShoreR.zw; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return vec3(112.,0.,1.); vec3 s=texture2D(uShore,u).rgb; return vec3((s.r*255.-30.)*.5,s.g,s.b); }${WATER && COAST ? `
+  /** How much of a river there is in the water: all of it inland, none in the open sea, and in between where it runs out. */
+  float muddy(vec2 p,vec3 s){ vec2 u=(p-uShoreR.xy)*uShoreR.zw; if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) return 1.-${seawardGLSL}; return 1.-smoothstep(.12,.5,s.z); }` : ''}
   /** slope and height */
   vec3 swell(vec2 p){ vec3 o=vec3(0.); float a,e;
     ${SWELL.map(q => `a=dot(p,vec2(${q.x.toFixed(5)},${q.z.toFixed(5)}))+uTime*${beat(q.w)}; e=${q.a}*exp(sin(a)-1.); o+=vec3(vec2(${q.x.toFixed(5)},${q.z.toFixed(5)})*cos(a)*e,e);`).join('\n    ')}
@@ -72,7 +77,6 @@ const seaGLSL = `uniform sampler2D uShore,uRip; uniform vec4 uShoreR; uniform fl
   float surf(vec2 p,vec3 s){ if(s.y<.01) return 0.; float a=surfAt(p,s.x), c=.5+.5*sin(a-.5*cos(a)); c*=c; return .62*(1.+uGust)*c*c*s.y*size(p,a)*smoothstep(.5,11.,s.x)*(1.-smoothstep(30.,80.,s.x)); }`;
 /** The sea's own look, for the wide flat one, for the harbor's basins and, with `fan`, for the waves near the eye. */
 export function dressSea(mat, L, hi, fan = false) {
-  mat.sea = { fan, U, SWELL, SEA, wet };
   mat.onBeforeCompile = q => {
     Object.assign(q.uniforms, { uDay: L.day, uSun: L.sun, uMoon: L.moon, uGold: L.gold, uCloud: L.cloud, uRain: wet.uRain, uTime: wet.uTime, uGust: wet.uGust }, U);
     q.vertexShader = q.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vP; varying vec2 vS; ${fan ? `uniform vec3 uEye; uniform float uTurn,uReach; ${noiseGLSL}${seaGLSL}` : ''}`)
@@ -110,7 +114,7 @@ export function dressSea(mat, L, hi, fan = false) {
           float weed=smoothstep(.54,.68,n2(f*.055+7.)*.75+n2(f*.4)*.25)*smoothstep(16.,30.,S.x); bed=mix(bed,vec3(.05,.085,.05)*(.7+.6*n2(f*vec2(1.7,4.))),weed);
           bed*=1.+(a.b*b.b*1.3-.15)*far*(1.-uCloud*.85)*uDay; vec3 T=exp(-vec3(.44,.24,.34)*D*(.6+.55/slant));
           col=mix(col,bed*mix(.12,1.,uDay),T*sand*(1.-smoothstep(3.,4.,D))*(1.-.45*smoothstep(1.,2.6,uGust))); }${WATER ? `
-        col=mix(col,dot(col,vec3(.2,.5,.3))*vec3(${WATER.map(v => (v * 2).toFixed(3))}),.88); // a river has a color of its own` : ''}
+        col=mix(col,dot(col,vec3(.2,.5,.3))*vec3(${WATER.map(v => (v * 2).toFixed(3))}),.88${COAST ? '*muddy(p,S)' : ''}); // a river has a color of its own` : ''}
         diffuseColor.rgb=mix(col,vec3(.80,.84,.86),sFoam); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(.09,.26,sFar)+.1*uRain,.75,sFoam);')
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(mix(sN,vec3(0.,1.,0.),sFar*.55),0.)).xyz);')

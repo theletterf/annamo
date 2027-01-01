@@ -2,6 +2,7 @@
   "drawn_water": [[-716, 744.3], [-716, 624.7], [1443, 827.5], [-133.8, 2172]],
   "plazas": ["Piazza", "Piazzale", "Piazzetta", "Largo", "Slargo"],
   "kiosks": ["edicola", "\\bfior|\\bpiante\\b"],
+  "coast": { "open": [0.99, 3.54] },
   "bins": {
     "floor": 16000,
     "mix": [[0, 10000], [0, 8400], [1, 7700], [3, 10000], [2, 10000], [4, 8500]],

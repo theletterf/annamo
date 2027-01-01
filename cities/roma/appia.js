@@ -89,7 +89,8 @@ const porch = once(() => { const s = new Sheet(5.6, 10.5, 50); s.stone('#ddd3bf'
 /** Annia Regilla's tomb, in bricks of two colors. */
 const regilla = { build(w, units) { const u = largest(units); w.clad(units, plainBrick(), v => v.h - 1.6); w.ridge(u, u.h - 1.6, 2.2, TILE); w.roofs(units.filter(v => v !== u), v => v.h - 1.6, TILE); } };
 const stump = { build(w, units) { w.clad(units, ruined(), u => u.h).roofs(units, u => u.h - .3, '#8f8a5c'); } };
-const keep = { build(w, units) { w.clad(units, ruined(), u => u.h); for (const u of units) { w.cap(u.ring, u.h - 1, TUFF); u.ring.forEach(([a, b], i) => { const [c, d] = u.ring[(i + 1) % u.ring.length], L = Math.hypot(c - a, d - b), n = Math.round(L / 2.2); if (L > 3 && u.h > 12) for (let k = 0; k < n; k++) w.add(box(1.1, 1.4, 1.1, a + (c - a) * (k + .5) / n, u.h + .6, b + (d - b) * (k + .5) / n, TUFF)); }); } } };
+/** A tower or castle of rough stone with battlements. */
+export const keep = { build(w, units) { w.clad(units, ruined(), u => u.h); for (const u of units) { w.cap(u.ring, u.h - 1, TUFF); u.ring.forEach(([a, b], i) => { const [c, d] = u.ring[(i + 1) % u.ring.length], L = Math.hypot(c - a, d - b), n = Math.round(L / 2.2); if (L > 3 && u.h > 12) for (let k = 0; k < n; k++) w.add(box(1.1, 1.4, 1.1, a + (c - a) * (k + .5) / n, u.h + .6, b + (d - b) * (k + .5) / n, TUFF)); }); } } };
 
 const cage = ([x, z, r]) => sidesOf(circle(x, z, r, r < 20 ? 10 : 16)), box4 = (F, a, b, c, d) => sidesOf([[a, b], [c, b], [c, d], [a, d]].map(p => place(F, p)));
 export const BARRIERS = [...HOLDERS.flatMap(cage), ...box4(facing(...METELLA, -.77, -.64), -15, -15, 15, 15), ...TOWERS.flatMap(p => sidesOf(circle(...p, 5, 8))), ...footings(facing(...ARCO, .9994, .036), 14, [[0, 2.4]], 2), ...STUBS.filter(s => s.h > 1.4).map(s => [...s.p, ...s.r]),

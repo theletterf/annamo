@@ -141,6 +141,16 @@
    ["Palace of Congresses", 12.4738, 41.8343, "A white cube behind gray columns"],
    ["LunEur", 12.4755, 41.8364, "The oldest amusement park in Italy"],
    ["Abbey of Tre Fontane", 12.483, 41.8347, "Three springs where Saint Paul lost his head"]
+  ]},
+  {"id": "mare", "name": "Ostia, old and new", "about": "From the castle and the ruins of Ostia Antica to the harbour, the pier and the beaches", "stops": [
+   ["Castle of Julius II", 12.3013, 41.7599, "Built to watch the Tiber, before the river moved away"],
+   ["Gate of the excavations", 12.2986, 41.7573, "The main street of ancient Ostia begins here"],
+   ["Tor Boacciana", 12.2775, 41.7533, "A tower where the mouth of the Tiber once was"],
+   ["Tor San Michele", 12.2523, 41.7426, "Eight sides, after a plan by Michelangelo"],
+   ["Harbour of Ostia", 12.2595, 41.7396, "Berths for some eight hundred boats"],
+   ["The pier", 12.2757, 41.7295, "The pier of 1940, the walk of every Roman Sunday by the sea"],
+   ["Canale dei Pescatori", 12.2998, 41.7216, "Fishermen’s houses by the canal that drained the marsh"],
+   ["Piazzale Cristoforo Colombo", 12.3172, 41.715, "Here the straight road from the EUR meets the sea"]
   ]}
  ]
 }

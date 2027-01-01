@@ -103,6 +103,7 @@ Maps have gaps, and squares meet. These steps mend what comes of it, in any city
 | `ground` | `tools/passes/restand.py` | Sets each separate building on its own ground, and closes gaps in its walls |
 | `twins` | `tools/passes/twins.py --write` | Takes out houses and walls that stand twice in the same place |
 | `roads` | `tools/passes/open_roads.py WORK --write` | Opens streets that the pavement had swallowed, and cuts back paving that reaches into a lane |
+| `levels` | `tools/passes/open_bridges.py`, `tools/passes/medians.py` | Takes out the walls that close a street under its bridge, and levels the earth left between two carriageways in a cutting |
 
 `CITY=<city> node tools/checks/check_lanes.mjs` lists the lanes that still have paving across them. `road_audit.py` and `bridge_lanes.py` in `tools/passes/` can cut more, but they know less of the street than `open_roads.py`: look at what they propose before you add `--write`.
 
@@ -129,6 +130,10 @@ A city with a `history.json` gets the mode Time travel: ground plans of a period
 ### Places below ground
 
 A city with an `underground.json` gets brown signs in the street, marks on the map and the mode Underground. [docs/underground.md](docs/underground.md) says how to add a place, where the plans come from and what they leave open. The code is in `src/underground/`, next to the metro's in `src/subway/`; `tools/fetch/fetch_underground.py` (step `underground`) builds the files and has to run again after every rebuild of the squares.
+
+### Museums
+
+A city with a `museums/index.json` in its public folder gets museums one can enter, with paintings to look at from close up. [docs/museums.md](docs/museums.md) says how to add a painting or a museum, and which pictures may be used.
 
 ### Street containers
 

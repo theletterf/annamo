@@ -5,9 +5,10 @@ import { sharing } from '../render/warm.js';
 import { sitting } from '../people/crowd.js';
 import { frontZ, radius, rearZ, scooterWheel } from '../player/scooterWheel.js';
 import { coachMeshes } from './busKit.js';
-import { dusk, plates, seat } from './carSeats.js';
+import { dusk, plates, seat, sedanGlass } from './carSeats.js';
 import { farCar } from './farCar.js';
 import { GLASS, MODELS, carPaint, dress, join } from './fleet.js';
+import { GLOSSY, METALLIC } from './carFinish.js';
 import { livery } from './livery.js';
 import { radiusOf, rollingGeometry } from './rolling.js';
 /* The vehicles of the city as shapes. Most come from models; some are drawn here as a silhouette from the side, drawn out to its width. */
@@ -97,7 +98,7 @@ const plainer = g => PLAIN ? cut(g) : g; // whoever sits on one, with fewer face
 /** All kinds of vehicles: length, width, materials and shapes, the finest first. And what lights their lamps. */
 export function kinds(hi) {
   const mat = carPaint({ hi }), go = carPaint({ hi, rolling:true }), cab = carPaint({ hi, taxi: true }), K = {}, sign = dress(merge([box(.34, .12, .15, 0, MODELS.sedan.h - .015, .05, '#38d66b')]), { rough: .4 });
-  const real = (n, far) => { const m = MODELS[n], g = m.lods.map((l, i) => { const p = i < 2 && plates(n); return seat(p ? join([l[0], p]) : sharing(l[0]), ['kombi','deux','q3'].includes(n)); }); K[n] = { l: m.l, w: Math.min(m.w, 1.95), mat, go, geos: [g[0], g[1], g[2], plain(farCar({ l: m.l, w: Math.min(m.w, 1.85), h: m.h, ...far }))] }; };
+  const real = (n, far) => { const m = MODELS[n], g = m.lods.map((l, i) => { if (n === 'sedan') sedanGlass(l[0]); const p = i < 2 && plates(n); return seat(p ? join([l[0], p]) : sharing(l[0]), ['kombi','deux','q3'].includes(n)); }); K[n] = { l: m.l, w: Math.min(m.w, 1.95), mat, go, geos: [g[0], g[1], g[2], plain(farCar({ l: m.l, w: Math.min(m.w, 1.85), h: m.h, ...far }))] }; };
   real('sedan',{hood:1.1,belt:.93,tail:.55});
   real('quatre',{hood:.7,tail:.45,belt:.89});
   real('alto', { hood: .7, tail: .1 }); real('fiat5', { hood: .6, tail: .15 }); real('deux', { hood: .9, tail: .3 }); real('q3', { belt: .95, tail: .2 }); real('tesla', { belt: 1, tail: .2 }); real('kombi', { hood: .3, belt: 1, tail: .05, van: 1 });
@@ -155,5 +156,15 @@ export function kinds(hi) {
 const AXLE_MODELS = { parked: 'moto', vrxParked: 'vrx', roadsterParked: 'roadster', taxi: 'sedan' };
 /** The model whose axles a vehicle has. */
 export const axles = name => AXLE_MODELS[name] ?? name;
-/** A color for a vehicle of that kind. `r` runs from 0 to 1. */
-export const shade = (n, r) => new THREE.Color(pick(['service','van','highVan','chiller','shuttle'].includes(n) ? WORK : ['camper','kombi','fiat5','deux','quatre'].includes(n) ? RETRO : PAINT, r)).toArray(), RETRO=['#93bcc0','#bd4338','#e3b954','#9bb9a2','#f1e8d4','#517591'], WORK = ['#e9e9e6', '#dfe0dd', '#e9e9e6', '#a9adb0'];
+const RETRO = ['#93bcc0','#bd4338','#e3b954','#9bb9a2','#f1e8d4','#517591'], WORK = ['#e9e9e6', '#dfe0dd', '#e9e9e6', '#a9adb0'];
+const WORKING = new Set(['service', 'van', 'highVan', 'chiller', 'shuttle']), OLD = new Set(['camper', 'kombi', 'fiat5', 'deux', 'quatre']);
+const TWO_WHEELS = /^(parked|moto|vrx|roadster|courier|adventure)/;
+// The colors that come as metallic lacquer; white, beige, brick red and the like are plain.
+const SOLID = new Set(['#e9e9e6', '#dfe0dd', '#c8c5ba', '#ece7d9', '#7d1f22', '#62755f']);
+/** A color for a vehicle of that kind, and how it is lacquered (carFinish.js). `r` runs from 0 to 1. */
+export function shade(n, r) {
+  if (OLD.has(n)) return new THREE.Color(pick(RETRO, r)).toArray();
+  const hex = pick(WORKING.has(n) ? WORK : PAINT, r), color = new THREE.Color(hex).toArray();
+  if (!TWO_WHEELS.test(n) && n !== 'taxi') color[1] += 2 * (SOLID.has(hex) ? GLOSSY : METALLIC);
+  return color;
+}

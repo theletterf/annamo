@@ -45,7 +45,7 @@ if __name__=='__main__':
                 for n in nm: names[n[0]].append(n[1:])
     for (a,b),d in FAR.items(): json.dump(d,open(f'{OUT}/far-{a}_{b}.json','w'),separators=(',',':'))
     paint_spills(M,RECT,spills)
-    paper=pieces.write_map(M,RECT,OUT); ortho=pieces.write_ortho(cv2.imread(ORT),RECT,OUT)
+    paper=pieces.write_map(M,RECT,OUT); ortho=pieces.write_ortho(cv2.imread(ORT),RECT,OUT,tiles=have)
     st=[]
     for n,l in names.items():   # each name once every few hundred metres, on its longest straight
         l.sort(key=lambda s:-s[3]); kept=[]
@@ -55,7 +55,9 @@ if __name__=='__main__':
     st.sort(key=lambda s:-s[4]); g=np.load(HTS); h=np.round(g['h']*10).astype(int); d=np.diff(h,axis=1,prepend=np.r_[0,h[:-1,0]][:,None]); json.dump(dict(nx=h.shape[1],nz=h.shape[0],x0=int(g['x0']),z0=int(g['z0']),d=[int(v) for v in d.ravel()]),open(f'{OUT}/heights.json','w'),separators=(',',':'))
     # the country round the city
     gr=heights.Ground(HTS); r=np.load(REL); s=100; X0,X1,Z0,Z1=(min(t[0] for t in have)*T-7200)//400*400,(max(t[0] for t in have)*T+T+7600)//400*400,(min(t[1] for t in have)*T-7200)//400*400,(max(t[1] for t in have)*T+T+7200)//400*400; X,Z=np.meshgrid(np.arange(X0,X1+1,s),np.arange(Z0,Z1+1,s)); n=2**int(r['z']); lon=G.lon0+X/G.kx; lat=G.lat0-Z/G.ky; cx=((lon+180)/360*n-int(r['x0']))*256; cy=((1-np.arcsinh(np.tan(np.radians(lat)))/np.pi)/2*n-int(r['y0']))*256
-    e=cv2.GaussianBlur(r['h'],(0,0),1.6)[np.clip(cy.astype(int),0,r['h'].shape[0]-1),np.clip(cx.astype(int),0,r['h'].shape[1]-1)]; e=np.where(e>8,e-8,e*.5); inn=np.zeros(X.shape,bool); H2=(g['x0']+5)*16,(g['x0']+h.shape[1]-6)*16,(g['z0']+5)*16,(g['z0']+h.shape[0]-6)*16; inn=(X>H2[0])&(X<H2[1])&(Z>H2[2])&(Z<H2[3]); e=np.where(inn,gr(X,Z),e); e=np.where(e<.9,-6,e); e=np.round(e).astype(int); ed=np.diff(e,axis=1,prepend=np.r_[0,e[:-1,0]][:,None])
+    e=cv2.GaussianBlur(r['h'],(0,0),1.6)[np.clip(cy.astype(int),0,r['h'].shape[0]-1),np.clip(cx.astype(int),0,r['h'].shape[1]-1)]; e=np.where(e>8,e-8,e*.5); inn=np.zeros(X.shape,bool); H2=(g['x0']+5)*16,(g['x0']+h.shape[1]-6)*16,(g['z0']+5)*16,(g['z0']+h.shape[0]-6)*16; inn=(X>H2[0])&(X<H2[1])&(Z>H2[2])&(Z<H2[3]); e=np.where(inn,gr(X,Z),e); e=np.where(e<.9,-6,e)
+    if plan.get('sea'): out=unary_union([Polygon(p).buffer(0) for p in plan['sea']]); e=np.where(shapely.contains_xy(out,X,Z),-6,np.maximum(e,1.2))   # where the map says so, and not wherever the land is low
+    e=np.round(e).astype(int); ed=np.diff(e,axis=1,prepend=np.r_[0,e[:-1,0]][:,None])
     import re; src=open(os.path.join(ROOT,f'cities/{G.CITY}/facts.js')).read(); ts={tuple(t) for t in have}; finds=[] # FINDS there: name, longitude, latitude, how near counts
     for nm,lo,la,rad in re.findall(r"\['([^']+)', ([\d.]+), ([\d.]+), (\d+)\]",src):
         x,z=G.ll(float(lo),float(la)); (finds.append([nm,round(x),round(z),int(rad)]) if (int(x//T),int(z//T)) in ts else print('out of the map:',nm))

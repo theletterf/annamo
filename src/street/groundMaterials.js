@@ -29,7 +29,6 @@ const lay = (m, scale, turn = 0, more) => {
     q.vertexShader = q.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>\n{ mat2 R=mat2(${c},${(-s).toFixed(9)},${s},${c}); vec2 w=R*(position.xz+modelMatrix[3].xz);\n#ifdef USE_MAP\nvMapUv=w;\n#endif\n#ifdef USE_NORMALMAP\nvNormalMapUv=w;\n#endif\n}`);
     more?.(q);
   };
-  m.userData.paving = [Number(c), Number(s)];
   m.customProgramCacheKey = () => key; // or the engine would take one surface's program for another's
   return m;
 };

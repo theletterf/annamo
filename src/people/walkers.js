@@ -52,7 +52,7 @@ class People {
     this.free = (x, z) => tiles.world.rhythm ? this.restable(x,z) : ground.raised(x, z); this.sniff = (x, z) => this.pack.find(x, z);
   }
   impact() {}
-  cast() { return [this.crowd.one()]; }
+  cast() { return [this.crowd.one(), ...this.extras.cast()]; }
   clearExtras() { this.extras(null, null, null, true); }
   again() { this.#first = true; this.P.length = 0; this.pack.reset(); this.birds.reset(); }
 

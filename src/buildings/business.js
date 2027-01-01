@@ -5,7 +5,7 @@ import * as city from '#city/facts';
 const SUNDAY_CLOSED = 16384;
 const closed = new Set(city.RHYTHMS?.sundayClosed);
 export const restDay = {value:0}, homeActivity = {value:-1};
-export const cityHour={value:16.8}, moment={value:0}, inhabited={value:1};
+export const cityHour={value:16.8}, moment={value:0};
 export function schedule(type,room,seed){
   if(type===26) return -1;
   if(type===5 && seed%8===0) return -2; // occasional duty pharmacy
