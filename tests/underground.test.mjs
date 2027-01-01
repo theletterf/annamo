@@ -100,6 +100,8 @@ test('The map finds places below ground by name, by kind and all at once', () =>
   const all = buildPlaces({ streets: [], hoods: [], landmarks: [], sites: places });
   assert.equal(searchPlaces(all, 'underground', 50).length, places.length);
   assert.equal(searchPlaces(all, 'randanini')[0].name, 'Jewish Catacomb of Vigna Randanini');
+  // those one can walk through are told apart from those that are only a sign
+  for (const p of places) { const hit = all.find(q => q.name === p.name); assert.equal(hit.playable, !!p.plan); assert.equal(hit.sub.startsWith('Sign only'), !p.plan); }
   assert.match(searchPlaces(all, 'catacomba ebraica')[0].sub, /booking/);
 });
 

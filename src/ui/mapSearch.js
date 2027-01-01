@@ -30,7 +30,7 @@ function nearestName(places, x, z, reach) {
 const hoodOf = (city, x, z, reach = 1500) => nearestName(city.hoods, x, z, reach);
 
 /** A place below ground as the map has it: at its sign in the street. */
-export const siteOf = p => ({ name: p.name, x: p.front[0], z: p.front[1], kind: 'site', sub: `${p.kind}${p.plan ? ' to walk through' : ''} · ${access(p)}`, key: normalize(`${p.name} ${p.sign} ${p.kind} underground`) });
+export const siteOf = p => ({ name: p.name, x: p.front[0], z: p.front[1], kind: 'site', playable: !!p.plan, sub: `${p.plan ? '' : 'Sign only · '}${p.kind} · ${access(p)}`, key: normalize(`${p.name} ${p.sign} ${p.kind} underground${p.plan ? ' playable' : ''}`) });
 
 /** Build a deduplicated, searchable list of places from city.json (plus tram stops once loaded). */
 export function buildPlaces(city) {
@@ -124,7 +124,7 @@ export function searchPlaces(places, query, limit = 8, me = null) {
     const near = me && p.also && tokens.every(t => (' ' + p.also).includes(' ' + t));
     scored.push([kindOnly && best === 3 ? 22 + pri : best * 10 + pri, near ? Math.hypot(p.x - me.x, p.z - me.z) / 100 : p.name.length, p]);
   }
-  scored.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2].name.localeCompare(b[2].name));
+  scored.sort((a, b) => a[0] - b[0] || !!b[2].playable - !!a[2].playable || a[1] - b[1] || a[2].name.localeCompare(b[2].name));
   return scored.slice(0, limit).map(r => r[2]);
 }
 

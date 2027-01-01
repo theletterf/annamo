@@ -28,7 +28,7 @@ export function miniCave(cv, plan, me) {
   g.translate(n / 2, n * .62); g.save(); g.rotate(-me.yaw);
   const at = (a, b) => [(a - me.x) * NEAR, (b - me.z) * NEAR];
   galleries(g, plan, at, 2);
-  g.translate(...at(x, z)); g.rotate(me.yaw); siteMark(g, 0, 0, 10, true); g.restore();
+  g.translate(...at(x, z)); g.rotate(me.yaw); siteMark(g, 0, 0, 10, true, true); g.restore();
   arrow(g); g.restore();
 }
 /** The big map, drawn through its `view`. */
@@ -36,7 +36,7 @@ export function paintCave(g, view, plan, me) {
   const { cv, ratio: r } = view, text = (t, x, y, s) => { g.font = `700 ${s * r}px Jost, system-ui, sans-serif`; g.fillText(t, x, y); };
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = ROCK; g.fillRect(0, 0, cv.width, cv.height);
   galleries(g, plan, (x, z) => view.scr(x, z), 1.6 * r);
-  const [x, y] = view.scr(...door(plan)); siteMark(g, x, y, 9 * r, true);
+  const [x, y] = view.scr(...door(plan)); siteMark(g, x, y, 9 * r, true, true);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4 * r; g.strokeStyle = ROCK; g.fillStyle = WALL;
   g.font = `700 ${13 * r}px Jost, system-ui, sans-serif`; g.strokeText('Way out', x, y - 20 * r); text('Way out', x, y - 20 * r, 13);
   const [a, b] = view.scr(me.x, me.z); g.save(); g.translate(a, b); g.rotate(me.yaw); g.scale(r * 1.15, r * 1.15); arrow(g); g.restore();

@@ -89,10 +89,10 @@ export class MapPainter {
   }
   underground() {
     const { g, r, view, far, sites } = this; sites.length = 0;
-    for (const p of this.city.sites ?? []) {
+    for (const p of [...this.city.sites ?? []].sort((a, b) => !!a.plan - !!b.plan)) { // those one can enter on top
       const [x, y] = view.scr(...p.front); if (!view.sees(x, y, 24)) continue;
-      siteMark(g, x, y, (far ? 6 : 8.5) * r, !!p.plan); sites.push([x, y, siteOf(p)]);
-      if (!far) this.caption(p.name, x, y, [20, -20], 3.4, 11.5, '#6a3a17');
+      siteMark(g, x, y, (p.plan ? far ? 8 : 11 : far ? 4.5 : 6.5) * r, !!p.plan); sites.push([x, y, siteOf(p)]);
+      if (!far) this.caption(p.name, x, y, [p.plan ? 23 : 18, -20], 3.4, 11.5, p.plan ? '#1c6b38' : '#7d6a58');
     }
   }
   launches() {

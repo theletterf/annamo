@@ -10,6 +10,8 @@ const $ = s => document.querySelector(s);
 export const bigMap = (city, go, opts) => new BigMap(city, go, opts);
 const button = text => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; /* not append(text): some Safari extensions stop on it */ return b; };
 const small = text => { const s = document.createElement('span'); s.textContent = text; return s; };
+/** Says of a place below ground that one can go in. */
+const badge = () => { const e = document.createElement('em'); e.textContent = 'Playable'; return e; };
 class BigMap {
   box = $('#map'); cv = $('#map canvas'); search = $('#mapSearch'); hitList = $('#mapHits'); hint = $('#mapHint'); card = $('#mapPick'); cardName = $('#mapPickName'); cardMeta = $('#mapPickMeta');
   autoButton = $('#mapAuto'); goButton = $('#mapGo'); pinButton = $('#mapPin'); trailButton = $('#mapTrail');
@@ -96,7 +98,7 @@ class BigMap {
   }
   fillCard(p) {
     const { goButton, pinButton } = this, pinned = this.isPin(p), open = this.opts.open(p.x, p.z), launch = p.kind === 'launch';
-    this.cardName.textContent = p.name; this.cardMeta.textContent = this.about(p, p.kind === 'landmark' && this.seen.has(p.name) && 'Found');
+    this.cardName.textContent = p.name; if (p.playable) this.cardName.append(' ', badge()); this.cardMeta.textContent = this.about(p, p.kind === 'landmark' && this.seen.has(p.name) && 'Found');
     pinButton.hidden = false; pinButton.textContent = pinned ? 'Clear pin' : 'Set pin'; pinButton.classList.toggle('on', pinned);
     goButton.disabled = !open; goButton.textContent = launch ? p.roof ? 'Go to lift' : 'Go to launch' : open ? 'Ride here' : 'Outside city';
     this.waitForJob();
@@ -123,13 +125,13 @@ class BigMap {
   catalog() { const n = this.city.metro.length; if (this.known !== n) { this.known = n; this.places = buildPlaces(this.city); } return this.places; }
   clearSearch() { this.search.value = ''; this.hits = []; this.chosen = -1; this.hint.hidden = false; }
   find() {
-    const q = this.search.value.trim(); this.hits = q ? searchPlaces(this.catalog(), q, /^(launch|underground)$/i.test(q) ? Infinity : 8, this.me) : []; this.chosen = this.hits.length ? 0 : -1;
+    const q = this.search.value.trim(); this.hits = q ? searchPlaces(this.catalog(), q, /^(launch|underground)$/i.test(q) ? Infinity : 8, this.me) : []; if (/^underground$/i.test(q)) this.hits.sort((a, b) => !!b.playable - !!a.playable); this.chosen = this.hits.length ? 0 : -1;
     this.hint.hidden = !!q; this.listHits();
   }
   listHits() {
     this.hitList.innerHTML = ''; this.hitList.hidden = !this.hits.length;
     this.hits.forEach((p, i) => {
-      const li = document.createElement('li'), b = button(p.name); b.className = i === this.chosen ? 'on' : ''; b.append(small(this.about(p)));
+      const li = document.createElement('li'), b = button(''), name = document.createElement('b'); name.textContent = p.name; if (p.playable) name.append(' ', badge()); b.className = i === this.chosen ? 'on' : ''; b.append(name, small(this.about(p)));
       b.addEventListener('click', () => this.take(p)); li.append(b); this.hitList.append(li);
     });
   }

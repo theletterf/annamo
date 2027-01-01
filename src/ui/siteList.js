@@ -10,10 +10,12 @@ export function makeSiteList({ $, places, here, go }) {
     if (!on) return;
     const at = here(), far = p => Math.hypot(p.front[0] - at.x, p.front[1] - at.z);
     list.textContent = '';
+    let group = null;
     for (const p of [...places].sort((a, b) => !!b.plan - !!a.plan || far(a) - far(b))) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'job';
-      part('b', p.name, b);
-      part('span', `${p.plan ? 'Go down and look around' : 'Marked only'} · ${formatDistance(far(p))} from here`, b);
+      if (group !== !!p.plan) { group = !!p.plan; part('h3', `${group ? 'Playable: go down and walk around' : 'Only a sign in the street, nothing to enter'} (${places.filter(q => !!q.plan === group).length})`, list); }
+      const b = document.createElement('button'); b.type = 'button'; b.className = p.plan ? 'job' : 'job marked';
+      part('b', p.name, b); if (p.plan) { b.firstChild.append(' '); part('em', 'Playable', b.firstChild); }
+      part('span', `${formatDistance(far(p))} from here`, b);
       part('span', `${p.kind}, ${p.period} · ${access(p)}`, b);
       b.addEventListener('click', () => go(p)); list.append(b);
     }
