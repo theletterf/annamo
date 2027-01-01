@@ -28,6 +28,7 @@ import { hangPlaques } from '../buildings/plaques.js';
 import { setKiosks } from './kiosks.js';
 import { setPosts } from './streetPosts.js';
 import { strew } from './rubbish.js';
+import { softAt, softGround } from './softGround.js';
 import { setPlay } from './playgrounds.js';
 import { layPitches, pitchesOf } from './pitches.js';
 import { onPitch } from './pitchPlan.js';
@@ -89,6 +90,7 @@ class Tile {
     yield;
     this.map = drawTile(this.W, this.ox, this.oz, this.deck);
     yield;
+    this.soft = softGround(this.W.green);
     for (const u of this.W.units) u.walls = null; this.W.green = this.W.marks = this.W.bars = null; this.W.blocks = this.W.blocks.map(b => b.map((v, k) => v + (k % 2 ? this.oz : this.ox))); yield;
     // The photographs were asked for when the walls went up. Give them a moment, unless the rider is nearly here.
     this.update(world.camera.position.x,world.camera.position.z,world.camera.position.y);
@@ -152,6 +154,8 @@ export class Tiles {
   /** How high the lowest thing over a street or a tunnel hangs; Infinity under the sky. */
   overhead(x, z, y) { const t = this.tile(x, z); return t?.deck?.overhead(x - t.ox, z - t.oz, y ?? this.height(x, z)) ?? Infinity; }
   known(x, z) { return !!this.tile(x, z)?.mask; }
+  /** What one rides on: a name of softGround.js, or the pavement or the road. */
+  surface(x, z) { const t = this.tile(x, z); return t ? softAt(t.soft, x - t.ox, z - t.oz) ?? (t.paved(x - t.ox, z - t.oz) ? 'paving' : 'road') : 'road'; }
   raised(x, z) { const t = this.tile(x, z); return !!t && t.paved(x - t.ox, z - t.oz); }
   open(x, z) { return this.has.has(this.key(x, z)); }
   far(i, j, x, z) { return Math.hypot(Math.max(i * TILE - x, 0, x - (i + 1) * TILE), Math.max(j * TILE - z, 0, z - (j + 1) * TILE)); }
