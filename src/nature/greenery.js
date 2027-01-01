@@ -85,11 +85,16 @@ function wares() {
   return {
     shrub: [near, leaves, { cell: 40, far: 30, lod: { geo: far, far: 190 } }],
     wild: [rough, leaves, { cell: 40, far: 28, lod: { geo: roughFar, far: 260 } }],
+    climber: [bush(MOBILE ? 9 : 14, .5, 0, 0), leaves, { cell: 40, far: 160 }],
     flowers: SHRUBS.map(s => s.flower && blossom(s.flower)),
     petals: f => [f, petals, { cell: 40, far: 50, shadow: false }],
     tuft: [tuft, grass, { cell: 40, far: 45, shadow: false }], tall: [tuft, grass, { cell: 50, far: 110, shadow: false }]
   };
 }
+/** Big bushes side by side where a drawing wants them, as rows for `t.many`. */
+export const hedge = (t, rows) => t.many((kit ??= wares()).wild, rows);
+/** Leaves without a heart, for what climbs or hangs on a wall. */
+export const climber = (t, rows) => t.many((kit ??= wares()).climber, rows);
 /** The planting of a tile that is being built, after its woods. */
 export function* dressParks(t, free = () => true) {
   const paved = (x, z) => t.paved(x, z) && !t.bridged(x, z), woods = woodsOf(t.i, t.j);

@@ -3,6 +3,8 @@ import { once } from '../../../src/landmarks/once.js';
 import { H, lower } from '../../../src/shared/land.js';
 import { river } from '../../../src/shared/river.js';
 import { beam, railing } from './seafront.js';
+import { brick } from './sangenis.js';
+import { way } from './sangenisPlan.js';
 import { RAMP, near, ramps, walls } from './riverPlan.js';
 /* The walls of the Besòs with their coping and railing, and the ramps down to the meadows. Heights are the survey's (tools/passes/river.py); the look is
    after photographs, the railing and the width of the ramps are estimates. */
@@ -16,23 +18,24 @@ const concrete = once(() => {
 });
 const STONE = '#b9b4a6', GROUND = '#9c988d';
 const up = p => H(...p, false) + .15, low = p => H(...p, true);
-/** A wall between two grounds, with its coping and railing; `gap(m, l)` says where a way goes through. */
-function wall(w, pieces, mine, solid, deck, gap) {
+/** A wall between two grounds, with its coping and railing; `gap(m, l)` says where a way goes through, `side` what it is built of, and how far its foot stands out. */
+function wall(w, pieces, mine, solid, deck, gap, side = concrete, cap = STONE, foot = .38) {
+  const { W, H: tall } = side();
   for (const { a, b, nx, nz, s, l } of pieces) {
     const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; if (!mine(...m)) continue;
     const ya = up(a), yb = up(b), la = low(a), lb = low(b), fall = Math.max(ya - la, yb - lb); if (fall < .5) continue;
-    const open = gap(m, l), over = Math.max(...[a, m, b].map(p => deck(...p))), off = d => q => [q[0] + nx * d, q[1] + nz * d], [A, B] = [a, b].map(off(.05)), [C, D] = [a, b].map(off(.38));
-    const top = Math.min(ya, yb), foot = Math.min(la, lb), bridged = over > foot + 1.5, block = (p, q, lo, hi) => { if (hi > lo) solid.push(Object.assign([...p, ...q], { lo, hi })); };
-    w.tri(concrete(), [[C[0], la - .5, C[1]], [D[0], lb - .5, D[1]], [B[0], yb, B[1]], [A[0], ya, A[1]]], [[s / 12, 0], [(s + l) / 12, 0], [(s + l) / 12, (yb - lb + .5) / 5], [s / 12, (ya - la + .5) / 5]], [nx, .07, nz]);
+    const open = gap(m, l), over = Math.max(...[a, m, b].map(p => deck(...p))), off = d => q => [q[0] + nx * d, q[1] + nz * d], [A, B] = [a, b].map(off(.05)), [C, D] = [a, b].map(off(foot));
+    const top = Math.min(ya, yb), base = Math.min(la, lb), bridged = over > base + 1.5, block = (p, q, lo, hi) => { if (hi > lo) solid.push(Object.assign([...p, ...q], { lo, hi })); };
+    w.tri(side(), [[C[0], la - .5, C[1]], [D[0], lb - .5, D[1]], [B[0], yb, B[1]], [A[0], ya, A[1]]], [[s / W, 0], [(s + l) / W, 0], [(s + l) / W, (yb - lb + .5) / tall], [s / W, (ya - la + .5) / tall]], [nx, .07, nz]);
     if (open) continue; // the ramp fills the gap
-    block(a, b, foot, bridged ? Math.min(top, over) - 1.2 : top + 1.1);
+    block(a, b, base, bridged ? Math.min(top, over) - 1.2 : top + 1.1);
     if (bridged && over < top + 3) continue;
-    w.solid.push(beam([a[0], ya + .06, a[1]], [b[0], yb + .06, b[1]], .55, .22, STONE)); railing(w, [[...a, ya + .14], [...b, yb + .14]]);
+    w.solid.push(beam([a[0], ya + .06, a[1]], [b[0], yb + .06, b[1]], .55, .22, cap)); railing(w, [[...a, ya + .14], [...b, yb + .14]]);
   }
 }
-/** The walls round the canal and the marina of Badalona (tools/passes/harbor.py). */
+/** The walls round the canal and the marina of Badalona (tools/passes/harbor.py), and the brick one between two roads in el Carmel (tools/split_street.py). */
 export function buildHarbor(group, basins, mine, solid, deck) {
-  const w = new Work([], 0); for (const b of basins) wall(w, walls(2, b.line), mine, solid, deck, () => false); w.done(group);
+  const w = new Work([], 0); for (const b of basins) b.look === 'brick' ? wall(w, walls(1, b.line), mine, solid, deck, way, brick, '#7d5040', .06) : wall(w, walls(2, b.line), mine, solid, deck, () => false); w.done(group);
 }
 /** What stands on one tile: `mine(x, z)` says whether a place belongs to it, `deck(x, z)` how high a bridge lies there, or -Infinity. */
 export function buildRiver(group, mine, solid, deck) {

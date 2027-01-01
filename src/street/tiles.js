@@ -20,7 +20,7 @@ import { raise } from '../buildings/city.js';
 import { SCHOOL } from '../buildings/places.js';
 import { plant, furnish, lit, thin } from '../nature/nature.js';
 import { growForest } from '../nature/forest.js';
-import { dressParks } from '../nature/greenery.js';
+import { climber, dressParks, hedge } from '../nature/greenery.js';
 import { hangRoadSigns } from './signs.js';
 import { setStops } from '../transit/busPosts.js';
 import { hangPlaques } from '../buildings/plaques.js';
@@ -56,6 +56,9 @@ class Tile {
   ready = false; ups = []; mine = []; spots = []; tables = []; panes = []; mask = null; signals = () => {};
   constructor(i, j, solids) { Object.assign(this, { i, j, ox: i * TILE, oz: j * TILE, seed: hash(i, j) * 1e6 | 0 }); this.group = new THREE.Group(); this.group.position.set(this.ox, 0, this.oz); this.group.updateMatrixWorld(true); this.group.matrixAutoUpdate = false; this.shelf = new Shelf(); this.group.add(this.shelf); this.shelf.updateMatrixWorld(true); this.solid = { push: s => solids.push(s, this) }; }
   own(o, hold = true) { o.matrixAutoUpdate = false; if (hold) { o.visible = false; this.mine.push(o); } this.group.add(o); o.updateMatrixWorld(true); return o; }
+  /** Big bushes, and leaves for a wall, where a drawing of the city wants them: rows as for `many`. */
+  hedge(rows) { hedge(this, rows); }
+  climber(rows) { climber(this, rows); }
   many([g, mat, o], rows) { if (rows.length) this.ups.push(scatter(this.shelf, g, mat, rows, o)); }
   bit(i, j) { return i < 0 || j < 0 || i >= SIDE || j >= SIDE ? this.mask[Math.min(SIDE - 1, Math.max(0, j)) * SIDE + Math.min(SIDE - 1, Math.max(0, i))] : this.mask[j * SIDE + i]; }
   paved(x, z) { return this.bit(Math.floor(x * F), Math.floor(z * F)) > 0; }
