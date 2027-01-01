@@ -5,11 +5,12 @@ import { makeDelivery } from './delivery.js';
 import { wireModes } from './modes.js';
 import { makeMarathon } from './marathon.js';
 import { makeSiteList } from './siteList.js';
+import { makeTimeTravel } from './timeTravel.js';
 import { makeVanHunt } from './vanHunt.js';
 
-/** What one plays, one mode at a time: free, courier, underground, the marathon, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
+/** What one plays, one mode at a time: free, courier, underground, the marathon, time travel, the last van or zombies. The courier has its jobs in the menu, the parcel in the street
     and what is left of the time on screen. */
-export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, journeys, sites, museums, here, sound, say, stage }, game) {
+export function makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel, act, journeys, sites, museums, history, past: known, here, sound, say, stage }, game) {
   let mode = people.zombies ? 'zombies' : 'free';
   const courier = () => game.courier, head = $('#jobHead');
   const delivery = makeDelivery({ $, courier, me, here, store, sound, say });
@@ -33,6 +34,7 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   }
   const jobs = wireModes({ $, courier, by: () => me.travel, here, choose, drop: () => delivery.drop(), take });
   const hunt = makeVanHunt({ $, me, trip, store, traffic, sound, say, here });
+  const past = makeTimeTravel({ $, history, known, store, me, here, say, go(p) { act.menu(); journeys.jump([p.x, p.z, p.name]); } });
   const list = (box, name, places, yaw, head, words) => makeSiteList({ box: $(box), list: $(name), places, here, head, async go(p) {
     act.menu();
     await journeys.jump([...p.front, p.name], { yaw: yaw(p) });
@@ -41,7 +43,7 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
   const down = list('#sites', '#siteList', sites, p => -p.post[2], open => open ? 'Playable: go down and walk around' : 'Only a sign in the street, nothing to enter', p => p.plan ? 'The way down is here' : 'The sign tells more');
   const halls = list('#museums', '#museumList', museums, p => p.look + Math.PI, () => 'Playable: go in and look around', () => 'The door is here');
   const race = makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say, stage }, game);
-  const draw = () => { jobs(mode); hunt.draw(); race.draw(); down.draw(mode === 'under'); halls.draw(mode === 'museum'); };
+  const draw = () => { jobs(mode); hunt.draw(); race.draw(); down.draw(mode === 'under'); halls.draw(mode === 'museum'); past.draw(); };
 
   /** Who is out: the usual, only walkers after the rider (zombies), nobody at all (the last van, and the marathon, which
       brings its own people). `closed`: nothing is parked either. */
@@ -69,7 +71,9 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
       board.classList.remove('busy');
     }
   }
-  function choose(to) {
+  /** `more`: with time travel, the period to begin with. */
+  function choose(to, more) {
+    if (mode === 'past') past.stop();
     mode = to;
     if (mode !== 'courier') delivery.drop();
     // Asked for in the address, a mode begins before there is a bus to leave.
@@ -81,8 +85,9 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
     else hunt.stop();
     if (mode === 'marathon') race.start();
     else race.stop();
+    if (mode === 'past') past.start(more);
     draw();
     if (mode === 'courier' && !game.courier) openOffice();
   }
-  return { choose, draw, delivery, hunt, race };
+  return { choose, draw, delivery, hunt, race, past };
 }

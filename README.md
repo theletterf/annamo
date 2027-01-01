@@ -124,6 +124,10 @@ These three work on the finished squares of any city. A city that lists `strolls
 
 A city whose own map knows how high its roads run lists `levels` under `data` in its `rebuild.toml`. The step works on the finished squares, after every rebuild, and gives bridges, viaducts, underpasses and tunnels a road surface of their own, with the code of Barcelona's ring roads in `tools/world/rondas/`. Which streets they are comes from Overture. `cities/<city>/tools/levels.py` reads the heights from the city's map and hands them over: `levels(folder, box)` gives spot heights, lines with a level and a height, and the roadway on bridges and in tunnels. It may also have `on_the_ground()`, the bridges that stay part of the ground, and `settled(tiles)`, which takes out scenery that a real road has replaced.
 
+### Other times
+
+A city with a `history.json` gets the mode Time travel: ground plans of a period over the streets of today, with names and dates. [docs/history.md](docs/history.md) says where the plans come from, what is left out and how to add a place or a period. The code is in `src/history/`; `tools/fetch/fetch_history.py` builds the files. It does not depend on the squares, so a rebuild leaves them as they are. In Rome one can also drive a chariot through the city of AD 320, on a page of its own (`past.html`, `src/antiquity/`, built by `tools/world/build_ancient.py`).
+
 ### Places below ground
 
 A city with an `underground.json` gets brown signs in the street, marks on the map and the mode Underground. [docs/underground.md](docs/underground.md) says how to add a place, where the plans come from and what they leave open. The code is in `src/underground/`, next to the metro's in `src/subway/`; `tools/fetch/fetch_underground.py` (step `underground`) builds the files and has to run again after every rebuild of the squares.

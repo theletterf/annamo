@@ -24,13 +24,13 @@ export async function cityFile(name) {
 /** Brings what is known about the city and hands each part to those who use it. Only the first three files must be there. */
 export async function loadCity() {
   const maybe = (name, use) => cityFile(name).then(use).catch(() => {});
-  let front = null, river = null, harbor = {}, tours = [], busNames = [], underground = null, museums = null;
+  let front = null, river = null, harbor = {}, tours = [], busNames = [], underground = null, past = null, museums = null;
   const [city, heights, houses, fronts, trades, botany, borders, metro, rails] = await Promise.all([
     cityFile('city.json'), cityFile('heights.json'), cityFile('facades.json'), cityFile('fronts.json').catch(() => ({})),
     cityFile('trades.json').catch(() => []), cityFile('botany.json').catch(() => ({})), cityFile('lights.json').catch(() => ({})),
     cityFile('metro.json').catch(() => []), cityFile('subway.json').catch(() => []),
     maybe('places.json', setPlaces), maybe('uses.json', setUses), maybe('ages.json', setAges), maybe('platforms.json', setStands),
-    maybe('bus_names.json', d => { busNames = d; }), maybe('tours.json', d => { tours = d; }), maybe('seafront.json', d => { front = d; }), maybe('river.json', d => { river = d; }), maybe('harbor.json', d => { harbor = d; }),
+    maybe('bus_names.json', d => { busNames = d; }), maybe('tours.json', d => { tours = d; }), maybe('seafront.json', d => { front = d; }), maybe('history.json', d => { past = d; }), maybe('river.json', d => { river = d; }), maybe('harbor.json', d => { harbor = d; }),
     maybe('underground.json', d => { underground = d; }), PLACE ? null : loadMuseums().then(d => { museums = d; }), maybe('portground.json', setPortGround), loadIndustry()
   ]);
   land.load(heights);
@@ -47,5 +47,5 @@ export async function loadCity() {
   city.busStops = busNames;
   city.sites = underground?.places ?? [];
   city.museums = (museums?.places ?? []).map(p => ({ ...p, museum: true, checked: museums.checked }));
-  return { city, metro, rails, tours, busNames, underground };
+  return { city, metro, rails, tours, busNames, underground, past };
 }

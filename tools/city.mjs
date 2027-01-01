@@ -90,7 +90,7 @@ async function packed(file) {
 }
 /** In a built city every model becomes a .mesh. */
 async function packModels(out) {
-  for(const dir of ['models','monuments','museums'].map(d=>join(out,d)).filter(existsSync)) for(const f of walk(dir).filter(f=>/\.(json|bin)$/.test(f))) {
+  for(const dir of ['models','monuments','ancient','museums'].map(d=>join(out,d)).filter(existsSync)) for(const f of walk(dir).filter(f=>/\.(json|bin)$/.test(f))) {
     const data=await packed(f); if(!data) continue;
     writeFileSync(f.replace(/\.\w+$/,'.mesh'),data); rmSync(f);
   }
@@ -106,6 +106,12 @@ const quiet=(level,log,tell)=>{ if(!(log.code==='IMPORT_IS_UNDEFINED' && /cities
 async function publishing(env=process.env) {
   if(env.CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT!=='true') return [];
   return [(await import('@cloudflare/vite-plugin')).cloudflare()];
+}
+
+/** The pages of a city: the game, and past.html where its folder has an ancient city (tools/world/build_ancient.py). */
+export function pages(id) {
+  const old=existsSync(join(CITIES,id,'ancient.json'));
+  return {index:join(ROOT,'index.html'),...old && {past:join(ROOT,'past.html')}};
 }
 
 /** The settings of the build for a city. */
@@ -127,7 +133,7 @@ export async function forCity(id) {
         res.end(withRoofs(join(world,'world',name),roofs.get(name)));
       });
       server.middlewares.use(async (req,res,next)=>{
-        const path=/^\/((?:models|monuments|museums)\/[\w/-]+)\.mesh(?:\?|$)/.exec(req.url)?.[1];
+        const path=/^\/((?:models|monuments|ancient|museums)\/[\w/-]+)\.mesh(?:\?|$)/.exec(req.url)?.[1];
         const file=path && [mine,PUBLIC].flatMap(d=>['.json','.bin'].map(e=>join(d,path+e))).find(existsSync);
         if(!file) return next();
         try { res.setHeader('Content-Type','application/octet-stream'); res.end(await packed(file)); } catch(e) { next(e); }
@@ -163,6 +169,7 @@ export async function forCity(id) {
     define:{__REPORTS__:JSON.stringify(city.site.reports)},
     plugins:[plugin,...await publishing()],
     resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/pitches':join(dir,'pitches.js'),'#city/tex':join(dir,'tex')}},
-    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}}
+    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}},
+    environments:{client:{build:{rollupOptions:{input:pages(id)}}}} // the Worker has an entry of its own
   };
 }

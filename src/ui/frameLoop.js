@@ -158,6 +158,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     hear(alive);
     if (rides() && !game.bench) {
       hud.ride(dt);
+      game.past?.step(dt, cam.position, ground.height(cam.position.x, cam.position.z));
       if (clock?.held && pace.scale < 1) {
         pace.sharpen();
         viewSize.later();
