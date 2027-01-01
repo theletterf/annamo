@@ -1,10 +1,9 @@
-import { WORDS } from '#city/facts';
 import { waiting } from './wait.js';
 
-/** The stairs to the metro, and the time spent down there. The picture goes dark for a moment, and the city stays as it was
+/** The stairs to the metro and to other places below ground, and the time spent down there. The picture goes dark for a moment, and the city stays as it was
     until one comes up again. */
-export function makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way, travel, journeys }, game) {
-  const stairs = $('#stairs'), here = $('#here');
+export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, say, way, travel, journeys }, game) {
+  const stairs = $('#stairs'), here = $('#here'), mark = stairs.querySelector('i'), leads = stairs.querySelector('span');
   let door = null;
 
   const arrive = name => { here.textContent = trip.street = name; };
@@ -14,14 +13,22 @@ export function makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way
     if (entrance === door) return;
     door = entrance;
     stairs.hidden = !door;
-    if (door) stairs.querySelector('b').textContent = door.name;
+    if (info.on && info.place !== door?.site) info.show(null);
+    if (!door) return;
+    const { site } = door;
+    mark.textContent = site ? '∩' : 'M';
+    mark.classList.toggle('site', !!site);
+    leads.firstChild.data = !site || site.plan ? 'Go down to ' : 'About ';
+    stairs.querySelector('b').textContent = door.name;
   }
 
   async function descend() {
     if (!door || trip.mode !== 'ride' || below.on || game.bench) return;
     const entrance = door;
+    if (entrance.site && !entrance.site.plan) return info.toggle(entrance.site);
     trip.mode = 'wait';
     stairs.hidden = true;
+    info.show(null);
     way.stopPilot();
     if (me.travel !== 'foot') travel.choose('foot');
     await journeys.shade(true);
@@ -31,15 +38,23 @@ export function makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way
     // Building a station holds up the page, so the bar has to be there before.
     const wait = waiting($, { after: 0, least: 0 });
     await wait.painted();
-    below.enter(entrance);
-    await wait.done();
     door = null;
+    try {
+      await entrance.enter();
+    } catch {
+      await wait.done();
+      trip.mode = 'ride';
+      say(entrance.name, 'The way down is blocked. Try again later');
+      return void await journeys.shade(false);
+    }
+    await wait.done();
     document.body.classList.add('below');
-    const { spec, line } = below.station;
-    arrive(spec.name);
-    sound.below(true);
+    const { arrival, site } = below;
+    arrive(arrival.place);
+    if (!site) sound.below(true); // under the earth it is quiet: no trains, no voices
+    info.offer(site);
     trip.mode = 'ride';
-    say(spec.name, line.line + ` · ${WORDS.towards} ` + line.ways.map(w => w.stops.at(-1)[0].split(' | ')[0]).join(' / '));
+    say(arrival.title, arrival.text);
     await journeys.shade(false);
   }
   /** Leaves the metro behind, wherever one goes from here. */
@@ -48,11 +63,12 @@ export function makeMetroTrips({ $, me, trip, cam, below, tiles, sound, say, way
     document.body.classList.remove('below');
     trip.street = '';
     sound.below(false);
+    info.offer(null);
     cam.near = .2;
   }
   async function ascend(exit) {
     trip.mode = 'wait';
-    const { spec } = below.station, name = spec.halls?.[exit.e] ?? spec.name;
+    const name = exit.hall ?? exit.name ?? below.arrival.place;
     await journeys.shade(true);
     surface();
     lookAhead();

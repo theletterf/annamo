@@ -238,6 +238,13 @@ python tools/world/build_traffic.py {counts}
 """
 
 [[step]]
+name = "underground"
+about = "places below ground: their signs in the street, and the plans of those one can walk through"
+data = true
+run = "python tools/fetch/fetch_underground.py"
+outputs = ["{world}/underground.json"]
+
+[[step]]
 name = "life"
 
 [[step]]

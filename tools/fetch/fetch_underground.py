@@ -1,0 +1,83 @@
+"""The places below ground a city has: world/underground.json lists them all, and world/underground-<id>.json holds the plan of each that can be walked through.
+
+    CITY=roma python tools/fetch/fetch_underground.py
+
+cities/<city>/underground.json says what there is, who may visit it and from which open survey a plan comes: a WFS layer and the numbers of its records.
+`survey` is what was measured, `hypothesis` what the archaeologists suppose; the plan keeps the two apart. Nothing else is added: a place without an outline gets
+no plan. Each place also gets a sign at the nearest street, so run this again after every rebuild of the squares.
+
+underground.json:       {checked, sources, places: [{id, name, sign, kind, period, about, access, note, source, x, z, post: [x, z, yaw], front: [x, z], plan?}]}
+underground-<id>.json:  metres from `origin`; floors: [[kind, [outline, hole, ...]], ...], walls: [[ring, [kind of each side]], ...], way: [x, z, yaw], height"""
+import json,math,os,sys,urllib.parse,urllib.request
+from itertools import pairwise
+from pathlib import Path
+import frame as G, finished
+import shapely
+from repo import ROOT
+from shapely.geometry import LineString,Point
+SURVEYED,SUPPOSED,WIDE=0,1,2     # the kinds of floors and walls; WIDE: surveyed, in a room too wide for a gallery
+SEAM=.05                          # m: drawings that touch in the survey may leave a hair between them
+STAND=1.1                         # m from the edge of the road to the sign
+
+def records(source,numbers):
+    """The outlines of some records of a survey, as one shape in the game's metres."""
+    query=urllib.parse.urlencode({'service':'WFS','version':'2.0.0','request':'GetFeature','typeNames':source['layer'],'outputFormat':'application/json','srsName':'EPSG:4326','CQL_FILTER':f"{source['key']} IN ({','.join(map(str,numbers))})"})
+    with urllib.request.urlopen(f"{source['wfs']}?{query}",timeout=60) as answer: found=json.load(answer)['features']
+    missing={*numbers}-{f['properties'][source['key']] for f in found}
+    if missing: sys.exit(f'the survey no longer has {missing}')
+    return shapely.union_all([shapely.make_valid(G.geom(f)) for f in found])
+
+def parts(shape): return [p for p in getattr(shape,'geoms',[shape]) if p.geom_type=='Polygon' and p.area>.02]
+def flat(ring,origin): return [round(v-o,2) for p in list(ring.coords)[:-1] for v,o in zip(p,origin,strict=True)]
+
+def plan(survey,hypothesis,way):
+    """Floors and walls of a place, each marked as surveyed or supposed. Only what can be reached from `way` stays."""
+    whole=shapely.union_all([survey.buffer(SEAM,join_style='mitre'),hypothesis.buffer(SEAM,join_style='mitre')]).simplify(.02)
+    whole=min(parts(whole),key=lambda p:p.distance(Point(way)))
+    known=survey.buffer(SEAM*1.6,join_style='mitre'); wide=survey.buffer(-1.3).buffer(1.7)
+    origin=tuple(round(v) for v in whole.centroid.coords[0])
+    def kind(p): return WIDE if wide.contains(p) else SURVEYED if known.covers(p) else SUPPOSED
+    floors=[[k,[flat(r,origin) for r in (p.exterior,*p.interiors)]] for k,s in ((SURVEYED,whole.intersection(known)),(SUPPOSED,whole.difference(known))) for p in parts(s)]
+    walls=[]
+    for ring in (whole.exterior,*whole.interiors):
+        ring=shapely.segmentize(ring,1.5); walls.append([flat(ring,origin),[kind(LineString(s).interpolate(.5,normalized=True)) for s in pairwise(ring.coords)]])
+    # the door stands in the wall next to `way`; `yaw` looks into the room
+    edge=whole.exterior; at=edge.interpolate(edge.project(Point(way))); a,b=min(pairwise(edge.coords),key=lambda s:LineString(s).distance(at))
+    nx,nz=b[1]-a[1],a[0]-b[0]; n=math.hypot(nx,nz); nx,nz=nx/n,nz/n
+    if not whole.contains(Point(at.x+nx*.3,at.y+nz*.3)): nx,nz=-nx,-nz
+    return {'origin':origin,'area':round(whole.area),'floors':floors,'walls':walls,'way':[round(at.x-origin[0],2),round(at.y-origin[1],2),round(math.atan2(nx,-nz),3)]}
+
+def roads(world):
+    """Every street with a name, as (name, width, line)."""
+    for key,tile in finished.each(world):
+        i,j=map(int,key.split('_'))
+        for e in tile.get('edges',[]):
+            if not e[4] or (len(e)>8 and e[8]): continue   # bridges and tunnels have heights of their own
+            x,z,line=i*G.TILE,j*G.TILE,[]
+            for dx,dz in zip(e[5][::2],e[5][1::2],strict=True): x+=dx/10; z+=dz/10; line.append((x,z))
+            if len(line)>1: yield e[4],e[3]/10,LineString(line)
+
+def post(streets,x,z,street):
+    """Where the sign stands and one goes down: on the side of the nearest road that the place is on. [x, z, yaw] and [x, z]."""
+    here=Point(x,z); _,w,line=min(streets,key=lambda r:r[2].distance(here)+(0 if r[0].lower()==street.lower() else 60))
+    d=line.project(here); p,q=line.interpolate(max(0,d-.5)),line.interpolate(min(line.length,d+.5)); at=line.interpolate(d)
+    nx,nz=q.y-p.y,p.x-q.x; n=math.hypot(nx,nz); nx,nz=nx/n,nz/n
+    if nx*(x-at.x)+nz*(z-at.y)<0: nx,nz=-nx,-nz
+    off=w/2+STAND
+    return [round(at.x+nx*off,1),round(at.y+nz*off,1),round(math.atan2(-nx,-nz),3)],[round(at.x+nx*(w/2-.6),1),round(at.y+nz*(w/2-.6),1)]
+
+def main():
+    home=Path(ROOT)/'cities'/G.CITY; world=home/'public'/'world'; told=json.loads((home/'underground.json').read_text())
+    streets=list(roads(world)); out=[]
+    for p in told['places']:
+        x,z=G.ll(*p['at']); stand,front=post(streets,x,z,p['street']); source=told['sources'][p['source']]
+        row={k:p[k] for k in ('id','name','sign','kind','period','about','access','note','source')}|{'x':round(x,1),'z':round(z,1),'post':stand,'front':front}
+        if 'plan' in p:
+            q=p['plan']; drawn=plan(records(source,q['survey']),records(source,q['hypothesis']),G.ll(*q['way']))
+            row['plan']={k:q[k] for k in ('records','depth','sure','guess')}
+            (world/f"underground-{p['id']}.json").write_text(finished.dumps({'source':source['name'],'license':source['license'],'records':q['records'],'height':q['height'],**drawn})+'\n')
+        out.append(row); print(p['id'],'sign',round(math.dist((x,z),stand[:2])),'m away',row['post'])
+    sources={k:{f:s[f] for f in ('name','link','license','terms') if f in s} for k,s in told['sources'].items()}
+    (world/'underground.json').write_text(finished.dumps({'checked':told['checked'],'sources':sources,'places':out})+'\n')
+
+if __name__=='__main__': main()

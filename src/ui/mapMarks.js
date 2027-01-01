@@ -47,6 +47,11 @@ export function metroMark(g,x,y,r,tram=false) {
   g.textAlign='center';g.textBaseline='middle';g.fillText(tram?'T':'M',0,0);
   g.restore();
 }
+/** A place below ground: a brown arch, filled where one can go down. */
+export function siteMark(g, x, y, r, down) {
+  g.save(); g.translate(x, y); g.beginPath(); g.moveTo(-r, r); g.lineTo(-r, 0); g.arc(0, 0, r, Math.PI, 0); g.lineTo(r, r); g.closePath();
+  g.fillStyle = down ? '#7a431c' : '#f6efe2'; g.strokeStyle = down ? '#fff' : '#7a431c'; g.lineWidth = Math.max(1.5, r * .24); g.fill(); g.stroke(); g.restore();
+}
 /** The way of a tour: a light edge under a strong line. */
 export function wayLine(g, legs, at, w) {
   g.save(); g.lineCap = g.lineJoin = 'round';

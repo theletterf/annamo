@@ -1,0 +1,93 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { Cave, SUPPOSED, SURVEYED, fine } from '../src/underground/cave.js';
+import { makeBelow } from '../src/underground/below.js';
+import { access } from '../src/underground/access.js';
+import { buildPlaces, searchPlaces } from '../src/ui/mapSearch.js';
+
+const world = new URL('../cities/roma/public/world/', import.meta.url), read = name => JSON.parse(readFileSync(new URL(name, world)));
+const { places, sources, checked } = read('underground.json'), plans = places.filter(p => p.plan).map(p => [p, read(`underground-${p.id}.json`)]);
+
+/** Every spot, on a grid of half a metre, that someone gets to on foot from the door. */
+function reached(cave, step = .5) {
+  const start = cave.arrive(), key = (i, j) => i + ',' + j, seen = new Map([[key(0, 0), { x: start.x, z: start.z }]]), todo = [[0, 0]];
+  while (todo.length) {
+    const [i, j] = todo.pop(), from = seen.get(key(i, j));
+    for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const k = key(i + di, j + dj); if (seen.has(k)) continue;
+      const you = { ...from }, to = { x: start.x + (i + di) * step, z: start.z + (j + dj) * step };
+      for (let n = 0; n < 12; n++) cave.walk(you, (to.x - you.x) / 4, (to.z - you.z) / 4);
+      if (Math.hypot(you.x - to.x, you.z - to.z) < step * .6) { seen.set(k, you); todo.push([i + di, j + dj]); }
+    }
+  }
+  return [...seen.values()];
+}
+
+test('Every place below ground says who may go there, by what source, and under which terms', () => {
+  assert.match(checked, /^\d{4}-\d\d-\d\d$/);
+  assert.equal(new Set(places.map(p => p.id)).size, places.length);
+  for (const p of places) {
+    for (const k of ['name', 'sign', 'kind', 'period', 'about', 'note']) assert.ok(p[k], `${p.id}: ${k}`);
+    assert.ok(access(p), `${p.id}: access`);
+    assert.ok(sources[p.source]?.license && sources[p.source].link.startsWith('https://'), `${p.id}: source`);
+    if (p.plan) assert.ok(p.plan.records && p.plan.sure && p.plan.guess && sources[p.source].terms, `${p.id}: what is real and what is not`);
+  }
+});
+
+test('Each sign stands in a square that is built, and one reads it from the street', () => {
+  const built = new Set(readdirSync(world).join(' ').match(/-?\d+_-?\d+/g));
+  for (const p of places) {
+    assert.ok(Math.hypot(p.post[0] - p.front[0], p.post[1] - p.front[1]) < 4, p.id);
+    if (built.size) assert.ok([0, 1].some(half => built.has(p.post.slice(0, 2).map(v => half ? Math.floor(v / 800) : Math.floor(v / 400)).join('_'))), p.id);
+  }
+});
+
+for (const [p, plan] of plans) {
+  const cave = new Cave(plan), spots = reached(cave);
+  test(`${p.name}: all of it is reached on foot from the door, and the walls hold`, () => {
+    assert.ok(spots.every(s => cave.open(s.x, s.z)));
+    let room = 0, near = 0;
+    const xs = cave.sides.map(s => s.x0), zs = cave.sides.map(s => s.z0);
+    for (let x = Math.min(...xs); x < Math.max(...xs); x += .8) for (let z = Math.min(...zs); z < Math.max(...zs); z += .8) {
+      if (!cave.open(x, z) || cave.clear(x, z) < .3) continue;
+      room++; if (spots.some(s => Math.hypot(s.x - x, s.z - z) < .8)) near++;
+    }
+    assert.ok(near / room > .97, `${near} of ${room} spots`);
+  });
+  test(`${p.name}: surveyed galleries and supposed ones are told apart`, () => {
+    const kinds = spots.map(s => cave.kind(s.x, s.z));
+    assert.ok(kinds.filter(k => k === SURVEYED).length > kinds.length * .3);
+    assert.ok(kinds.includes(SUPPOSED));
+  });
+  test(`${p.name}: the door leads out, but not at once`, () => {
+    const you = cave.arrive();
+    assert.ok(cave.open(you.x, you.z) && !cave.leaving(you));
+    for (let i = 0; i < 40; i++) cave.walk(you, -Math.sin(you.yaw) * .1, Math.cos(you.yaw) * .1);
+    assert.ok(cave.leaving(you));
+  });
+}
+
+test('Floors are cut small without gaps or overlaps', () => {
+  const area = ts => ts.reduce((n, [a, b, c]) => n + ((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2, 0), big = [[[0, 0], [9, 1], [2, 7]], [[9, 1], [9.5, 8], [2, 7]]], small = fine(big, 1);
+  assert.ok(Math.abs(area(small) - area(big)) < 1e-9);
+  assert.ok(small.every(t => t.every((a, i) => Math.hypot(a[0] - t[(i + 1) % 3][0], a[1] - t[(i + 1) % 3][1]) <= 1)));
+});
+
+test('What is below ground answers as one, and a door stays the same door', () => {
+  const part = (name, x) => { const p = { on: false, near: at => at === x ? p.door : null, door: { name }, enter() { p.on = true; }, leave() { p.on = false; }, arrival: { title: name } }; return p; };
+  const metro = part('Metro', 1), cave = part('Cave', 2), below = makeBelow(metro, cave);
+  assert.equal(below.near(3, 0), null); assert.equal(below.site, null); assert.equal(below.near(2, 0), below.near(2, 0));
+  below.near(2, 0).enter();
+  assert.ok(below.on && cave.on && !metro.on); assert.equal(below.arrival.title, 'Cave');
+  below.leave(); assert.ok(!below.on);
+});
+
+test('The map finds places below ground by name, by kind and all at once', () => {
+  const all = buildPlaces({ streets: [], hoods: [], landmarks: [], sites: places });
+  assert.equal(searchPlaces(all, 'underground', 50).length, places.length);
+  assert.equal(searchPlaces(all, 'randanini')[0].name, 'Jewish Catacomb of Vigna Randanini');
+  assert.match(searchPlaces(all, 'catacomba ebraica')[0].sub, /booking/);
+});
+
+test('A city without such places has no file, and nothing that names one', () => assert.ok(!existsSync(new URL('../public/world/underground.json', import.meta.url))));

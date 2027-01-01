@@ -1,9 +1,10 @@
 import { TRAM } from '#city/facts';
-import { arrow, dot, metroMark, pinMark, short, starMark, stopMark, wayLine } from './mapMarks.js';
+import { siteOf } from './mapSearch.js';
+import { arrow, dot, metroMark, pinMark, short, siteMark, starMark, stopMark, wayLine } from './mapMarks.js';
 /* Draws the big map: the sheets, and on them the way ridden, names, stations, landmarks, tours and pins. */
 export class MapPainter {
-  /** What can be tapped, as [x, y, what] in pixels: stations, landmarks, stops of the tour shown. */
-  marks = []; finds = []; stops = [];
+  /** What can be tapped, as [x, y, what] in pixels: stations, landmarks, stops of the tour shown, places below ground. */
+  marks = []; finds = []; stops = []; sites = [];
   /** `map` is the BigMap, whose state is drawn. */
   constructor(map) { Object.assign(this, { map, view: map.view, g: map.g, city: map.city, stations: map.stations }); }
   paint() {
@@ -12,7 +13,7 @@ export class MapPainter {
     this.ground(); this.trail(); if (map.shown) wayLine(g, map.shown.legs, (x, z) => view.scr(x, z), 4.5 * this.r);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     if (!this.far) this.streets(); if (view.k < 1.1 * this.r) this.hoods();
-    this.docks(); this.metro(); this.landmarks(); this.launches(); this.tour(); this.pins(); this.rider();
+    this.docks(); this.metro(); this.landmarks(); this.underground(); this.launches(); this.tour(); this.pins(); this.rider();
   }
   ground() {
     const { g, view, city: { rect } } = this, { width: W, height: H } = view.cv, [a, b] = view.scr(rect[2], rect[3]);
@@ -82,6 +83,14 @@ export class MapPainter {
       const discovered = this.map.seen.has(name); starMark(g, x, y, (far ? 6.5 : 9) * r, discovered);
       finds.push([x, y, { name, x: lx, z: lz, kind: 'landmark', sub: 'Landmark' }]);
       if (!far) this.caption(name, x, y, [-18, 18], 3.4, 11.5, discovered ? '#785400' : '#5e5347');
+    }
+  }
+  underground() {
+    const { g, r, view, far, sites } = this; sites.length = 0;
+    for (const p of this.city.sites ?? []) {
+      const [x, y] = view.scr(...p.front); if (!view.sees(x, y, 24)) continue;
+      siteMark(g, x, y, (far ? 6 : 8.5) * r, !!p.plan); sites.push([x, y, siteOf(p)]);
+      if (!far) this.caption(p.name, x, y, [20, -20], 3.4, 11.5, '#6a3a17');
     }
   }
   launches() {
