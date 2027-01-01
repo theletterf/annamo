@@ -4,6 +4,7 @@ import { REACH, THREE } from '../shared/util.js';
 import { guardDevice } from './graphics.js';
 import { RETRO, facets } from './retro.js';
 import { nearFirst } from './shroud.js';
+import { keepVariants } from './variants.js';
 import { PHONE } from '../shared/spent.js';
 
 async function webgpu(view) {
@@ -21,6 +22,7 @@ function webgl(canvas, refused) {
   try {
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
     renderer.setOpaqueSort(nearFirst);
+    keepVariants(renderer);
     // three.js shrinks whatever is larger than this on its way to the card.
     if (FAULT) renderer.capabilities.maxTextureSize = Math.min(renderer.capabilities.maxTextureSize, 2048);
     return renderer;

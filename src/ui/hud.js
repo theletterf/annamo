@@ -1,5 +1,6 @@
 import { powered } from '../shared/aircraft.js';
 import { nearby } from '../buildings/places.js';
+import { miniCave } from './caveMap.js';
 import { formatDistance, recordTrail } from './mapSearch.js';
 import { mini, streetFinder } from './ui.js';
 
@@ -110,10 +111,11 @@ export function makeHud({ $, drone, trip, me, city, tiles, store, say, sound, ar
       street();
       if (!aloft()) landmarks();
     },
-    /** In the metro, where the map shows what is above. */
+    /** Below ground. In the metro the map shows what is above, elsewhere the place itself. */
     below(dt) {
       if (!due(dt)) return;
-      mini(map, tiles, below.above(), city.docks, city.metro, hunt.pin ?? courier()?.goal ?? way.pin, null);
+      if (below.plan) miniCave(map, below.plan, below.above());
+      else mini(map, tiles, below.above(), city.docks, city.metro, hunt.pin ?? courier()?.goal ?? way.pin, null);
       delivery.show();
       hunt.show();
       fast(Math.abs(below.you.v));

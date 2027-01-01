@@ -126,6 +126,10 @@ A city whose own map knows how high its roads run lists `levels` under `data` in
 
 A city with a `history.json` gets the mode Time travel: ground plans of a period over the streets of today, with names and dates. [docs/history.md](docs/history.md) says where the plans come from, what is left out and how to add a place or a period. The code is in `src/history/`; `tools/fetch/fetch_history.py` builds the files. It does not depend on the squares, so a rebuild leaves them as they are. In Rome one can also drive a chariot through the city of AD 320, on a page of its own (`past.html`, `src/antiquity/`, built by `tools/world/build_ancient.py`).
 
+### Places below ground
+
+A city with an `underground.json` gets brown signs in the street, marks on the map and the mode Underground. [docs/underground.md](docs/underground.md) says how to add a place, where the plans come from and what they leave open. The code is in `src/underground/`, next to the metro's in `src/subway/`; `tools/fetch/fetch_underground.py` (step `underground`) builds the files and has to run again after every rebuild of the squares.
+
 ### Street containers
 
 Maps know few of the containers for household waste. A city that lists `bins` under `data` in its `rebuild.toml`, and says in `known.json` how it collects its waste, gets estimated ones after every rebuild: `tools/passes/street_bins.py --write` sets banks of them along the kerb, closer together where more people live, and takes away the few parked cars in their way. `bins` holds the square metres of building for each bank (`floor`), what stands in one (`mix`) and the quarters where waste is collected at the door (`without`). Containers from the map stay. An estimated one has a fifth value, 1, in its row. Rome's numbers come from the city's open data: 67,778 containers in 2018, about 153 residents for each bank.

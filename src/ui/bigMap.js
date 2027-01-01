@@ -1,5 +1,6 @@
 import { WORDS } from '#city/facts';
 import { MapPainter, near } from './mapPainter.js';
+import { frameOf } from './caveMap.js';
 import { buildPlaces, formatDistance, nearestLabel, searchPlaces } from './mapSearch.js';
 import { MapSheets } from './mapSheets.js';
 import { MapView } from './mapView.js';
@@ -9,17 +10,20 @@ const $ = s => document.querySelector(s);
 export const bigMap = (city, go, opts) => new BigMap(city, go, opts);
 const button = text => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; /* not append(text): some Safari extensions stop on it */ return b; };
 const small = text => { const s = document.createElement('span'); s.textContent = text; return s; };
+/** Says of a place below ground that one can go in. */
+const badge = () => { const e = document.createElement('em'); e.textContent = 'Playable'; return e; };
 class BigMap {
   box = $('#map'); cv = $('#map canvas'); search = $('#mapSearch'); hitList = $('#mapHits'); hint = $('#mapHint'); card = $('#mapPick'); cardName = $('#mapPickName'); cardMeta = $('#mapPickMeta');
   autoButton = $('#mapAuto'); goButton = $('#mapGo'); pinButton = $('#mapPin'); trailButton = $('#mapTrail');
   me = null; busy = 0; picked = null; hits = []; chosen = -1; // chosen: which of the hits Enter takes
+  plan = null; // the place below ground one is in, drawn instead of the city
   shown = null; // the tour on the map
   cleared = null; // the path ridden so far, once cleared: back with another tap while the map stays open
   constructor(city, go, opts) {
     const { pin, trail, tours, guide, seen, job } = opts; Object.assign(this, { city, go, opts, pin, trail, tours, guide, seen, job });
     this.stations = city.docks; this.g = this.cv.getContext('2d'); this.usual = this.hint.textContent;
     this.view = new MapView(this.cv, city.rect); this.sheets = new MapSheets(city, this.view, this.g, () => this.draw(), () => this.on); this.painter = new MapPainter(this);
-    this.chips = tours.map(t => this.chip(t)); $('#mapTours').append(...this.chips); if (city.launches?.length) this.launchChip();
+    this.chips = tours.map(t => this.chip(t)); $('#mapTours').append(...this.chips); if (city.launches?.length) this.findChip('△ Launch sites', 'launch'); if (city.sites?.length) this.findChip('∩ Underground', 'underground');
     for (const p of opts.places ?? []) { const b = button(p.label); b.addEventListener('click', p.go); $('#mapTours').prepend(b); }
     this.wireSearch(); this.wireCard(); this.wirePointer();
     let ratio = 1; this.fit = () => { const was = ratio; ratio = this.view.fit(); return ratio / was; };
@@ -27,14 +31,24 @@ class BigMap {
   }
   get on() { return !this.box.hidden; }
   draw() { if (this.busy || !this.on) return; this.busy = requestAnimationFrame(() => { this.busy = 0; if (this.on) this.painter.paint(); }); }
-  open(p) {
-    this.me = p; this.box.hidden = false; this.fit(); this.view.to(p.x, p.z, .55 * this.cv.width / Math.max(1, this.cv.clientWidth));
+  /** `plan`: of the place below ground one is in, if any. */
+  open(p, plan = null) {
+    const { view } = this;
+    this.me = p; this.plan = plan; this.box.hidden = false; this.box.classList.toggle('cave', !!plan); view.rect = plan ? frameOf(plan) : this.city.rect; view.most = plan ? 40 : 5;
+    if (plan) return this.openCave(plan);
+    this.fit(); this.view.to(p.x, p.z, .55 * this.cv.width / Math.max(1, this.cv.clientWidth));
     this.clearSearch(); this.hitList.hidden = true; this.cleared = null; this.showTrail();
     const { pin, guide } = this, j = this.job(); this.hint.textContent = j?.carrying ? j.hint ?? `Deliver ${j.parcel} · no jumping until then` : this.usual;
     if (j) this.pick({ ...j.goal, kind: 'stop', sub: j.sub ?? (j.carrying ? 'Deliver here' : 'Pick up here') + ' · ' + j.goal.street });
     else if (guide.on) this.showTour(guide.tour, false);
     else this.pick(pin && { ...pin, sub: 'Waypoint' });
     this.draw();
+  }
+  /** All of it at once; the search, the tours and the pins wait above. */
+  openCave(plan) {
+    const { view } = this, [x0, z0, x1, z1] = view.rect; view.k = 0; this.fit();
+    this.hint.hidden = false; this.hint.textContent = plan.name + (plan.floors.some(([kind]) => kind === 1) ? ' · grey: not certain' : ''); this.hitList.hidden = this.card.hidden = true; this.box.classList.remove('busy');
+    view.to((x0 + x1) / 2, (z0 + z1) / 2); this.draw();
   }
   close() { this.box.hidden = true; this.hitList.hidden = true; }
   setPin(p) { this.pin = p; this.draw(); }
@@ -43,6 +57,7 @@ class BigMap {
   pan(x, y, dt) { const { view } = this, rate = 440 * dt * view.ratio / view.k; view.to(view.x + x * rate, view.z + y * rate); this.draw(); }
   recenter(p) { this.view.to(p.x, p.z); this.draw(); }
   pickCenter() {
+    if (this.plan) return;
     this.painter.paint(); // refresh hit targets after a pan, even before the next canvas repaint
     this.pickAt(this.cv.width / 2, this.cv.height / 2, true);
   }
@@ -51,9 +66,10 @@ class BigMap {
     const b = button(t.name); b.append(small(`${t.km} km`));
     b.addEventListener('click', () => this.shown === t && this.picked?.tour ? this.pick(null) : this.showTour(t)); return b;
   }
-  launchChip() {
-    const b = button('△ Launch sites'); $('#mapTours').prepend(b);
-    b.addEventListener('click', () => { this.pick(null); this.search.value = 'launch'; this.search.dispatchEvent(new Event('input')); this.hitList.querySelector('button')?.focus({ preventScroll: true }); });
+  /** A button that looks for all places of a kind. */
+  findChip(name, word) {
+    const b = button(name); $('#mapTours').prepend(b);
+    b.addEventListener('click', () => { this.pick(null); this.search.value = word; this.search.dispatchEvent(new Event('input')); this.hitList.querySelector('button')?.focus({ preventScroll: true }); });
   }
   /** Whether one is riding along this tour. */
   rides(t) { return !!this.guide.on && this.guide.tour === t; }
@@ -82,7 +98,7 @@ class BigMap {
   }
   fillCard(p) {
     const { goButton, pinButton } = this, pinned = this.isPin(p), open = this.opts.open(p.x, p.z), launch = p.kind === 'launch';
-    this.cardName.textContent = p.name; this.cardMeta.textContent = this.about(p, p.kind === 'landmark' && this.seen.has(p.name) && 'Found');
+    this.cardName.textContent = p.name; if (p.playable) this.cardName.append(' ', badge()); this.cardMeta.textContent = this.about(p, p.kind === 'landmark' && this.seen.has(p.name) && 'Found');
     pinButton.hidden = false; pinButton.textContent = pinned ? 'Clear pin' : 'Set pin'; pinButton.classList.toggle('on', pinned);
     goButton.disabled = !open; goButton.textContent = launch ? p.roof ? 'Go to lift' : 'Go to launch' : open ? 'Ride here' : 'Outside city';
     this.waitForJob();
@@ -109,13 +125,13 @@ class BigMap {
   catalog() { const n = this.city.metro.length; if (this.known !== n) { this.known = n; this.places = buildPlaces(this.city); } return this.places; }
   clearSearch() { this.search.value = ''; this.hits = []; this.chosen = -1; this.hint.hidden = false; }
   find() {
-    const q = this.search.value.trim(); this.hits = q ? searchPlaces(this.catalog(), q, /^launch$/i.test(q) ? Infinity : 8, this.me) : []; this.chosen = this.hits.length ? 0 : -1;
+    const q = this.search.value.trim(); this.hits = q ? searchPlaces(this.catalog(), q, /^(launch|underground)$/i.test(q) ? Infinity : 8, this.me) : []; if (/^underground$/i.test(q)) this.hits.sort((a, b) => !!b.playable - !!a.playable); this.chosen = this.hits.length ? 0 : -1;
     this.hint.hidden = !!q; this.listHits();
   }
   listHits() {
     this.hitList.innerHTML = ''; this.hitList.hidden = !this.hits.length;
     this.hits.forEach((p, i) => {
-      const li = document.createElement('li'), b = button(p.name); b.className = i === this.chosen ? 'on' : ''; b.append(small(this.about(p)));
+      const li = document.createElement('li'), b = button(''), name = document.createElement('b'); name.textContent = p.name; if (p.playable) name.append(' ', badge()); b.className = i === this.chosen ? 'on' : ''; b.append(name, small(this.about(p)));
       b.addEventListener('click', () => this.take(p)); li.append(b); this.hitList.append(li);
     });
   }
@@ -161,9 +177,10 @@ class BigMap {
   }
   /** Picks what is drawn at a pixel, or the street there. */
   pickAt(x, y, preview = false) {
+    if (this.plan) return;
     const { view, city, pin, painter } = this, r = view.ratio, close = ([a, b], m) => Math.hypot(a - x, b - y) < m * r, on = (list, m) => list.find(q => close(q, m))?.[2];
     this.hitList.hidden = true;
-    const place = city.launches?.find(s => close(view.scr(s.x, s.z), 14)) ?? on(painter.stops, 16); if (place) return this.pick(place);
+    const place = city.launches?.find(s => close(view.scr(s.x, s.z), 14)) ?? on(painter.stops, 16) ?? on(painter.sites, 15); if (place) return this.pick(place);
     const metro = on(painter.marks, 15); if (metro) return this.visit(metro, metro[4] === 'tram' ? WORDS.tram : 'Metro', preview);
     const dock = this.dockAt(x, y, 22 * r); if (dock) return this.visit(dock, WORDS.bikes, preview);
     this.pick(on(painter.olds, 16) ?? on(painter.finds, 18) ?? (pin && close(view.scr(pin.x, pin.z), 22) ? { ...pin, sub: 'Waypoint' } : this.street(...view.world(x, y))));

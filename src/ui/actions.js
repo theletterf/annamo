@@ -127,7 +127,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
         trip.mode = 'ride';
       } else if (riding()) {
         trip.mode = 'map';
-        game.big.open(game.below.on ? game.below.above() : me);
+        game.big.open(game.below.on ? game.below.above() : me, game.below.plan);
       }
     },
     hide() {
