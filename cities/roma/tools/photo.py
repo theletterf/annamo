@@ -44,10 +44,11 @@ def lay(STORE,im,rect):
 def work(STORE,W):
     im=lay(STORE,cv2.imread(f'{W}/ortho.webp'),json.load(open(f'{W}/ortho.webp.json'))); assert cv2.imwrite(f'{W}/ortho.webp',im,[cv2.IMWRITE_WEBP_QUALITY,90])
 def world(STORE,OUT):
-    path=f'{OUT}/city.json'; city=json.load(open(path)); R,o=city['rect'],city['ortho']; first=cv2.imread(f'{OUT}/ortho-0_0.webp'); r=o['rects'][0]; m=(r[2]-r[0])/first.shape[1]; im=np.zeros((round((R[3]-R[1])/m),round((R[2]-R[0])/m),3),np.uint8)
+    path=f'{OUT}/city.json'; city=json.load(open(path)); R,o=city['rect'],city['ortho']; bare=o.get('bare',()); k=min(n for n in range(len(o['rects'])) if n not in bare); first=cv2.imread(f"{OUT}/ortho-{k%o['nx']}_{k//o['nx']}.webp"); r=o['rects'][k]; m=(r[2]-r[0])/first.shape[1]; im=np.zeros((round((R[3]-R[1])/m),round((R[2]-R[0])/m),3),np.uint8)
     for k,r in enumerate(o['rects']):
+        if k in bare: continue
         p=cv2.imread(f"{OUT}/ortho-{k%o['nx']}_{k//o['nx']}.webp"); v,u=round((r[1]-R[1])/m),round((r[0]-R[0])/m); q=im[v:v+p.shape[0],u:u+p.shape[1]]; q[:]=p[:q.shape[0],:q.shape[1]]
-    city['ortho']=pieces.write_ortho(lay(STORE,im,R),R,OUT); json.dump(city,open(path,'w'),separators=(',',':'),ensure_ascii=False)
+    city['ortho']=pieces.write_ortho(lay(STORE,im,R),R,OUT,tiles=city['tiles']); json.dump(city,open(path,'w'),separators=(',',':'),ensure_ascii=False)
 def tone(STORE,OUT):
     units=survey(OUT)[0]; tree=shapely.STRtree([g for *_,g in units]); found=[]
     for f in sorted(glob.glob(f'{STORE}/*.json')):
