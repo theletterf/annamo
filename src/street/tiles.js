@@ -125,6 +125,22 @@ class Tile {
     return [...first, ...then];
   }
 }
+function startWorker() {
+  const worker=new Worker(new URL('./pavement.worker.js',import.meta.url),{type:'module'});
+  worker.postMessage({terrain:{h:land.h,nx:land.nx,nz:land.nz,x0:land.x0,z0:land.z0,under:land.under,zone:land.zone,rings:land.rings,wall:land.wall}});
+  return worker;
+}
+/** What the worker needs of a tile. */
+const request = (raw,i,j) => ({ox:i*TILE,oz:j*TILE,raised:raw.raised,
+  units:raw.units,setbacks:raw.setbacks,hoods:raw.hoods,
+  land:hasWoods(i,j) ? {edges:raw.edges,pond:raw.pond,green:raw.green,floor:raw.floor,slabs:plan.slabs[i+'_'+j]} : null,
+  edges:(raw.edges??[]).filter(e=>!e[8]),lamps:(raw.lamps??[]).concat((raw.road?.lamps??[]).map(([x,z,,a])=>[x*.1,z*.1,a,0])),border:borders(i,j)});
+/** Adds one lot of what the worker worked out besides the pavement. */
+function gather(state,{roofs,land}) {
+  const extra=state.extra??={roofs:new Map()};
+  for(const [house,plan] of roofs??[]) extra.roofs.set(house,plan);
+  if(land) extra.land=land;
+}
 export class Tiles {
   at = new Map(); files = new Map(); changed = 0; job = null; workerFails = 0;
   constructor(world, list, hi) { this.world = Object.assign(world, { changed: 0, hi, bin: makeBin() }); this.has = new Set(list.map(t => t.join())); this.near = MOBILE?.near ?? (hi ? 480 : 300); this.keep = this.near + (MOBILE ? 175 : 245); }
@@ -145,10 +161,7 @@ export class Tiles {
   prepare(raw,i,j) {
     if (!raw?.raised?.length || this.worker===null) return;
     try {
-      if(!this.worker){
-        const worker=this.worker=new Worker(new URL('./pavement.worker.js',import.meta.url),{type:'module'});
-        worker.postMessage({terrain:{h:land.h,nx:land.nx,nz:land.nz,x0:land.x0,z0:land.z0,under:land.under,zone:land.zone,rings:land.rings,wall:land.wall}});
-      }
+      this.worker??=startWorker();
       // Only one tile builds at a time. Decode the rest of it during triangulation.
       const state={pending:true}, worker=this.worker, id=this.asked=(this.asked??0)+1;
       const fail=(permanent=true)=>{
@@ -164,21 +177,13 @@ export class Tiles {
       // Two answers: the pavement, which the tile waits for, then what it can also work out for itself if it gets there first.
       worker.onmessage=({data})=>{
         if(data.id!==id) return;
-        if(data.extra) {
-          const {roofs,land}=data.extra, extra=state.extra??={roofs:new Map()};
-          for(const [house,plan] of roofs??[]) extra.roofs.set(house,plan);
-          if(land) extra.land=land;
-          return;
-        }
+        if(data.extra) return gather(state,data.extra);
         clearTimeout(timer);
         this.workerFails=0;
         state.data=data;
         state.pending=false;
       };
-      worker.postMessage({id,ox:i*TILE,oz:j*TILE,raised:raw.raised,high:this.world.hi,
-        units:raw.units,setbacks:raw.setbacks,hoods:raw.hoods,
-        land:hasWoods(i,j) ? {edges:raw.edges,pond:raw.pond,green:raw.green,floor:raw.floor,slabs:plan.slabs[i+'_'+j]} : null,
-        edges:(raw.edges??[]).filter(e=>!e[8]),lamps:(raw.lamps??[]).concat((raw.road?.lamps??[]).map(([x,z,,a])=>[x*.1,z*.1,a,0])),border:borders(i,j)});
+      worker.postMessage({id,high:this.world.hi,...request(raw,i,j)});
       return state;
     } catch {
       this.worker?.terminate();
