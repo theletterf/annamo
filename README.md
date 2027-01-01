@@ -126,6 +126,10 @@ A city whose own map knows how high its roads run lists `levels` under `data` in
 
 A city with an `underground.json` gets brown signs in the street, marks on the map and the mode Underground. [docs/underground.md](docs/underground.md) says how to add a place, where the plans come from and what they leave open. The code is in `src/underground/`, next to the metro's in `src/subway/`; `tools/fetch/fetch_underground.py` (step `underground`) builds the files and has to run again after every rebuild of the squares.
 
+### Street containers
+
+Maps know few of the containers for household waste. A city that lists `bins` under `data` in its `rebuild.toml`, and says in `known.json` how it collects its waste, gets estimated ones after every rebuild: `tools/passes/street_bins.py --write` sets banks of them along the kerb, closer together where more people live, and takes away the few parked cars in their way. `bins` holds the square metres of building for each bank (`floor`), what stands in one (`mix`) and the quarters where waste is collected at the door (`without`). Containers from the map stay. An estimated one has a fifth value, 1, in its row. Rome's numbers come from the city's open data: 67,778 containers in 2018, about 153 residents for each bank.
+
 ### A city's metro trains
 
 All cities share the shape of one train (`src/subway/train.js`); `METRO.cars` says how many cars it has and `METRO.trains(line)` gives the coat of a line's trains. Two lines that look alike should get the same object, so that nothing is made twice.

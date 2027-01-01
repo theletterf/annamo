@@ -238,6 +238,12 @@ python tools/world/build_traffic.py {counts}
 """
 
 [[step]]
+name = "bins"
+about = "street containers where no map has them, by how many people live around"
+data = true
+run = "python tools/passes/street_bins.py --write"
+
+[[step]]
 name = "underground"
 about = "places below ground: their signs in the street, and the plans of those one can walk through"
 data = true

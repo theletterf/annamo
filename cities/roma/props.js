@@ -94,6 +94,12 @@ function topBin(_, kind) {
     ...face, ...face.map(g => g.clone().rotateY(Math.PI))]);
 }
 
+/** Containers from further off, a little smaller than those above so that they can stand inside them: `side` and `top` by how they are emptied, and the `bell`.
+    The lids are white: each copy is dyed in its color of WASTE. */
+const binFar = shape => shape === 'bell' ? turned([[.62, .02], [.57, .7], [.43, 1.44], [0, 1.66]], '#fff', 8)
+  : shape === 'side' ? merge([loaf([[.45, .02], [.52, 1.1]], 1.26, '#4a5053'), loaf([[.54, 1.14], [.54, 1.19], [.37, 1.4], [.18, 1.46]], 1.3, '#fff')])
+  : merge([loaf([[.57, .02], [.56, 1]], 1.08, '#8d979e'), loaf([[.54, 1.03], [.4, 1.48], [.12, 1.66]], 1.08, '#fff')]);
+
 /** The basket after the old cast-iron one: ribs, a rim and a low lid, with a pale shield for the city's letters. */
 const basket = () => merge([turned([[.17, 0], [.2, .03], [.2, .08], [.215, .12], [.24, .74], [.27, .77], [.27, .82], [.2, .84], [.2, .7], [0, .7]], IRON, 16),
   ...Array.from({ length: 14 }, (_, i) => rod([0, .13, .219], [0, .73, .243], .013, '#2f3634', .013, 4).rotateY((i + .5) * Math.PI / 7)), box(.13, .16, .012, 0, .5, .25, '#b9b4a4'), box(.09, .025, .006, 0, .5, .258, '#4a5350'),
@@ -109,4 +115,4 @@ const bollards = () => {
 };
 
 /** By the names that src/nature/nature.js asks for. */
-export const PROPS = { bollards, fountain: nasone, lamp, lampFar, lampGlow, bench, shelter, signal, walk, men, bin, topBin, basket };
+export const PROPS = { bollards, fountain: nasone, lamp, lampFar, lampGlow, bench, shelter, signal, walk, men, bin, topBin, binFar, waste: WASTE, basket };
