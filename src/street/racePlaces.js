@@ -3,7 +3,7 @@ import { H } from '../shared/land.js';
    kilometre, and tables with water. Draws nothing, so that the tests can run it. */
 export const TABLE = { long: 6, deep: .76, high: .86 }; // three tables in a row, along the course
 const KEEP = 3.2, GOOD = 4.3; // metres from the line that stay free, and that are enough not to look any further
-const LEG = .55; // how thick an arch is, from its middle
+const LEG = .55, PASS = 2.6; // how thick an arch is, from its middle, and the least metres from the line to its legs
 const OURS = /^(closures|stands|fans)/; // what the race puts up itself
 const rows = (list, n) => Array.from({ length: (list?.length ?? 0) / n }, (_, i) => list.slice(i * n, i * n + n)), rad = degrees => degrees * Math.PI / 180;
 const way = h => ({ ux: Math.cos(rad(h)), uz: Math.sin(rad(h)) });
@@ -20,14 +20,15 @@ export const turned = ({ ux, uz }) => Math.atan2(-ux, -uz);
 /** A place `right` metres to the right of p and `on` metres further along the course. */
 export const from = ({ x, z, ux, uz }, right, on) => [x - uz * right + ux * on, z + ux * right + uz * on];
 
-/** How far one gets from a towards b before a house, a fence or a parapet: 1 all the way. What the race itself puts up has a name and does not count. */
+/** How far one gets from a towards b before a house, a fence or a parapet: 1 all the way. What the race itself puts up does not count, nor do
+    parked cars while there are none. */
 export function open(solid, [ax, az], [bx, bz], y = H(ax, az)) {
   const rx = bx - ax, rz = bz - az, n = Math.ceil(Math.hypot(rx, rz) / 4);
   const g = H(ax, az);
   let first = 1;
   for (let k = 0; k <= n; k++) solid.near(ax + rx * k / n, az + rz * k / n, s => {
     const sx = s[2] - s[0], sz = s[3] - s[1], q = rx * sz - rz * sx;
-    if (OURS.test(s.tag) || Math.abs(q) < 1e-9 || !solid.met(s, y, g)) return;
+    if (OURS.test(s.tag) || s.car && solid.noCars || Math.abs(q) < 1e-9 || !solid.met(s, y, g)) return;
     const u = ((s[0] - ax) * sz - (s[1] - az) * sx) / q, v = ((s[0] - ax) * rz - (s[1] - az) * rx) / q;
     if (u > 0 && u < first && v >= 0 && v <= 1) first = u;
   });
@@ -51,7 +52,7 @@ export function beside(p, solid, deep, half = 0) {
 }
 /** An arch whose legs stand clear of the houses. */
 export function offWalls(p, solid) {
-  const room = (side, far) => Math.max(KEEP, open(solid, [p.x, p.z], from(p, side * (far + LEG), 0), p.y) * (far + LEG) - LEG);
+  const room = (side, far) => Math.max(PASS, open(solid, [p.x, p.z], from(p, side * (far + LEG), 0), p.y) * (far + LEG) - LEG);
   return { ...p, left: room(-1, p.left), right: room(1, p.right) };
 }
 /** The four walls round a thing w metres wide and l long whose middle is `right` of the place p. One sees over them. */

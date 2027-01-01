@@ -5,23 +5,25 @@ import { facing } from './company.js';
 const LANE = 3.6; // metres to each side of the line
 const AHEAD = 150, BEHIND = 75; // metres along the course: whoever is further off comes in again at the other end
 const ROOM = 1.15;
+const WIDE = 5, GAP = 1.5, ROWS = 1.7, FIRST = .8; // runners side by side at the start, and metres from row to row and from the line to the first
+/** The player waits in the middle of the third row, this far behind the line. */
+export const GRID = FIRST + 2 * ROWS;
 
 /** Who runs where. Draws nothing, so that the tests can run it. `free(q)` pushes a runner out of walls, `lift(q)` is the height of the ground. */
 export class Field {
   constructor(line, count, kinds = 1, rnd = Math.random) { Object.assign(this, { line, length: line.at(-1)[2], count, kinds, rnd, list: [] }); }
   #pace(slow, fast) { return slow + (fast - slow) * this.rnd(); }
   #put(q) {
-    const [x, z, dx, dz] = along(this.line, clamp(q.s, 0, this.length));
+    const [x, z, dx, dz] = along(this.line, Math.min(q.s, this.length)); // before the first metre the line goes on straight
     q.x = x - dz * q.w; q.z = z + dx * q.w; q.yaw = facing(dx, dz); q.y = undefined;
   }
-  /** Everybody lines up round the start, and leaves room for the player. */
-  gather(s) {
-    const wide = 5, rows = Math.ceil(this.count / wide);
+  /** Everybody lines up behind the start at s, no further than `reach` metres to each side, and leaves the player's place free. */
+  gather(s, reach = LANE) {
+    const gap = Math.min(GAP, (reach - .25) / (WIDE >> 1)), mine = 2 * WIDE + (WIDE - 1) / 2;
     this.list = Array.from({ length: this.count }, (_, i) => {
-      const row = Math.floor(i / wide), back = (row - rows * .55) * 1.9;
-      const q = { kind: this.rnd() * this.kinds | 0, s: s - back + this.rnd() * .7, w: ((i % wide) - 2) * 1.5 + (this.rnd() - .5) * .5, v: this.#pace(3.2, 4.5), go: 0, ph: this.rnd(), tone: .9 + this.rnd() * .2, h: .95 + this.rnd() * .09, wait: this.rnd() * .9 + Math.max(0, row) * .08 };
-      if (Math.abs(q.s - s) < 1.3 && Math.abs(q.w) < 1) q.w += q.w < 0 ? -1.2 : 1.2;
-      q.s = clamp(q.s, 0, this.length); q.lane = q.w;
+      const place = i < mine ? i : i + 1, row = Math.floor(place / WIDE);
+      const q = { kind: this.rnd() * this.kinds | 0, s: s - FIRST - row * ROWS - this.rnd() * .4, w: ((place % WIDE) - (WIDE >> 1)) * gap + (this.rnd() - .5) * .5, v: this.#pace(3.2, 4.5), go: 0, ph: this.rnd(), tone: .9 + this.rnd() * .2, h: .95 + this.rnd() * .09, wait: this.rnd() * .9 + row * .08 };
+      q.lane = q.w;
       this.#put(q);
       return q;
     });
@@ -71,7 +73,7 @@ export class Field {
   /** The body follows the place on the line, which cuts corners as runners do. */
   #move(q, dt, free, lift) {
     if (q.go > .05) {
-      const [x, z, dx, dz] = along(this.line, clamp(q.s, 0, this.length)), tx = x - dz * q.w, tz = z + dx * q.w, k = 1 - Math.exp(-dt * 3);
+      const [x, z, dx, dz] = along(this.line, Math.min(q.s, this.length)), tx = x - dz * q.w, tz = z + dx * q.w, k = 1 - Math.exp(-dt * 3);
       if (Math.hypot(tx - q.x, tz - q.z) > 14) this.#put(q);
       const was = { x: q.x, z: q.z };
       q.x += (tx - q.x) * k; q.z += (tz - q.z) * k;

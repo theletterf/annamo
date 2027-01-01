@@ -99,8 +99,10 @@ export class RaceStands {
   #slot(more) { const g = new THREE.Group(); g.visible = false; this.g.add(g); return Object.assign(more(g), { g }); }
   #arch() {
     return this.#slot(g => {
-      const board = new Board(1280, 120, banner), body = this.#mesh(new THREE.BufferGeometry(), this.mat, g), floor = this.#mesh(new THREE.BufferGeometry(), this.mat, g, false), faces = [1, -1].map(s => { const m = this.#mesh(new THREE.PlaneGeometry(1, 1), board.mat, g, false); m.rotation.y = s > 0 ? 0 : Math.PI; m.position.z = s * (THICK + .04); return m; });
-      return { board, body, floor, faces };
+      const frame = new THREE.Group(), board = new Board(1280, 120, banner), body = this.#mesh(new THREE.BufferGeometry(), this.mat, frame), floor = this.#mesh(new THREE.BufferGeometry(), this.mat, g, false);
+      const faces = [1, -1].map(s => { const m = this.#mesh(new THREE.PlaneGeometry(1, 1), board.mat, frame, false); m.rotation.y = s > 0 ? 0 : Math.PI; m.position.z = s * (THICK + .04); return m; });
+      g.add(frame);
+      return { frame, board, body, floor, faces };
     });
   }
   #totem() {
@@ -176,15 +178,15 @@ export class RaceStands {
     else if (kind === 'arch') this.#putArch(slot, i, at);
     else this.#putTable(slot, at);
   }
-  #putArch({ g, board, body, floor, faces }, i, at) {
-    const { stages, run } = this.race, end = i && (!run || run.at !== i);
+  /** It leans as the road does from one foot to the other. */
+  #putArch({ g, frame, board, body, floor, faces }, i, at) {
+    const { stages, run } = this.race, end = i && (!run || run.at !== i), { left, right } = at, span = left + right;
     board.say(end ? 'FINISH' : 'START', `km ${(i ? stages[i - 1].to / 1000 : 0).toFixed(1)}`);
     for (const m of [body, floor]) m.geometry.dispose();
-    const height = (x, z) => this.ground.height(...from(at, x, -z)) - g.position.y, down = Math.min(0, height(-at.left, 0), height(at.right, 0));
-    body.geometry = arch(at.left, at.right, this.sides); body.position.y = down;
-    floor.geometry = mats(at.left, at.right, height);
-    const w = at.left + at.right - 2.2;
-    for (const m of faces) { m.scale.set(w, w * 120 / 1280, 1); m.position.x = (at.right - at.left) / 2; m.position.y = HIGH - THICK + down; }
+    const height = (x, z) => this.ground.height(...from(at, x, -z), at.y) - g.position.y, a = height(-left, 0), b = height(right, 0);
+    body.geometry = arch(left, right, this.sides); floor.geometry = mats(left, right, height);
+    frame.rotation.z = Math.atan2(b - a, span); frame.position.y = a + (b - a) * left / span;
+    for (const m of faces) { m.scale.set(span - 2.2, (span - 2.2) * 120 / 1280, 1); m.position.x = (right - left) / 2; m.position.y = HIGH - THICK; }
   }
   #putTable({ body, front, cups, flag }, at) {
     const { side } = at, random = seeded(Math.round(at.x));

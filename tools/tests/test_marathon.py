@@ -66,8 +66,16 @@ def test_arches_signs_and_tables_stand_along_the_course(town,monkeypatch):
     assert [round(a[0]) for a in arches]==[60,310,560] and all(a[2]==0 and a[3]==a[4]>=3.5 for a in arches), 'where stages begin and end'
     assert [round(t[0]) for t in tables]==pytest.approx([210,360,510],abs=21) and all(5<=abs(t[3])<=B.REACH for t in tables) and out['signs']==[]
     assert all(B.clear_of((x,z+d),rows,.5) for x,z,_,d in tables), 'not in a row of barriers'
+def test_an_arch_stands_in_the_middle_of_the_road():
+    assert B.legs(6,6)==pytest.approx((5.65,5.65)) and B.legs(5,8)==pytest.approx((4.65,7.65)), 'as far from one kerb as from the other'
+    left,right=B.legs(5,18); assert left>=3.2 and right<12, 'the runners still pass under it where the road is very wide on one side'
+def test_a_stage_ends_on_a_straight_road_and_its_arch_keeps_off_a_house():
+    course=B.Course.__new__(B.Course); course.P=[(5.*i,0.) for i in range(41)]+[(200.,5.*i) for i in range(1,40)]; course.cells={}; course.own=[(0,0,12)]*80
+    course.trees={'raised':B.STRtree([B.Polygon([(0,-9),(190,-9),(190,-4.6),(0,-4.6)])]),'units':B.STRtree([B.Polygon([(100,3.5),(120,3.5),(120,20),(100,20)])])}
+    a,mid,b=B.ends_of(course,2); assert (a,b)==(0,79) and 30<=mid<=37
+    assert course.road(33)==[6,6] and course.road(22)==[6,3.2] and course.kerbs(22)==[4.75,B.LEAST]
 def test_a_sign_goes_to_the_other_side_where_barriers_are():
-    course=B.Course.__new__(B.Course); course.P=[(5.*i,0.) for i in range(60)]; course.cells={}; course.room=[[5,5]]*60
+    course=B.Course.__new__(B.Course); course.P=[(5.*i,0.) for i in range(60)]; course.cells={}; course.room=[[5,5]]*60; course.own=[(0,0,10)]*60
     for i,p in enumerate(course.P): course.cells.setdefault((p[0]//40,p[1]//40),[]).append(i)
     wall=lambda z:(150,z,0,60); at=lambda f:B.spot(course,150,lambda r:r+1,f)
     assert at([])==(150,0,0,6) and at([wall(6)])==(150,0,0,-6) and at([wall(6),wall(-6)]) is None

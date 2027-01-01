@@ -1,4 +1,5 @@
 import { Closures } from '../traffic/closures.js';
+import { GRID } from '../people/field.js';
 import { dressRunners, Runners } from '../people/runners.js';
 import { spectators } from '../people/spectators.js';
 import { Marathon, long } from '../player/marathon.js';
@@ -81,7 +82,7 @@ class MarathonMode {
     act.menu();
     this.seen ??= trip.view;
     trip.view = 2; // from above, to see the field
-    const { x, z, yaw } = this.race.place(this.race.stages[which].from);
+    const { x, z, yaw } = this.race.grid(which, GRID);
     await this.game.journeys.jump([x, z, `Stage ${which + 1}`], { yaw });
     await this.dress();
     if (this.on) this.ready(which);
@@ -95,7 +96,7 @@ class MarathonMode {
     stage.limit.keep(this.shield, ['Stay on the course', 'The streets beyond are closed for the race']);
     this.at = race.run.s;
     this.begun = true;
-    this.others?.gather(this.at);
+    this.others?.gather(this.at, race.gates[which] - 1); // between the legs of the arch
     this.count = 0;
     me.legs = race.legs;
     this.show();

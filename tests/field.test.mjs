@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Field } from '../src/people/field.js';
+import { Field, GRID } from '../src/people/field.js';
 import { FRESH, Marathon } from '../src/player/marathon.js';
 import { along } from '../src/shared/line.js';
 import { world } from './support.mjs';
@@ -14,14 +14,19 @@ function race(at, seconds, watch = () => {}, count = 40) {
   const { line, stages } = new Marathon(plan), field = new Field(line, count, 10, rnd), from = stages[at].from;
   field.gather(from);
   for (let t = 0; t < seconds; t += .1) {
-    const running = t > 3, s = from + Math.max(0, t - 3) * FRESH.walk, [x, z] = along(line, s);
-    field.step(.1, s, running, { x, z, v: running ? FRESH.walk : 0 }, open);
+    const running = t > 3, s = from - GRID + Math.max(0, t - 3) * FRESH.walk, [x, z] = along(line, s);
+    field.step(.1, Math.max(from, s), running, { x, z, v: running ? FRESH.walk : 0 }, open);
     watch(field.list, s, t, { x, z });
   }
   return field;
 }
-test('everybody waits for the start, and nobody stands on the player', () => {
-  race(2, 3, (list, s, t, me) => list.forEach(q => { assert.equal(q.go, 0); assert.ok(Math.hypot(q.x - me.x, q.z - me.z) > .6); }));
+test('everybody waits behind the start, and nobody stands on the player', () => {
+  for (const at of [0, 2, 11]) race(at, 3, (list, s, t, me) => list.forEach(q => { assert.equal(q.go, 0); assert.ok(q.s < s + GRID - .5, 'behind the line'); assert.ok(Math.hypot(q.x - me.x, q.z - me.z) > .6); }));
+});
+test('in a narrow street the rows stay between the legs of the arch', () => {
+  const { line } = new Marathon(plan), field = new Field(line, 40, 10, rnd);
+  field.gather(1000, 2.2);
+  assert.ok(field.list.every(q => Math.abs(q.w) <= 2.2));
 });
 test('all are off soon after the start, and the field stays round the player', () => {
   let overtakes = 0; const before = new Map();
@@ -52,7 +57,7 @@ test('they stay on the course and seldom run through each other', () => {
   assert.ok(close / all < .002, `${close} of ${all}`);
 });
 test('at the ends of the course nobody runs off the line', () => {
-  for (const at of [0, 11]) race(at, 60, list => list.forEach(q => assert.ok(Number.isFinite(q.x + q.z + q.yaw) && q.s >= 0)));
+  for (const at of [0, 11]) race(at, 60, list => list.forEach(q => assert.ok(Number.isFinite(q.x + q.z + q.yaw) && q.s > -25)));
   const m = new Marathon(plan), field = new Field(m.line, 30, 10, rnd);
   field.gather(m.length - 20);
   for (let t = 0; t < 60; t += .1) field.step(.1, m.length - 5, true, { ...m.place(m.length - 5), v: 0 }, open);
