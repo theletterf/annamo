@@ -21,7 +21,9 @@ mat4 stand(int r){ ivec4 b=ivec4(skinIndex+.5); mat4 m=boneAt(b.x,r)*skinWeight.
 void main(){
   vUv=uv; vPane=iP+vec4(modelMatrix[3].xyz,0.); vN=iN; vY=iY; vLight=iW.z;
   // Seen from behind its wall, nobody is drawn at all.
+  #ifndef CAR_PEOPLE
   if(dot(cameraPosition.xz-vPane.xz,iN.xy)<=0.){ gl_Position=vec4(0.,0.,2.,1.); return; }
+  #endif
   float f=fract(iW.x)*uFrames, a=floor(f); int o=int(iW.y+.5)*int(uFrames), i=int(a), j=int(mod(a+1.,uFrames));
   mat4 S=stand(o+i)*(1.-f+a)+stand(o+j)*(f-a);
   mat4 M=modelMatrix*instanceMatrix*S;
@@ -35,6 +37,11 @@ uniform sampler2D map; uniform mat4 projectionMatrix;
 varying vec2 vUv; varying vec3 vAt,vNormal; flat varying vec4 vPane; flat varying vec3 vN; flat varying vec2 vY; flat varying float vLight;
 #include <fog_pars_fragment>
 void main(){
+  #ifdef CAR_PEOPLE
+  vec4 skin=texture2D(map,vUv); if(skin.a<.4) discard;
+  float lit=.5+.5*abs(dot(normalize(vNormal),normalize(cameraPosition-vAt+vec3(0.,2.,0.))));
+  gl_FragColor=vec4(skin.rgb*lit*vLight*vec3(1.,.93,.84),(1.+length(cameraPosition-vPane.xyz)*5.)/255.);
+  #else
   vec3 d=vAt-cameraPosition, n=vec3(vN.x,0.,vN.y);
   float t=dot(vPane.xyz-cameraPosition,n)/dot(d,n);
   if(t<0. || t>1.) discard;
@@ -55,6 +62,7 @@ void main(){
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
+  #endif
 }`;
 
 /** The open shops with a room behind them, the nearest first. */
@@ -74,21 +82,12 @@ function doing(seed) { return seed < .25 ? PHONE : seed < .5 ? TALK : WAIT; }
 function moving(c) { return c.e && !c.board && !c.inside && c.y !== undefined; }
 /** Whether somebody sits in this seat: the driver always. */
 function taken(who, i, bench) { const one = hash(who * 4096 | 0, i, 31); return i === 0 || (i === 1 ? one <= .36 : bench && one <= .2); }
-/** From the car's own axes to the city's. */
-const inCar = (c, x, z) => [c.x + Math.cos(c.yaw) * x + Math.sin(c.yaw) * z, c.z - Math.sin(c.yaw) * x + Math.cos(c.yaw) * z];
-/** The two sides of a car and its windscreen. */
-function carPanes(c, wide, { roof, head, sill, rear }) {
-  const sn = Math.sin(c.yaw), cs = Math.cos(c.yaw), band = { low: c.y + sill + .07, high: c.y + roof - .07 }, side = wide / 2 + .02, middle = (head - .4 + rear) / 2;
-  const at = (x, z) => { const [X, Z] = inCar(c, x, z); return { x: X, z: Z, ...band }; };
-  const panes = [-1, 1].map(s => ({ ...at(s * side, middle), nx: cs * s, nz: -sn * s, half: (rear - head + .4) / 2 - .06 }));
-  return [...panes, { ...at(0, head - .8), nx: -sn, nz: -cs, half: .62 }];
-}
-
 export class BehindGlass {
-  constructor(scene) { this.g = new THREE.Group(); scene.add(this.g); this.k = null; }
+  constructor(scene, cars = false) { this.scene = scene; this.cars = cars; this.g = new THREE.Group(); scene.add(this.g); this.k = null; }
   make() {
     this.material = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, fog: true, side: THREE.DoubleSide,
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog]) });
+    if (this.cars) this.material.defines = { CAR_PEOPLE: 1 };
     Object.assign(this.material.uniforms, { tBone: { value: CROWD.bones }, uFrames: { value: CROWD.frames }, map: { value: CROWD.map } });
     this.k = CROWD.list.slice(0, variants).map(p => {
       const body = p.lods[1], g = new THREE.BufferGeometry(); for (const a in body.attributes) g.setAttribute(a, body.attributes[a]); g.setIndex(body.index);
@@ -97,12 +96,20 @@ export class BehindGlass {
       return { mesh, ...more };
     });
   }
-  /** One body at (x, y, z), behind the window `pane`: { x, z, nx, nz, half, low, high, pillars }. */
+  /** In car coordinates for a rider, otherwise in world coordinates behind a pane. */
   put(x, y, z, yaw, pose, seed, light, pane) {
     const w = this.body(seed), q = this.k[w], i = q.mesh.count; if (i >= MOST) return;
-    this.m.makeRotationY(yaw).setPosition(x - this.g.position.x, y, z - this.g.position.z); q.mesh.setMatrixAt(i, this.m);
+    if (this.cars) {
+      this.m.makeTranslation(x, y, z).premultiply(pane.seatFrame);
+      this.m.elements[12] -= this.g.position.x;
+      this.m.elements[14] -= this.g.position.z;
+    } else this.m.makeRotationY(yaw).setPosition(x - this.g.position.x, y, z - this.g.position.z);
+    q.mesh.setMatrixAt(i, this.m);
     q.iW.setXYZ(i, seed % 1, poseRow(pose, w, CROWD.list.length), light);
-    q.iP.setXYZW(i, pane.x - this.g.position.x, 0, pane.z - this.g.position.z, pane.half); q.iN.setXYZ(i, pane.nx, pane.nz, pane.pillars ?? 0); q.iY.setXY(i, pane.low, pane.high);
+    if (this.cars) q.iP.setXYZW(i, pane.x - this.g.position.x, pane.y, pane.z - this.g.position.z, 0);
+    else {
+      q.iP.setXYZW(i, pane.x - this.g.position.x, 0, pane.z - this.g.position.z, pane.half); q.iN.setXYZ(i, pane.nx, pane.nz, pane.pillars ?? 0); q.iY.setXY(i, pane.low, pane.high);
+    }
     q.mesh.count++;
   }
   clear() { for (const q of this.k ?? []) { q.mesh.count = 0; q.mesh.visible = false; } }
@@ -134,6 +141,7 @@ export class BehindGlass {
   }
   /** In the street: `quiet` leaves nobody at all. */
   update(me, near, world, quiet) {
+    if (this.riders) this.riders.scene.visible = false;
     if (!me) return this.clear(); // the whole street is being emptied
     if (!this.begin(me)) return;
     const hour = world.hour ?? 17;
@@ -181,22 +189,29 @@ export class BehindGlass {
   driving(me, traffic, hour) {
     if (!traffic?.cars || traffic.off || traffic.quiet) return;
     const light = hour < 7.5 || hour > 20 ? .2 : .45;
+    if (!this.riders) {
+      this.scene.carPeople = new THREE.Scene();
+      this.riders = new BehindGlass(this.scene.carPeople, true);
+    }
+    const riders = this.riders;
+    if (!riders.begin(me)) return;
     for (const c of traffic.cars) {
       if (!moving(c) || Math.abs(c.x - me.x) > NEAR || Math.abs(c.z - me.z) > NEAR) continue;
       const kind = traffic.kinds[c.m], cab = kind?.geos[0]?.attributes.cab;
-      if (cab) this.car(c, kind.w, cab, light);
+      if (cab && c.seatFrame) riders.car(c, cab, light);
     }
+    riders.end();
+    riders.scene.visible = riders.k.some(q => q.mesh.visible);
   }
   /** The seats are those the car's own windows show (traffic/carSeats.js). */
-  car(c, wide, cab, light) {
-    const roof = cab.getX(0) / 80, head = cab.getY(0) / 80 - 1.6, sill = cab.getZ(0) / 80, rear = cab.getW(0) / 80 - 1.6, eye = roof - .2, bench = rear - head > 1.05;
-    const who = ((c.c[0] * 57) % 1 + 1) % 1, panes = carPanes(c, wide, { roof, head, sill, rear });
+  car(c, cab, light) {
+    const roof = cab.getX(0) / 80, head = cab.getY(0) / 80 - 1.6, rear = cab.getW(0) / 80 - 1.6, eye = roof - .2, bench = rear - head > 1.05;
+    const who = ((c.c[0] * 57) % 1 + 1) % 1;
     for (let i = 0; i < 4; i++) {
       if (!taken(who, i, bench)) continue;
-      const x = i === 0 || i === 2 ? -.36 : .36, z = head + (i > 1 ? .9 : 0), seed = hash(who * 4096 | 0, i, 32), up = c.y + eye - hash(who * 4096 | 0, i, 33) * .05;
-      const [X, Z] = inCar(c, x, z);
-      // who sits behind is not seen through the windscreen
-      for (const pane of i > 1 ? panes.slice(0, 2) : panes) this.seated(X, up, Z, c.yaw, seed, light, pane);
+      const x = i === 0 || i === 2 ? -.36 : .36, z = head + (i > 1 ? .9 : 0), seed = hash(who * 4096 | 0, i, 32), height = eye - hash(who * 4096 | 0, i, 33) * .05;
+      const [up, ahead] = this.eyes(seed);
+      this.put(x, height - up, z + ahead, 0, SIT, seed, light, c);
     }
   }
   vehicle(id, shape, frames, light) {

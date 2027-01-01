@@ -1,3 +1,4 @@
+import { drawCarPeople } from './carPeople.js';
 import {MOBILE} from '../shared/detail.js';
 import { THREE, clamp } from '../shared/util.js';
 import { behind } from './behind.js';
@@ -115,7 +116,7 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
       fit(); const u = m => m.uniforms, jump = seen.distanceTo(cam.position) > 9 + 60 * dt || Math.abs(cam.fov - fov) > 9; if (jump) n = 0; seen.copy(cam.position); fov = cam.fov; k++;
       cam.updateMatrixWorld(); VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const inv = A.copy(cam.projectionMatrixInverse);
       if (hi) { const i = k % 8 + 1; cam.setViewOffset(w, h, halton(i, 2) - .5, halton(i, 3) - .5, w, h); }
-      renderer.setRenderTarget(main); renderer.clear(); renderer.render(scene, cam); if (hi) cam.clearViewOffset();
+      renderer.setRenderTarget(main); drawCarPeople(renderer, scene, cam); renderer.clear(); renderer.render(scene, cam); if (hi) cam.clearViewOffset();
       const D = main.depthTexture;
       if (hi) { const q = u(ao); q.tD.value = D; q.uInv.value.copy(inv); q.uPx.value.set(1 / w, 1 / h); q.uT.value = k % 16; q.uK.value = .5 / Math.tan(cam.fov * Math.PI / 360); run(ao, shade[0]); const b = u(blur); b.tA.value = shade[0].texture; b.uD.value.set(2 / w, 0); run(blur, shade[1]); b.tA.value = shade[1].texture; b.uD.value.set(0, 2 / h); run(blur, shade[0]); }
       { const q = u(lay); q.uProj.value.copy(cam.projectionMatrix); q.tB.value = chain[Math.min(1, chain.length - 1)].texture; q.tC.value = main.texture; q.tD.value = D; q.tA.value = hi ? shade[0].texture : null; q.uAO.value = hi ? this.tune.shade : 0; q.uInv.value.copy(inv); q.uCam.value.copy(cam.matrixWorld); q.uSun.value.copy(sky.dir); q.uAir.value.copy(sky.air); run(lay, laid); }
@@ -240,6 +241,7 @@ function mobilePicture(renderer,scene,cam,shadersFor){
         city.dispose();
       }
       renderer.setRenderTarget(city);
+      drawCarPeople(renderer, scene, cam);
       behind.begin(cam,H(cam.position.x,cam.position.z));
       renderer.render(scene,cam);
       behind.end();

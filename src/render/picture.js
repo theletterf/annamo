@@ -1,3 +1,4 @@
+import { drawCarPeople } from './carPeople.js';
 import { MOBILE } from '../shared/detail.js';
 import { powered } from '../shared/aircraft.js';
 import { THREE } from '../shared/util.js';
@@ -77,6 +78,7 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
       renderer.crowd?.update();
       if (post) return post.draw(me, dt, dark());
       renderer.setRenderTarget(null);
+      drawCarPeople(renderer, scene, cam);
       renderer.render(scene, cam);
     }
   };
