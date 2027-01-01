@@ -103,6 +103,9 @@ export class BehindGlass {
     q.iP.setXYZW(i, pane.x - this.g.position.x, 0, pane.z - this.g.position.z, pane.half); q.iN.setXYZ(i, pane.nx, pane.nz, pane.pillars ?? 0); q.iY.setXY(i, pane.low, pane.high);
     q.mesh.count++;
   }
+  clear() { for (const q of this.k ?? []) { q.mesh.count = 0; q.mesh.visible = false; } }
+  /** Somebody to make the shader with before the ride starts, so that the first window does not hold it up. See rehearse() in warm.js. */
+  one() { return this.begin({ x: 0, z: 0 }) ? [new THREE.InstancedMesh(this.k[0].mesh.geometry, this.material, 1)] : []; }
   /** Starts a new round of put() about `me`. False where nobody can be drawn this way. */
   begin(me) {
     if (RETRO || drawnNatively() || !CROWD.list.length) return false;
@@ -129,6 +132,7 @@ export class BehindGlass {
   }
   /** In the street: `quiet` leaves nobody at all. */
   update(me, near, world, quiet) {
+    if (!me) return this.clear(); // the whole street is being emptied
     if (!this.begin(me)) return;
     const hour = world.hour ?? 17;
     if (!quiet) { this.shops(me, near, hour); this.aboard(me, world.traffic, hour); this.driving(me, world.traffic, hour); }

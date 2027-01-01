@@ -382,5 +382,7 @@ class StreetLife {
 /** Returns the step that walkers.js takes with its own. */
 export function streetLife(scene,ground,tiles,hi){
   const life=new StreetLife(scene,ground,tiles,hi);
-  return (me,crowd,feet,quiet,also)=>life.update(me,crowd,feet,quiet,also);
+  const step=(me,crowd,feet,quiet,also)=>life.update(me,crowd,feet,quiet,also);
+  step.cast=()=>life.inside.one();
+  return step;
 }
