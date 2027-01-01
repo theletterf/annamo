@@ -166,11 +166,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 2 # the merge and the commit under it
-      - name: Is the game touched?
+      - &touched
+        name: Is the game touched?
         id: game
         run: |
           git diff --quiet HEAD^1 HEAD -- src cities public index.html vite.config.js package.json package-lock.json \
-            tools/city.mjs tools/assets/models tools/checks/browser.mjs tools/checks/speed_check.mjs tools/checks/speed_table.mjs ||
+            tools/city.mjs tools/assets/models tools/checks/browser.mjs tools/checks/speed_check.mjs tools/checks/speed_table.mjs \
+            tools/checks/fps_check.mjs tools/checks/ride_along.mjs ||
             echo "touched=true" >> "$GITHUB_OUTPUT"
       - if: steps.game.outputs.touched
         uses: actions/setup-node@v7
@@ -198,7 +200,56 @@ jobs:
       - if: steps.compare.outcome == 'failure'
         run: echo "::warning::The speed of $CITY could not be compared. This does not hold anything up."
 
+  # Frames per second before and after, on a Mac, as GitHub's other machines have no graphics card (tools/checks/fps_check.mjs).
+  # It takes longer than all the rest and only informs, like the job above. Nothing waits for it but its own part of the comment.
+  fps:
+    if: github.event_name == 'pull_request' && !github.event.repository.private
+    name: fps (${{ matrix.city }})
+    strategy:
+      fail-fast: false
+      matrix:
+        city: [barcelona, roma]
+    runs-on: macos-26
+    timeout-minutes: 35
+    continue-on-error: true
+    outputs: # one for each city; a job fills in only its own
+      barcelona: ${{ steps.compare.outputs.barcelona }}
+      roma: ${{ steps.compare.outputs.roma }}
+    env:
+      CITY: ${{ matrix.city }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - *touched
+      - if: steps.game.outputs.touched
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - name: Compare
+        id: compare
+        if: steps.game.outputs.touched
+        continue-on-error: true
+        timeout-minutes: 30
+        run: |
+          base="$RUNNER_TEMP/base"
+          git worktree add --detach "$base" HEAD^1
+          npm ci --no-audit --no-fund
+          # Another version of a library is part of what is compared.
+          if cmp -s package-lock.json "$base/package-lock.json"; then ln -s "$PWD/node_modules" "$base/node_modules"
+          else (cd "$base" && npm ci --no-audit --no-fund); fi
+          npx vite build
+          (cd "$base" && npx vite build)
+          out=dist; [ "$CITY" = barcelona ] || out="dist-$CITY"
+          npm run check:fps -- --base="$base/$out" --out="$RUNNER_TEMP/fps.md"
+          cat "$RUNNER_TEMP/fps.md" >> "$GITHUB_STEP_SUMMARY"
+          { echo "$CITY<<END_OF_TABLE"; cat "$RUNNER_TEMP/fps.md"; echo END_OF_TABLE; } >> "$GITHUB_OUTPUT"
+      - if: steps.compare.outcome == 'failure'
+        run: echo "::warning::The frames per second of $CITY could not be compared. This does not hold anything up."
+
   # One comment on the pull request, renewed with every push. Apart, like the report above, for the right to write.
+  # It comes as soon as the first tables are there; fps-report writes it again once the frames per second are known.
   speed-report:
     if: >-
       !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -210,9 +261,11 @@ jobs:
     permissions:
       pull-requests: write
     steps:
-      - continue-on-error: true
+      - &comment
+        continue-on-error: true
         run: |
           mark="<!-- speed check -->"
+          [ -n "$FPS_BARCELONA$FPS_ROMA" ] || FPS_BARCELONA="Still being measured. It takes about a quarter of an hour; if this stays, it failed."
           body="$mark
           ## Speed check
 
@@ -220,7 +273,15 @@ jobs:
 
           $ROMA
 
-          Half a minute along the street of the speed test with Mobile settings, for ${COMMIT:0:7}. There is no graphics card here, so nothing is drawn: this is the game's own work and what it asks of the card, not frames per second. For those, open the preview with \`?bench\` on a phone. It never blocks a merge."
+          Half a minute along the street of the speed test with Mobile settings, for ${COMMIT:0:7}. Nothing is drawn here: this is the game's own work and what it asks of the graphics card.
+
+          ## Frames per second
+
+          $FPS_BARCELONA
+
+          $FPS_ROMA
+
+          The same ride on one of GitHub's Macs, both builds by turns. Each frame is drawn to its end before the next, and the machine is shared, so only the two columns can be compared with each other. Differences up to 6% are noise. For the speed on a phone, open the preview there with \`?bench\`. None of this ever blocks a merge."
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments?per_page=100" --paginate \
             --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- speed check -->"))) | .id' | head -1)
           if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" --silent
@@ -231,6 +292,21 @@ jobs:
           COMMIT: ${{ github.event.pull_request.head.sha }}
           BARCELONA: ${{ needs.speed.outputs.barcelona }}
           ROMA: ${{ needs.speed.outputs.roma }}
+          FPS_BARCELONA: ${{ needs.fps.outputs.barcelona }}
+          FPS_ROMA: ${{ needs.fps.outputs.roma }}
+
+  fps-report:
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+      && (needs.fps.outputs.barcelona != '' || needs.fps.outputs.roma != '')
+    needs: [speed, fps, speed-report]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      pull-requests: write
+    steps:
+      - *comment
 
   # Every commit on main gets a release after the checks pass, or at once while the repository is private.
   release:
