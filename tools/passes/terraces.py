@@ -15,6 +15,7 @@ Walks     The long islands of pavement between two roadways, the ramblas: `walks
 May be run again: it lays everything anew. Afterwards run tools/passes/clear_lanes.py --write and tools/passes/build_lamps.py."""
 from repo import ROOT,known,own,world
 from finished import Squares
+from rails import rails
 from overture import name,rows
 from tiles import ground_edges,origin,outlines,own_side,run,steps,tile_of,way
 import collections as C,json,math,os,re,subprocess,sys
@@ -51,12 +52,8 @@ def kiosks():
         if not any(math.hypot(x-a,z-b)<20 for a,b,*_ in out): out.append((round(x,1),round(z,1),k,most))
     return out
 SOLD=[('newspaper_and_magazines_store','kiosk'),('florist','flowers_and_gifts_store','floral_designer','kiosk')]   # Overture's categories, by kind
-def rails():
-    if not os.path.exists(WORLD+'tram.json'): return []
-    js="import {readFileSync} from 'node:fs';import {tramNetwork} from './src/transit/tramNetwork.js';const {timetable}=tramNetwork(JSON.parse(readFileSync(process.argv[1])));console.log(JSON.stringify(timetable.paths.map(p=>p.flatMap(q=>[q[0],q[1]]))))"
-    return [np.array(p).reshape(-1,2) for p in json.loads(subprocess.check_output(['node','--input-type=module','-e',js,WORLD+'tram.json'],cwd=ROOT))]
 METRO=json.load(open(WORLD+'metro.json')); PLATFORMS=json.load(open(WORLD+'platforms.json'))
-RAILS=rails(); SIZE=dict(bench=.9,rack=1.8,bus=2.6,flag=1.6,fount=.7,basket=.3,signal=.3,bins=.9)
+RAILS=rails(WORLD); SIZE=dict(bench=.9,rack=1.8,bus=2.6,flag=1.6,fount=.7,basket=.3,signal=.3,bins=.9)
 
 ISLES=[]; SIDE=4.3     # the middles of the ramblas, and how much of either side is for trees, tables and kiosks
 def isles():
