@@ -26,7 +26,7 @@ test('every small picture was made from the large one as it is now', () => {
   assert.ok(list.length > 10);
   for (const [f, mark] of list) {
     assert.equal(createHash('sha256').update(file(f)).digest('hex').slice(0, 16), mark, `${f} has changed: run tools/assets/small.py`);
-    const small = f.startsWith('src/tex/') ? f.replace('tex/', 'tex/small/') : f.replace('.webp', '_small.webp');
+    const small = f.includes('/tex/') ? f.replace('tex/', 'tex/small/') : f.replace('.webp', '_small.webp');
     assert.ok(file(small).length < file(f).length / 2, small);
   }
 });

@@ -11,6 +11,8 @@ export const STORE = 'roma.';
 export const LATITUDE = 41.9;
 /** Stone pines here are old ones, far taller than a young street tree. */
 export const PINE_SIZE = 1.35;
+/** Metres of roof in tex/roofTiles.webp. */
+export const ROOF_SIZE = 2.5;
 export const CLOCK = { timeZone: 'Europe/Rome', holidays: '1-1 1-6 4-25 5-1 6-2 6-29 8-15 11-1 12-8 12-25 12-26'.split(' ') };
 export const WORDS = {
   towards: 'Direzione', next: 'Prossima fermata', nextStop: 'Prossima fermata', last: 'Capolinea', exit: 'Uscita', bikes: 'Bike sharing', edge: 'The prototype ends here',
