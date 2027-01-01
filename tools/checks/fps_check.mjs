@@ -15,6 +15,9 @@ import {fpsTable,typical} from './speed_table.mjs';
 const TURNS=12, TURN=25, STEP=100; // 300 frames, 100 ms of the ride apart
 const ROUNDS=+(value('rounds') ?? 8), TRIES=3; // who opens and who goes first changes every round: four rounds have every order
 
+/** Chrome once never answered when asked to close on GitHub's Macs, and a finished test was lost. So nobody waits for it longer than this. */
+const closing=thing=>Promise.race([thing.close().catch(()=>{}),new Promise(ok=>setTimeout(ok,10e3))]);
+
 /** The graphics card that the browser draws with. Without one there is nothing to measure. */
 async function card(browser) {
   const page=await browser.newPage();
@@ -63,7 +66,7 @@ async function round(browser,sides,r) {
       if(p.wrong.length) throw Error(p.wrong.join('\n'));
     }
     return sides.map(side=>pages.get(side).frames);
-  } finally { await Promise.all(contexts.map(c=>c.close().catch(()=>{}))); }
+  } finally { await Promise.all(contexts.map(closing)); }
 }
 
 const city=chosen(), {facts}=await load(city), base=value('base');
@@ -84,5 +87,5 @@ try {
   const text=fpsTable(facts.CITY,of(sides[0]),of(sides[1]));
   console.log('\n'+text); if(value('out')) writeFileSync(value('out'),text+'\n');
 } catch(e) { failed=true; console.error(e.message); }
-await browser.close().catch(()=>{});
+await closing(browser);
 process.exit(failed ? 1 : 0);
