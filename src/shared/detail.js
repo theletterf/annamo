@@ -16,13 +16,17 @@ export function budget(width,height,cores,memory){
 }
 const touch=globalThis.matchMedia?.('(pointer: coarse)').matches;
 const address=new URLSearchParams(globalThis.location?.search), asked=address.get('q'), stored=kept();
-export const DETAIL=pickDetail(asked,stored,touch);
 /** Did somebody pick it, in the menu or the address? */
 export const CHOSEN=!!chosen(asked,stored);
+/** Did the last ride end in a fault (lighter.js)? A computer that is switched off also cuts a ride off, so there only a lost picture counts. */
+const AFTER_FAULT=wary(touch && crash.cutOff) && !CHOSEN && !address.has('bench');
+/** Does a computer draw as Lighter, because it lost the picture? */
+export const SPARED=AFTER_FAULT && !touch;
+export const DETAIL=SPARED ? 'low' : pickDetail(asked,stored,touch);
 /** What a phone draws. main.js may still make it lighter (lighter.js) before the city is built. */
 export const MOBILE=DETAIL==='mobile' ? budget(innerWidth,innerHeight,navigator.hardwareConcurrency,navigator.deviceMemory) : null;
-/** Does a phone start with smaller pictures, because the last ride ended in a fault (lighter.js)? `?lighter` shows how that looks. */
-export const FAULT=!!MOBILE && (address.has('lighter') || wary(crash.cutOff) && !CHOSEN && !address.has('bench'));
+/** Does a phone start with smaller pictures, because of a fault? `?lighter` shows how that looks. */
+export const FAULT=!!MOBILE && (address.has('lighter') || AFTER_FAULT);
 /** Does the start fetch only what it needs, because the line is slow? `?slow` shows how that looks, and the speed test never does. */
 export const SLOW=address.has('slow') || !address.has('bench') && slowLine(globalThis.performance?.getEntriesByType?.('resource') ?? [],globalThis.navigator?.connection);
 /** Does a phone take the pictures of half the size (tools/assets/small.py)? */

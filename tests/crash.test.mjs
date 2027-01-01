@@ -20,13 +20,14 @@ function fakePage(kept = new Map()) {
 test('says each fault once, at most five a visit, with the place only roughly', () => {
   const page = fakePage(), crash = makeReporter('/report', page, 'v1');
   crash.ride(() => ({ quality: 'Mobile', mode: 'ride', x: 1234, z: -567 }));
+  crash.drawsWith('Some card');
   const error = new Error('broke');
   page.heard.error({ error });
   page.heard.error({ error });
   page.heard.error({ error, filename: 'chrome-extension://x/y.js' });
   page.heard.unhandledrejection({ reason: { name: 'NotAllowedError' } });
   assert.equal(page.sent.length, 1);
-  assert.deepEqual([page.sent[0].kind, page.sent[0].x, page.sent[0].z, page.sent[0].version], ['error', 1200, -600, 'v1']);
+  assert.deepEqual([page.sent[0].kind, page.sent[0].x, page.sent[0].z, page.sent[0].version, page.sent[0].card], ['error', 1200, -600, 'v1', 'Some card']);
   for (let i = 0; i < 10; i++) crash.report('error', new Error('other ' + i));
   assert.equal(page.sent.length, 5);
 });
