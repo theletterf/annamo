@@ -1,4 +1,4 @@
-import {attribute,vec2,vec3,uniform,uniformArray,positionWorld,cameraPosition,normalWorld,texture,mix,smoothstep,step,uv,materialColor,hash,diffuseColor,positionGeometry} from 'three/tsl';
+import {varying,attribute,vec2,vec3,uniform,uniformArray,positionWorld,cameraPosition,normalWorld,texture,mix,smoothstep,step,uv,materialColor,hash,diffuseColor,positionGeometry} from 'three/tsl';
 
 function rooms(m,roomPhotos,night,cell,id,shop,kind,pane,code){
   const found=roomPhotos();
@@ -29,7 +29,9 @@ function rooms(m,roomPhotos,night,cell,id,shop,kind,pane,code){
   m.emissiveNode=mix(flat,store,shop).mul(light).mul(pane);
 }
 export function facades(m,{s,layout,night,kinds,roomPhotos}){
-  const f=attribute('fuv','vec2'), l=attribute('fl','vec4');
+  const f=attribute('fuv','vec2');
+  // One value for a whole wall, as WebGL's flat varying: blended across it, a hair's difference makes another random room in every dot.
+  const l=varying(attribute('fl','vec4')).setInterpolation('flat','either');
   const id=hash(l.z.add(f.x.floor().mul(157)).add(f.y.floor().mul(97)).abs().toUint());
   const shop=step(layout.store-.5,l.x).mul(step(layout.plain-.5,l.x).oneMinus());
   const layer=l.x.add(id.mul(l.y.max(1)).floor().mul(shop.oneMinus())).clamp(0,s.n-1).toInt();

@@ -5,6 +5,8 @@ import {pass,screenUV,vec2,vec4,textureSize} from 'three/tsl';
 import {bloom} from 'three/addons/tsl/display/BloomNode.js';
 import {ao} from 'three/addons/tsl/display/GTAONode.js';
 import {makeCrowd,OWN} from './gpuCrowd.js';
+import {CSMShadowNode} from 'three/addons/csm/CSMShadowNode.js';
+import {makeFilm} from './gpuFilm.js';
 
 // One rear view shared by the two mirrors. Keep it out of its own pass.
 export function rearView(renderer,scene,hi){
@@ -36,6 +38,15 @@ export function finish(renderer,scene,cam,hi){
   const crowd=new URLSearchParams(location.search).get('cull')==='card' ? makeCrowd(renderer,scene,cam) : null;
   renderer.crowd=crowd;
   const render=()=>{ crowd?.update(); pipeline.render(); };
+  // One sun shadow would be too coarse for a bicycle's: split the view in two, close and far, as WebGL does its own way.
+  if(!MOBILE) scene.traverse(o=>{
+    if(!o.isDirectionalLight || !o.castShadow || o.shadow.shadowNode) return;
+    o.shadow.mapSize.setScalar(2048);
+    o.shadow.normalBias=.016; o.shadow.bias=-.00005;
+    const split=new CSMShadowNode(o,{cascades:2,maxFar:180,mode:'custom',customSplitsCallback:(n,near,far,out)=>out.push(24/far,1)});
+    split.fade=true;
+    o.shadow.shadowNode=split;
+  });
   const city=pass(scene,cam,{samples:0}); // GTAO gathers single-sample depth.
   const color=city.getTextureNode(), depth=city.getTextureNode('depth');
   if(MOBILE){
@@ -55,6 +66,9 @@ export function finish(renderer,scene,cam,hi){
   const edge=screenUV.sub(.5);
   const vignette=edge.dot(edge).mul(.31).oneMinus();
   const light=shade.getTextureNode().r.mul(.45).add(.55);
-  pipeline.outputNode=vec4(fxaa(color).rgb.mul(light).add(glow.rgb).mul(vignette),1);
-  return {warm:()=>renderer.compileAsync(scene,cam),draw:render,cut(){}};
+  const film=makeFilm(color);
+  pipeline.outputColorTransform=false; // the film does its own
+  pipeline.outputNode=vec4(film.tone(fxaa(color).rgb.mul(light).add(glow.rgb).mul(vignette)),1);
+  return {warm:()=>renderer.compileAsync(scene,cam),cut:()=>film.cut(),
+    draw(me,dt,night=0){ render(); film.look(renderer,night); }};
 }

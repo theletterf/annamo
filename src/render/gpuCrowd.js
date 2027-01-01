@@ -18,7 +18,9 @@ export function makeCrowd(renderer,scene,cam){
   if(!renderer.backend.device.features.has('indirect-first-instance')) return null;
   const pools=new Map(), planes=Array.from({length:6},()=>new Vector4()), uPlanes=uniformArray(planes,'vec4');
   const frustum=new Frustum(), view=new Matrix4(), stats={pools:0,copies:0,meshes:0};
-  let lit=false, end=0;
+  let end=0;
+  // Before the first picture: a split shadow copies its camera then.
+  scene.traverse(o=>{ if(o.isDirectionalLight && o.shadow) o.shadow.camera.layers.enable(OWN); });
   // The card decides what shows, so the calls themselves never change: they are written down once and replayed.
   const calm=new BundleGroup();
   calm.matrixAutoUpdate=false;
@@ -163,7 +165,6 @@ export function makeCrowd(renderer,scene,cam){
   }
 
   function update(){
-    if(!lit) scene.traverse(o=>{ if(o.isDirectionalLight && o.shadow){ lit=true; o.shadow.camera.layers.enable(OWN); } });
     cam.layers.enable(GATHERED);
     const found=gather();
     if(!place(found)){ clear(); place(found); }
