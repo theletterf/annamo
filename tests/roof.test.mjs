@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { matchRoof, measuredRoof } from '../src/buildings/roof.js';
 import { CityBlocks, within } from '../src/buildings/blocks.js';
 import { area } from '../src/shared/ring.js';
+import { existsSync } from 'node:fs';
+import { cities, load } from '../tools/city.mjs';
 
 const house = [0,0, 12,0, 12,8, 0,8];
 const coverage = roof => roof.faces.reduce((sum,f) => sum + Math.abs(area(f.ring)),0);
@@ -76,5 +78,13 @@ test('leave courtyards and notches open across the ridge', () => {
       if (z===5) assert.equal(y,-Infinity);
       else assert.ok(Math.abs(y-(25.5+.4*x))<.11);
     }
+  }
+});
+
+test('a photograph of roof tiles comes with its heights and its size', async () => {
+  for (const id of cities()) {
+    const has = n => existsSync(new URL(`../cities/${id}/tex/${n}.webp`, import.meta.url)), { facts } = await load(id);
+    assert.equal(has('roofTiles_h'), has('roofTiles'), id);
+    assert.equal(facts.ROOF_SIZE > 0, has('roofTiles'), id);
   }
 });

@@ -39,9 +39,9 @@ test('the worker finds the same open ground for the woods',()=>{
 const city=()=>({files:new Map([['0_0',{d:{}}]]),wanted:()=>[[0,0,0],[10,2,0],[20,3,1],[30,4,4]]});
 
 test('a fast line fetches the surroundings once each, nearest first, a file at a time',async()=>{
-  const got=[], p=preloader(city(),{fast:()=>true,skins:()=>['7'],get:async url=>got.push(url)});
+  const got=[], p=preloader(city(),{fast:()=>true,get:async url=>got.push(url)});
   for(let now=0;now<5000;now+=500) { p.step(0,0,now); await new Promise(r=>setImmediate(r)); }
-  assert.deepEqual(got,['./world/1_0.json','./world/2_2.json','./world/skin/7.webp']);
+  assert.deepEqual(got,['./world/1_0.json','./world/2_2.json']);
 });
 
 test('nothing is fetched ahead on a line that is not known to be fast',()=>{

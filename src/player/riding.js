@@ -46,7 +46,7 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
     if (grab <= .12) return;
     pilot.off(me);
     showPilot();
-    say('Autopilot off', 'The wheel is yours');
+    say('Autopilot off', me.legs ? 'You run by yourself again' : 'The wheel is yours');
   }
   function letPilot(dt, profile, fast) {
     const cars = traffic.cars.filter(c => c.x < 1e5).map(c => [c, traffic.kinds[c.m]]);
@@ -163,10 +163,11 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
   function stayInside(x, z, yaw) {
     const out = !pilot.on && !pilot.ghost && limit.leaves(x, z, me.x, me.z); // tours may follow a street that dips out and back
     if (!out && tiles.tile(me.x, me.z)) return;
+    const why = out && limit.why(x, z, me.x, me.z);
     Object.assign(me, { x, z, v: me.v * .5, lat: 0 });
     if (!out && tiles.open(x + Math.sin(yaw) * 12, z - Math.cos(yaw) * 12) || trip.time - edge <= 4) return;
     edge = trip.time;
-    say('The city limit', WORDS.edge);
+    say(...why || ['The city limit', WORDS.edge]);
   }
 
   function fall(dt, gy) {
