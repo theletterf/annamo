@@ -5,11 +5,11 @@ import { cityFile } from '../street/cityFiles.js';
 import { formatDistance } from './mapSearch.js';
 
 /** The marathon mode: the stages in the menu, the race on screen, the other runners and what is said on the way. `stage` is where runners
-    are drawn: { scene, hi, ground, tiles, cam, traffic }. `game` holds the parts that are made later. */
+    are drawn: { scene, hi, ground, tiles, cam, traffic, limit }. `game` holds the parts that are made later. */
 export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sound, say, stage }, game) {
   const chip = $('#race'), time = $('#raceTime'), head = $('#raceHead'), far = $('#raceFar'), bar = $('#raceBar');
   const box = $('#marathon'), title = $('#marathonHead'), sum = $('#marathonSum'), list = $('#stageList'), quit = $('#stageQuit');
-  let on = false, race = null, count = 0, shown = -1, clothes = null, others = null, closed = null, at = 0, seen = null;
+  let on = false, race = null, count = 0, shown = -1, clothes = null, others = null, closed = null, shield = null, at = 0, seen = null;
   const km = metres => (metres / 1000).toFixed(1);
 
   const bit = (tag, text, parent) => {
@@ -58,6 +58,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
   /** Nobody races any more: the rider walks as usual. */
   function rest() {
     race?.stop();
+    stage.limit.keep(null);
     me.legs = null;
     hide();
   }
@@ -76,6 +77,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
   function close(plan) {
     closed ??= new Closures(stage, stage.traffic.kinds, plan);
     closed.set(on);
+    shield = plan.shield;
   }
   async function begin(which) {
     if (me.flight || flight.running) {
@@ -96,6 +98,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
     if (!on) return;
     travel.choose('foot');
     race.start(which);
+    stage.limit.keep(shield, ['Stay on the course', 'The streets beyond are closed for the race']);
     at = race.run.s;
     others?.gather(at);
     count = 0;
@@ -134,6 +137,7 @@ export function makeMarathon({ $, me, trip, store, flight, way, travel, act, sou
   quit.addEventListener('click', () => { rest(); draw(); });
 
   function finished({ at, t, record, total, whole }) {
+    stage.limit.keep(null);
     me.legs = null;
     store.set('marathon', race.record);
     hide();

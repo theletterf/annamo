@@ -163,10 +163,11 @@ export function makeRiding({ trip, me, controls, pad, flight, drone, aranya, liz
   function stayInside(x, z, yaw) {
     const out = !pilot.on && !pilot.ghost && limit.leaves(x, z, me.x, me.z); // tours may follow a street that dips out and back
     if (!out && tiles.tile(me.x, me.z)) return;
+    const why = out && limit.why(x, z, me.x, me.z);
     Object.assign(me, { x, z, v: me.v * .5, lat: 0 });
     if (!out && tiles.open(x + Math.sin(yaw) * 12, z - Math.cos(yaw) * 12) || trip.time - edge <= 4) return;
     edge = trip.time;
-    say('The city limit', WORDS.edge);
+    say(...why || ['The city limit', WORDS.edge]);
   }
 
   function fall(dt, gy) {

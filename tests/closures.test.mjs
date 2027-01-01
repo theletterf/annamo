@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { WIDE, fences, patrols, walls } from '../src/traffic/closed.js';
 import { Marathon } from '../src/player/marathon.js';
 import { land } from '../src/shared/land.js';
+import { limitOf } from '../src/shared/limit.js';
+import { WIDE as OFF } from '../src/player/marathon.js';
 import { Walls } from '../src/street/walls.js';
 import { world } from './support.mjs';
 
@@ -49,4 +51,25 @@ test('a row is as long as its barriers, and a car looks where it is said to', ()
   const [{ yaw }] = patrols({ cars: [0, 0, 0] });
   assert.ok(Math.abs(-Math.sin(yaw) - 1) < 1e-9, 'heading 0 is east');
   assert.deepEqual(fences({}), []);
+});
+test('the curtain of light lets one run the whole course, and nobody gets off it', () => {
+  const ring = limitOf(plan.shield), { line } = new Marathon(plan);
+  for (const [i, { x, z }] of course.entries()) if (i) assert.ok(!ring.leaves(course[i - 1].x, course[i - 1].z, x, z), `km ${i / 1000}`);
+  const off = (x, z) => Math.min(...line.slice(1).map(([bx, bz], i) => {
+    const [ax, az] = line[i], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t);
+  }));
+  for (let i = 0; i < course.length; i += 250) for (let a = 0; a < 6; a += Math.PI / 3) { // straight away from the course, in six directions
+    let { x, z } = course[i], held = false;
+    for (let k = 0; k < 400 && !held && off(x, z) < 60; k++) {
+      const X = x + Math.cos(a) * .25, Z = z + Math.sin(a) * .25;
+      if (ring.leaves(x, z, X, Z)) held = true; else { x = X; z = Z; }
+    }
+    assert.ok(off(x, z) <= OFF + .5 || !held && off(x, z) < 60, `km ${i / 1000}: ${off(x, z)} m`);
+  }
+});
+test('inside stays inside at a sharp corner of the curtain', () => {
+  const ring = limitOf([[0, 0, 100, 0, 0, 20, 0, 0]]); // a wedge, with the inside on the left
+  assert.ok(ring.past(50, 5) < 0);
+  for (const [x, z] of [[110, 1], [110, -1], [110, 4]]) assert.ok(ring.past(x, z) > 0, `${x}, ${z}`);
 });

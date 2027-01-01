@@ -10,10 +10,12 @@ export function limitOf(lines) {
     for (let c = Math.floor((Math.min(ax, bx) - CELL) / CELL); c * CELL <= Math.max(ax, bx) + CELL; c++) for (let d = Math.floor((Math.min(az, bz) - CELL) / CELL); d * CELL <= Math.max(az, bz) + CELL; d++) { const k = c + ',' + d; let q = cells.get(k); if (!q) cells.set(k, q = []); q.push(s); }
   }
   function past(x, z) {
-    let best = CELL, out = -Infinity;
+    let best = CELL, out = -Infinity, square = 0;
     for (const [ax, az, dx, dz, len, nx, nz] of cells.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)) ?? []) {
       const t = clamp(((x - ax) * dx + (z - az) * dz) / (len * len)), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
-      if (d < best) { best = d; out = (x - ax) * nx + (z - az) * nz >= 0 ? d : -d; }
+      // at a corner two lines are as near: the one that is met more squarely knows the side
+      const side = (x - ax) * nx + (z - az) * nz, tie = Math.abs(d - best) < 1e-6;
+      if (tie ? Math.abs(side) > square : d < best) { best = d; square = Math.abs(side); out = side >= 0 ? d : -d; }
     }
     return out;
   }

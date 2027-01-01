@@ -301,7 +301,7 @@ async function boot(saved = {}) {
   traffic.setQuiet(people.zombies,me);
   const jobs = !!FACTS.COURIER && !PLACE; // the doors of the courier are in the city alone
   if (!jobs) { $('#courierMode').remove(); $('#vanMode').remove(); } // the van drives the courier's routes
-  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, here: whereabouts, sound, say, stage: { scene, hi, ground, tiles, cam, traffic } }, game), { delivery } = modes;
+  const modes = makePlayModes({ $, me, trip, store, traffic, people, flight, way, travel: travelBy, act, here: whereabouts, sound, say, stage: { scene, hi, ground, tiles, cam, traffic, limit: far.limit } }, game), { delivery } = modes;
   const marathon = !!FACTS.MARATHON && !PLACE;
   if (!marathon) $('#marathonMode').remove();
   Object.assign(game, { hunt: modes.hunt, race: modes.race, journeys });

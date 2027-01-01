@@ -8,11 +8,14 @@ the distance is full. A city without that file has no marathon. Run tools/checks
 """
 import collections,json,math,os,sys
 from pathlib import Path
+from shapely.geometry import LineString,Polygon
+from shapely.geometry.polygon import orient
 from repo import ROOT,world
 import frame
 from ways import COST,Streets,length,along,thin
 SOURCE=Path(ROOT)/'cities'/frame.CITY/'marathon.json'
 STEP=5; NEAR=25; LOOP=600   # metres: between points, how near counts as back where one was, and the longest detour that is cut
+SHIELD=21   # metres from the course to the curtain of light, less than what counts as off the course in src/player/marathon.js
 UNIT=2.3; GAP=2.5; CAR=4.2; LEAST=5; LINED=32   # metres: a barrier, between the street and a barrier across, how far behind it a police car stands, the least room beside the line, and the barriers along it
 CLOSED={**COST,'service':1.4,'pedestrian':1.05,'living_street':1.05,'footway':4}   # footpaths only to get across
 
@@ -98,6 +101,10 @@ def closed(course,stages):
     cars=[c for c in cars if all(abs((c[0]-x)*-math.sin(a:=math.radians(h))+(c[1]-z)*math.cos(a))>2.4 or abs((c[0]-x)*math.cos(a)+(c[1]-z)*math.sin(a))>n*UNIT/2+2.4 for x,z,h,n in fences)]
     return dict(fences=[round(v,1) if k%4<2 else round(v)%180 if k%4==2 else v for k,v in enumerate(v for f in fences for v in f)],
                 cars=[round(v,1) if k%3<2 else round(v)%360 for k,v in enumerate(v for c in cars for v in c)])
+def shield(P):
+    """The lines round the course that nobody crosses during a race, with the course on their left: [x, z, x, z, ...] each. Small islands between two parts of the course are left open."""
+    area=LineString(P).buffer(SHIELD).simplify(.7); area=orient(Polygon(area.exterior,[h for h in area.interiors if Polygon(h).area>1500]))
+    return [[round(v,1) for p in ring.coords for v in p] for ring in (area.exterior,*area.interiors)]
 def main(overture):
     if not SOURCE.exists(): return print(f'{frame.CITY} has no marathon')
     plan=json.loads(SOURCE.read_text()); streets=Streets(overture,world(),plan.get('shut',[]),closed=True,cost=CLOSED)
@@ -113,7 +120,7 @@ def main(overture):
     if whole<full: sys.exit(f'The course has only {whole:.0f} m of {full:.0f}')
     line=thin(along(P,0,full),.6); print(f'{whole-full:.0f} m past the finish; {len(line)} points')
     shut=closed(Course(even(line),world()),len(plan['stages'])); print(len(shut['fences'])//4,'rows of barriers,',sum(shut['fences'][3::4]),'in all;',len(shut['cars'])//3,'police cars')
-    out=dict(km=plan['km'],water=plan['water'],stages=plan['stages'],line=[round(float(v),1) for p in line for v in p],**shut)
+    out=dict(km=plan['km'],water=plan['water'],stages=plan['stages'],line=[round(float(v),1) for p in line for v in p],**shut,shield=shield([tuple(map(float,p)) for p in line]))
     Path(world(),'marathon.json').write_text(json.dumps(out,separators=(',',':'),ensure_ascii=False)+'\n')
 if __name__=='__main__':
     if len(sys.argv)<2: sys.exit(__doc__)
