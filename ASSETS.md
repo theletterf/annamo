@@ -40,6 +40,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | --- | --- | --- |
 | `src/tex/parts.webp` and the façade pictures in `public/world/skin/` | Mapillary contributors, listed in [PHOTOS.md](PHOTOS.md) and each city's `PHOTOS.md` | CC BY-SA 4.0 |
 | surface scans, leaves and skies in `src/tex/`, rooms behind the windows of homes and offices | ambientCG; some tree and soil textures from Poly Haven and BlenderKit | CC0 |
+| Rome's sky, roof tiles and plaster in `cities/roma/tex/` (`sky_day`, `roofTiles`, `roofTiles_h`, `plaster`, `plaster_n`, and the same in `small/`) | Poly Haven: [Circus Maximus 1](https://polyhaven.com/a/circus_maximus_1) and [2](https://polyhaven.com/a/circus_maximus_2), [Clay Roof Tiles 02](https://polyhaven.com/a/clay_roof_tiles_02), [Red Plaster Weathered](https://polyhaven.com/a/red_plaster_weathered), changed | CC0 |
 
 ## Generated pictures
 

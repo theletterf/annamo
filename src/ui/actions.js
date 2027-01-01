@@ -74,7 +74,13 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
     if (!riding() || game.bench || game.onboard.aboard) return;
     if (pilot.on) {
       way.stopPilot();
-      say('Autopilot off', 'The wheel is yours');
+      say('Autopilot off', game.race?.running ? 'You run by yourself again' : 'The wheel is yours');
+      return;
+    }
+    if (game.race?.running) {
+      pilot.start(game.race.track(), me, true);
+      way.showPilot();
+      say('Autopilot on', 'It runs to the finish for you. Steer or brake to take over. This time will not count as your best', 4200);
       return;
     }
     const why = noPilot();

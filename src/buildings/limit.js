@@ -39,35 +39,56 @@ function town(list, ground) {
   }
   const g = new THREE.BufferGeometry(); for (const [k, v] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(v), 3)); g.setIndex(I); return g;
 }
-/** Loads the file when it can; the game goes on without it. `ground(x, z)` is how high the far country lies there. */
-export function makeLimit(scene, ground, loaded, thin = false) {
-  let line = null, patches = []; const near = new Map(), chunks = new Map(), todo = [];
-  const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
-  const still = m => { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); m.updateMatrixWorld(true); return m; };
-  const group = (map, key, v) => { let q = map.get(key); if (!q) map.set(key, q = []); q.push(v); };
-  fetch(WORLD + 'edge.json').then(r => r.ok ? r.json() : null).then(d => {
-    if (!d) return;
-    line = limitOf(d.line); for (const s of line.segs) group(chunks, Math.floor((s[0] + s[2] / 2) / CHUNK) + ',' + Math.floor((s[1] + s[3] / 2) / CHUNK), s);
-    const towns = new Map(); for (let i = 0; i < d.blocks.length; i += thin ? 8 : 4) { const b = d.blocks.slice(i, i + 4); group(towns, Math.floor(b[0] / TOWN) + ',' + Math.floor(b[1] / TOWN), b); }
-    todo.push(...towns.values()); loaded?.(d);
-  }).catch(e => console.warn(e.message));
+const still = (scene, m) => { m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m); m.updateMatrixWorld(true); return m; };
+const group = (map, key, v) => { let q = map.get(key); if (!q) map.set(key, q = []); q.push(v); };
+/** The curtain along some lines, drawn only round the rider; `strong`: how much light it has. */
+function makeVeil(scene, strong = 1, color = '#8fe3ff') {
+  const near = new Map(), chunks = new Map();
+  const drop = (key, m) => { scene.remove(m); m.geometry.dispose(); m.material.dispose(); near.delete(key); };
   return {
-    leaves: (...a) => !!line?.leaves(...a),
-    distance: (x, z) => line ? line.distance(x, z) : Infinity,
-    /** One patch of far houses a frame, and the curtain round the rider. `up`: metres above the ground, for whoever flies. */
-    step(x, z, up = 0) {
-      if (todo.length) { const m = still(new THREE.Mesh(town(todo.pop(), ground), solid)); m.name = 'towns'; m.geometry.computeBoundingSphere(); patches.push(m); }
-      // what the haze hides anyway is not drawn
-      const seen = 2800 + clamp(up / 150) * 5000;
-      for (const m of patches) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < seen; }
+    /** Hangs it along these segments of `limitOf`, in place of any others. */
+    hang(segs) {
+      for (const [key, m] of near) drop(key, m);
+      chunks.clear();
+      for (const s of segs) group(chunks, Math.floor((s[0] + s[2] / 2) / CHUNK) + ',' + Math.floor((s[1] + s[3] / 2) / CHUNK), s);
+    },
+    step(x, z, up) {
       const reach = 420 + clamp(up / 150) * 900, pulse = 1 + .12 * Math.sin(performance.now() / 700);
       let built = false;
       for (const [key, segs] of chunks) {
         const [i, j] = key.split(',').map(Number), d = Math.hypot((i + .5) * CHUNK - x, (j + .5) * CHUNK - z) - CHUNK * .7;
         let m = near.get(key);
-        if (d < reach && !m && !built) { built = true; near.set(key, m = still(new THREE.Mesh(curtain(segs), new THREE.MeshBasicMaterial({ color: '#8fe3ff', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })))); m.name = 'limit'; m.renderOrder = 3; }
-        if (m && d > reach + 200) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); near.delete(key); } else if (m) { m.material.opacity = clamp((reach - d) / (reach * .6)) * pulse * (1 - .55 * night.value); /* it makes its own light: less of it in the dark */ m.visible = m.material.opacity > .01; }
+        if (d < reach && !m && !built) { built = true; near.set(key, m = still(scene, new THREE.Mesh(curtain(segs), new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })))); m.name = 'limit'; m.renderOrder = 3; }
+        if (m && d > reach + 200) { drop(key, m); } else if (m) { m.material.opacity = strong * clamp((reach - d) / (reach * .6)) * pulse * (1 - .55 * night.value); /* it makes its own light: less of it in the dark */ m.visible = m.material.opacity > .01; }
       }
+    }
+  };
+}
+/** Loads the file when it can; the game goes on without it. `ground(x, z)` is how high the far country lies there. */
+export function makeLimit(scene, ground, loaded, thin = false) {
+  let line = null, inner = null, patches = []; const veil = makeVeil(scene), ring = makeVeil(scene, 2.2, '#3fb8ff'), todo = [];
+  const solid = new THREE.MeshLambertMaterial({ vertexColors: true });
+  fetch(WORLD + 'edge.json').then(r => r.ok ? r.json() : null).then(d => {
+    if (!d) return;
+    line = limitOf(d.line); veil.hang(line.segs);
+    const towns = new Map(); for (let i = 0; i < d.blocks.length; i += thin ? 8 : 4) { const b = d.blocks.slice(i, i + 4); group(towns, Math.floor(b[0] / TOWN) + ',' + Math.floor(b[1] / TOWN), b); }
+    todo.push(...towns.values()); loaded?.(d);
+  }).catch(e => console.warn(e.message));
+  return {
+    /** Is this step one out of the city, or out of what `keep` holds one in? */
+    leaves: (...a) => !!line?.leaves(...a) || !!inner?.line.leaves(...a),
+    /** What to say to whoever is held back at this step: [title, text], or null at the city's own limit. */
+    why: (...a) => inner?.line.leaves(...a) ? inner.why : null,
+    /** A second curtain, inside the city, that holds one in until `keep(null)`. The `lines` run with the inside on their left. */
+    keep(lines, why) { inner = lines && { line: limitOf(lines), why }; ring.hang(inner?.line.segs ?? []); },
+    distance: (x, z) => line ? line.distance(x, z) : Infinity,
+    /** One patch of far houses a frame, and the curtain round the rider. `up`: metres above the ground, for whoever flies. */
+    step(x, z, up = 0) {
+      if (todo.length) { const m = still(scene, new THREE.Mesh(town(todo.pop(), ground), solid)); m.name = 'towns'; m.geometry.computeBoundingSphere(); patches.push(m); }
+      // what the haze hides anyway is not drawn
+      const seen = 2800 + clamp(up / 150) * 5000;
+      for (const m of patches) { const b = m.geometry.boundingSphere; m.visible = Math.hypot(b.center.x - x, b.center.z - z) - b.radius < seen; }
+      veil.step(x, z, up); ring.step(x, z, up);
     }
   };
 }

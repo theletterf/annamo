@@ -61,8 +61,8 @@ function variants(K,hi){
     box(.88,.16,.84,0,2.64,.67,'#ebeedc'),
     ...[-1,1].flatMap(s=>[box(.33,.1,.15,s*.63,2.6,2.6,'#1458bd'),
       box(.09,.46,.12,s*.903,1.66,2.74,'#9b171c')])]);
-  K.guardia.go=livery(carPaint({hi,rolling:true}),false);
-  K.ambulance.go=livery(carPaint({hi,rolling:true}),true);
+  K.guardia.go=livery(carPaint({hi,rolling:true}),false,[MODELS.alto.h+.02,.15]);
+  K.ambulance.go=livery(carPaint({hi,rolling:true}),true,[2.65,-.76]);
   add('chiller','highVan',[
     side([[-.95,2.55],[-.95,2.78],[-.83,2.9],[-.18,2.9],[-.1,2.57]],1.37,'#ecebe7',.036),
     ...[-1,1].flatMap(s=>Array.from({length:7},(_,i)=>box(.018,.16,.03,s*.685,2.72,-.74+.078*i,'#303a3e'))),
