@@ -130,14 +130,15 @@ async function judgeCard(held) {
 }
 /** Whether the browser holds the page to 30 pictures a second, what is known of the card, and why this ride is drawn lighter, if it is. */
 async function spareTheDevice() {
-  const held = !!MOBILE && !BENCH && await watchPace(), card = await judgeCard(held);
+  // The tests ask for `still` on a computer and get what they always got.
+  const paced = (!!MOBILE || !Q.has('still')) && await watchPace(), held = paced && !BENCH, card = await judgeCard(held);
   const why = FAULT ? 'fault' : BENCH || CHOSEN ? null : held ? 'power' : card?.slow ? 'card' : null;
   if (why && MOBILE) Object.assign(MOBILE, lighten(MOBILE));
-  return { held, card, why };
+  return { held, paced, card, why };
 }
 
 async function boot(saved = {}) {
-  const { held, card, why: lighter } = await spareTheDevice(); // before anything reads what a phone draws
+  const { held, paced, card, why: lighter } = await spareTheDevice(); // before anything reads what a phone draws
   const opt = {
     q: lighter && !MOBILE ? 'low' : DETAIL,
     adapt: store.get('adapt', true),
@@ -192,7 +193,8 @@ async function boot(saved = {}) {
   const people = buildPeople(scene, ground, tiles, hi), sky = buildSky(scene, renderer, hi), rider = makeRider(scene, sky.probe);
   // Who picked a detail gets just that, and a phone that ran out of memory stays as light as it starts.
   const full = opt.adapt && !CHOSEN && !FAULT && !BENCH && !still && !RETRO ? fillStreet({ traffic, people, see(k) { REACH.k = k; }, store, budget: MOBILE, hi }) : null;
-  const doubts = full && !Q.has('weak') ? new Doubts(card) : null;
+  // A computer that saves power says nothing about how fast its card is.
+  const doubts = full && !(held && !MOBILE) && !Q.has('weak') ? new Doubts(card) : null;
   // A finer picture where there is time to spare. Not for who chose less, nor for a phone that is short of memory or saving power.
   const finer = !native && !RETRO && !BENCH && !still && !FAULT && !lighter && !held && (MOBILE || hi)
     ? finePicture({ store, phone: !!MOBILE, full, changed: () => smooth() }) : null;
@@ -375,7 +377,7 @@ async function boot(saved = {}) {
   crash.ride(() => ({ quality: MOBILE ? lighter ? 'Mobile, lighter' : 'Mobile' : hi ? 'Full' : 'Lighter', mode: trip.mode, x: me.x, z: me.z }));
   calm(renderer);
   let arrived = 0; settled().then(() => { arrived = performance.now(); if (!native) sky.probe.seen = null; }); // the town far off looks different in the reflections now
-  if (BENCH) game.bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, card: tell(card), edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
+  if (BENCH) game.bench = makeBench(window.__game, { get arrived() { return arrived; }, version: __VERSION__, paced, card: tell(card), edges: !!post?.smooth && opt.edges, quality: MOBILE ? 'Mobile' : hi ? 'Full' : 'Lighter', ready: performance.now(), rain: weather.on, why: Q.has('why') && (Q.get('why') || 'all') });
   window.claude?.hot?.snapshot?.(() => ({ hour: opt.hour, me: { x: me.x, z: me.z, yaw: me.yaw } }));
 }
 const go = saved => boot(saved).catch(e => {

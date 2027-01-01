@@ -83,7 +83,7 @@ Compare matching views on the same hardware. The capture time includes a blockin
 
 The check seeds traffic and walkers, sets the camera and time, and captures the WebGL canvas without the HTML controls. It reports shader and WebGL errors. Use `--chromium /path/to/chromium` for a system installation or `--software` to exercise shaders without a GPU. Software rendering can take several minutes and does not measure gameplay speed.
 
-High quality uses a 54 m shadow inset aligned to the sun, over a 260 m area. Both maps stay in world space so the six faces of a street reflection can share them. Low quality uses a single map. Road and paint materials share one single-channel lane mask per tile (1 MiB high, 256 KiB low). Contact shadows under traffic, parked vehicles and walkers use three instanced batches.
+High quality uses a 54 m shadow inset aligned to the sun, over a 260 m area. Both maps stay in world space so the six faces of a street reflection can share them. With WebGL the wide map is drawn every other picture: it is only looked at beyond the close one. Reflections leave out squares whose things would fill only a dot or two of them. A computer or phone that the browser holds to 30 pictures a second, as in low power mode, starts lighter unless a detail was picked. Low quality uses a single map. Road and paint materials share one single-channel lane mask per tile (1 MiB high, 256 KiB low). Contact shadows under traffic, parked vehicles and walkers use three instanced batches.
 
 ## Mobile picture
 

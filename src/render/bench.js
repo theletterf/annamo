@@ -46,6 +46,7 @@ export function report(r,about) {
     `Frame time: ${v(r.p50)} ms typical, ${v(r.p95)} ms at 95%, ${v(r.worst)} ms worst`,
     `Stutters over 50 ms: ${r.stutters}, of which ${r.building} while streets were loading`,
     `Picture: ${about.quality}, ${about.width} x ${about.height}${about.edges ? ', smooth edges' : ''}${about.rain ? ', in the rain' : ''}`,
+    ...(about.paced ? ['The browser gives 30 pictures a second at most here, as in low power mode'] : []),
     `Graphics: ${about.gpu}`, ...(about.card ? [about.card] : []),
     `Memory: ${about.memory}`,`Ready to ride after ${v(about.ready/1000)} s`,...(about.arrived ? [`Every picture there after ${v(about.arrived/1000)} s`] : []),...(about.why ?? [])].join('\n');
 }
