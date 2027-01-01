@@ -111,6 +111,15 @@ The whole plan (plate XVII) in Mariano Armellini, [Il cimitero di S. Agnese sull
 
 The historic centre, plan 2 on page 268 of Orazio Marucchi, [Le catacombe romane](https://archive.org/details/lecatacomberoman00maru), Rome 1905, in the public domain (he died in 1931). Traced by hand. It is a sketch with an arrow to the north and no scale: galleries were taken to be a metre wide, so every size is an estimate.
 
+### San Sebastiano
+
+A printed plan of the basilica, its mausoleums and the galleries below, on a lantern slide of the university of Leuven ([Europeana](https://www.europeana.eu/item/2024903/photography_ProvidedCHO_KU_Leuven_9989483870101488), marked as public domain; full size at [lib.is](https://lib.is/IE2356797/representation)). Traced by hand, about 970 square metres. The slide does not name the book the plan comes from.
+
+- **Scale and place:** the scale bar fits, because the basilica on the sheet is as wide as the one in the map. So the sheet is laid on the walls of today's basilica. Its arrow is about 15 degrees off from that.
+- **Levels:** the sheet draws galleries of several levels over each other as one, and so does the game.
+- **Supposed:** a gap of a metre to the eastern galleries is closed with pale walls.
+- **Left out:** everything the sheet does not join to these galleries, such as those under the western mausoleums, and the three tombs in the old quarry (the Piazzuola), which the sheet does not show clearly.
+
 ### Built from measurements
 
 No open plan of these two was found, so everything in them counts as supposed.
@@ -142,8 +151,9 @@ All places were looked up on 1 January 2027. Opening hours change, and some sour
 | Geoportale Nazionale per l'Archeologia | CC BY 4.0. What it has on Rome's catacombs comes from SITAR for the most part, and no large plan is new |
 | 3D scans | None of a Rome catacomb under an open license was found |
 | F. Weege, Das goldene Haus des Nero, 1913 | In the public domain, with a folded plan of the Domus Aurea. The scan at archive.org shows it folded; Heidelberg has it (doi 10.11588/diglit.44288) but refuses programs, so somebody has to download it by hand |
-| O. Marucchi, 1905, San Sebastiano | Shows the basilica, not the galleries |
-| Wikimedia Commons | Free photos of several places, each with its own license. They can show how walls and tombs look, not where they run. None is used so far |
+| Wikimedia Commons | Free photos of several places, each with its own license. The tombs in the walls were painted after looking at photos of Domitilla and San Callisto; no photo is in the game |
+| International Catacomb Society | An album of photos of Vigna Randanini. The page gives no license |
+| Library of Congress | Nearly all photos are of the Capuchin crypt |
 | SITAR, galleries under the Baths of Caracalla (find 21225) | One outline round whole halls, not the galleries |
 | SITAR, mithraeum of Santa Prisca (8541) | Too many walls missing to tell rooms from ground |
 | SITAR, quarries of the Caelian Hill (3752), the friars' tunnels below the Pincian side (2017), the Codini columbaria (9044, 11471) | Closed or private |

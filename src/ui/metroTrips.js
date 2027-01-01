@@ -58,6 +58,7 @@ export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, sa
     if (entrance.site && !entrance.site.plan) return info.toggle(entrance.site);
     trip.mode = 'wait';
     stairs.hidden = true;
+    game.onboard.hide(); // no bus stops down there
     info.show(null);
     way.stopPilot();
     if (me.travel !== 'foot') travel.choose('foot');

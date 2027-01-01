@@ -118,7 +118,7 @@ class Underground {
     cam.lookAt(A.set(you.x + Math.sin(yaw) * Math.cos(pitch), high + Math.sin(pitch), you.z - Math.cos(yaw) * Math.cos(pitch)));
     cam.fov = lerp(cam.fov, 68, .2); cam.near = .04; cam.updateProjectionMatrix();
     // the lamp is held out a little to the right, and never quite still
-    const side = clamp(cave.clear(you.x, you.z) - .12, 0, .22), seen = dusk(this.#climb);
+    const side = clamp(cave.clear(you.x, you.z) - .3, 0, .22), seen = dusk(this.#climb);
     this.#lamp.position.set(you.x + Math.cos(you.yaw) * side, 1.45 + bob, you.z + Math.sin(you.yaw) * side);
     this.#lamp.intensity = (15 + Math.sin(T * 9) * .35 + Math.sin(T * 23) * .25) * seen; this.#glow.intensity = .22 * seen;
   }
