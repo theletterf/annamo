@@ -578,8 +578,8 @@
    "date": "about 1610",
    "medium": "Oil on canvas",
    "size": [
-    1.24,
-    1.59
+    1.25,
+    1.52
    ],
    "inventory": "267",
    "room": "silenus",
@@ -780,7 +780,7 @@
    "inventory": "147",
    "room": "psyche",
    "wall": "e",
-   "at": 1.94,
+   "at": -0.09,
    "about": "Painted for the wedding of Nicolò Aurelio, a Venetian, and Laura Bagarotto. The title is a later guess, and what the two women stand for is still argued over.",
    "picture": {
     "file": "Tiziano - Amor Sacro y Amor Profano (Galería Borghese, Roma, 1514).jpg",
@@ -976,7 +976,7 @@
     2374
    ],
    "wall": "e",
-   "at": 0.15
+   "at": -2.27
   },
   {
    "id": "bronzino",
@@ -990,7 +990,7 @@
     1.2
    ],
    "inventory": "444",
-   "room": "hercules",
+   "room": "dido",
    "about": "The saint may have the face of Giovanni de’ Medici, a son of Duke Cosimo I of Florence.",
    "picture": {
     "file": "Agnolo di Cosimo detto Bronzino (Firenze 1503 - 1572) - San Giovanni Battista (Ritratto di Giovanni de’ Medici) - 444 - Galleria Borghese.jpg",
@@ -1002,21 +1002,21 @@
     1920,
     2364
    ],
-   "wall": "e",
-   "at": -2.94
+   "wall": "n",
+   "at": 0.88
   },
   {
    "id": "parmigianino",
    "title": "Portrait of a Man",
    "original": "Ritratto d’uomo",
    "artist": "Parmigianino",
-   "date": "about 1531",
-   "medium": "Oil on canvas",
+   "date": "about 1528",
+   "medium": "Oil on panel",
    "size": [
-    0.42,
-    0.52
+    0.46,
+    0.58
    ],
-   "inventory": "198",
+   "inventory": "85",
    "room": "hercules",
    "about": "Nobody knows for sure who he is.",
    "picture": {
@@ -1030,7 +1030,7 @@
     2396
    ],
    "wall": "e",
-   "at": 2.99
+   "at": 2.17
   },
   {
    "id": "barocci",
@@ -1125,34 +1125,7 @@
     1755
    ],
    "wall": "s",
-   "at": 1.09
-  },
-  {
-   "id": "blindfold",
-   "title": "Venus Blindfolding Cupid",
-   "original": "Venere che benda Amore",
-   "artist": "Titian (Tiziano Vecellio)",
-   "date": "about 1565",
-   "medium": "Oil on canvas",
-   "size": [
-    1.85,
-    1.18
-   ],
-   "inventory": "170",
-   "room": "psyche",
-   "about": "Venus ties a cloth over Cupid’s eyes, and two nymphs bring his bow and arrows.",
-   "picture": {
-    "file": "Venus Blindfolding Cupid by Titian.jpeg",
-    "width": 3840,
-    "license": "public domain",
-    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
-   },
-   "pixels": [
-    3840,
-    2427
-   ],
-   "wall": "e",
-   "at": -2.61
+   "at": -0.08
   },
   {
    "id": "scourged",
@@ -1320,7 +1293,7 @@
     1503
    ],
    "wall": "n",
-   "at": -1.23
+   "at": -2.44
   },
   {
    "id": "bernini-young",
@@ -1347,7 +1320,7 @@
     2497
    ],
    "wall": "s",
-   "at": -5.08
+   "at": -8.49
   },
   {
    "id": "bernini-old",
@@ -1374,7 +1347,7 @@
     2475
    ],
    "wall": "s",
-   "at": -2.08
+   "at": -4.74
   },
   {
    "id": "bernini-boy",
@@ -1408,7 +1381,7 @@
     2001
    ],
    "wall": "s",
-   "at": 0.9
+   "at": -0.99
   },
   {
    "id": "concert",
@@ -1542,7 +1515,7 @@
     1892
    ],
    "wall": "s",
-   "at": 4.16
+   "at": 3.02
   },
   {
    "id": "spring",
@@ -1577,7 +1550,7 @@
     2233
    ],
    "wall": "s",
-   "at": 8.05
+   "at": 7.67
   },
   {
    "id": "summer",
@@ -1751,7 +1724,7 @@
     1.91
    ],
    "inventory": "1",
-   "room": "lanfranco",
+   "room": "apollo",
    "about": "He has stopped playing. Far behind him Daphne runs away and becomes a laurel tree.",
    "picture": {
     "file": "Dosso dossi, apollo e dafne, 1522 ca. 01FXD.jpg",
@@ -1763,8 +1736,172 @@
     1920,
     3181
    ],
+   "wall": "e",
+   "at": -0.1
+  },
+  {
+   "id": "adam",
+   "title": "Adam",
+   "original": "Adamo",
+   "artist": "Marco Basaiti",
+   "date": "about 1507",
+   "medium": "Oil on panel",
+   "size": [
+    0.86,
+    1.52
+   ],
+   "inventory": "129",
+   "room": "psyche",
+   "about": "He holds the fruit, and two white rabbits rest behind his feet.",
+   "picture": {
+    "file": "65- Marco Basaiti, Adamo -FG01.jpg",
+    "width": 1920,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.174,
+     0.106,
+     0.832,
+     0.888
+    ]
+   },
+   "pixels": [
+    1263,
+    2373
+   ],
+   "wall": "e",
+   "at": -3.45
+  },
+  {
+   "id": "eve",
+   "title": "Eve",
+   "original": "Eva",
+   "artist": "Marco Basaiti",
+   "date": "about 1507",
+   "medium": "Oil on panel",
+   "size": [
+    0.84,
+    1.52
+   ],
+   "inventory": "131",
+   "room": "psyche",
+   "about": "She reaches into the dark trees for the fruit. The picture makes a pair with Adam.",
+   "picture": {
+    "file": "65- Marco Basaiti, Eva -FG01.jpg",
+    "width": 1920,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.188,
+     0.126,
+     0.808,
+     0.886
+    ]
+   },
+   "pixels": [
+    1190,
+    2187
+   ],
+   "wall": "e",
+   "at": 3.26
+  },
+  {
+   "id": "cassandra",
+   "title": "Portrait of a Lady",
+   "original": "Ritratto di dama",
+   "artist": "Attributed to Vittore Carpaccio",
+   "date": "1499–1500",
+   "medium": "Oil on panel",
+   "size": [
+    0.24,
+    0.285
+   ],
+   "inventory": "450",
+   "room": "psyche",
+   "about": "She may be Cassandra Fedele, a scholar of Venice who wrote and spoke in Latin.",
+   "picture": {
+    "file": "67- Vittore Carpaccio, Ritratto di donna, circa 1495-1500 -FG67.jpg",
+    "width": 1920,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.286,
+     0.272,
+     0.7,
+     0.736
+    ]
+   },
+   "pixels": [
+    795,
+    891
+   ],
+   "wall": "n",
+   "at": 0.19
+  },
+  {
+   "id": "juno",
+   "title": "Jupiter and Juno",
+   "original": "Giove e Giunone",
+   "artist": "Attributed to Antonio Carracci",
+   "date": "about 1612",
+   "medium": "Oil on panel",
+   "size": [
+    0.38,
+    0.34
+   ],
+   "inventory": "515",
+   "room": "helen",
+   "about": "His eagle and her peacock wait beside the bed.",
+   "picture": {
+    "file": "42- Antonio Carracci, Giove e Giunone -FG42.jpg",
+    "width": 1920,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "crop": [
+     0.134,
+     0.136,
+     0.87,
+     0.811
+    ]
+   },
+   "pixels": [
+    1413,
+    1283
+   ],
    "wall": "s",
-   "at": -8.44
+   "at": 2.53
+  },
+  {
+   "id": "potiphar",
+   "title": "Joseph and Potiphar’s Wife",
+   "original": "Giuseppe e la moglie di Putifarre",
+   "artist": "Ludovico Cigoli",
+   "date": "1610",
+   "medium": "Oil on canvas",
+   "size": [
+    1.5,
+    2.2
+   ],
+   "inventory": "14",
+   "room": "silenus",
+   "about": "Joseph runs from his master’s wife, and she holds on to his cloak.",
+   "picture": {
+    "file": "75- Lodovico Cardi il Cigoli, Giuseppe e la moglie di Putifarre -FG75 (cropped).jpg",
+    "width": 1920,
+    "by": "Fabrizio Garrisi",
+    "license": "CC BY-SA 4.0",
+    "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+   },
+   "pixels": [
+    1920,
+    2841
+   ],
+   "wall": "s",
+   "at": -0.1
   }
  ],
  "stairs": [

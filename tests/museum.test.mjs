@@ -53,6 +53,7 @@ for (const { p, checked, home, m } of museums) {
   });
   test(`${p.name}: every painting has its facts, its source and its licence`, () => {
     assert.equal(new Set(m.works.map(w => w.id)).size, m.works.length);
+    assert.equal(new Set(m.works.map(w => w.inventory)).size, m.works.length, 'a painting hangs twice');
     for (const w of m.works) {
       for (const k of ['title', 'original', 'artist', 'date', 'medium', 'inventory', 'about']) assert.ok(w[k], `${w.id}: ${k}`);
       const { file, license, terms, by } = w.picture;

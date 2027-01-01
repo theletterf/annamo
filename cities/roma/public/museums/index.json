@@ -7,7 +7,7 @@
    "sign": "Galleria Borghese",
    "kind": "Art museum",
    "period": "paintings of 1475 to 1638",
-   "about": "The villa Cardinal Scipione Borghese built for his collection, a museum since 1903. Walk through both floors, past sculptures by Bernini and Canova and 42 of its paintings, and look at each painting from close up.",
+   "about": "The villa Cardinal Scipione Borghese built for his collection, a museum since 1903. Walk through both floors, past sculptures by Bernini and Canova and 46 of its paintings, and look at each painting from close up.",
    "access": "booking",
    "note": "Tickets are for a fixed time and have to be booked ahead.",
    "x": 2175.9,
@@ -24,7 +24,7 @@
    "look": -2.47,
    "plan": {
     "sure": "the ground floor, which follows a plan of 1809; the ceilings and most walls downstairs, from photographs of the same rooms; three sculptures, from 3D scans; the paintings, their sizes and their inventory numbers; and the front of the villa, drawn after photographs.",
-    "guess": "the upper floor, for which no open plan was found: it stands on the same walls, and seven of its rooms are missing. Each wall repeats one photograph of its room. The stairs, the floors, the frames, the heights and the exact place of each painting are made up, and three paintings hang in the loggia that are really in other rooms."
+    "guess": "the upper floor, for which no open plan was found: it stands on the same walls, and seven of its rooms are missing. Each wall repeats one photograph of its room. The stairs, the floors, the frames, the heights and the exact place of each painting are made up, and nine paintings hang here that the museum keeps elsewhere: eight in its store rooms, by its catalogue, and a Rubens in room 15."
    },
    "source": {
     "name": "Wikimedia Commons, Zenodo and the Internet Archive. The photographer and licence of each picture are beside the painting, all others in the credits",
