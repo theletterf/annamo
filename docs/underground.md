@@ -26,6 +26,10 @@ Instead of `survey`, a plan may say:
 
 While one is down there, the little map and the big one show the plan instead of the city, with the stretches that are not certain in grey (`src/ui/caveMap.js`).
 
+### Rats, bats and webs
+
+Every place has up to five rats and three bats, fewer in a small one. They turn up in the dark ahead of whoever walks there, run or fly off when somebody comes near, and never pass a wall. Webs, spiders and crumbs of rock are in the same spots on every visit. What they do is in `src/underground/dwellers.js`, how they look in `src/underground/vermin.js`. They are made up, and the card of each place says so. They make no sound.
+
 ### From a printed plan
 
 A plan printed long ago, with a scale on it, can be traced by hand. `drawing` then takes the place of `survey`, `hypothesis` and `way`, and names a file in `cities/<city>/`:

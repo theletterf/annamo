@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { storeys, SUPPOSED, SURVEYED, fine } from '../src/underground/cave.js';
 import { makeBelow } from '../src/underground/below.js';
+import { BAT, RAT, Runner, chance, settle } from '../src/underground/dwellers.js';
 import { access } from '../src/underground/access.js';
 import { buildPlaces, searchPlaces } from '../src/ui/mapSearch.js';
 
@@ -120,3 +121,31 @@ test('The map finds places below ground by name, by kind and all at once', () =>
 });
 
 test('A city without such places has no file, and nothing that names one', () => assert.ok(!existsSync(new URL('../public/world/underground.json', import.meta.url))));
+
+test('Rats and bats stay within the walls, run from whoever comes near, and turn up only in the dark', () => {
+  let met = 0;
+  for (const [p, plan] of plans) for (const cave of storeys(plan)) {
+    const roll = chance(p.id), you = cave.arrive(cave.way ?? cave.stairs[0].way), all = [RAT, RAT, RAT, BAT].map(way => new Runner(cave, way, roll));
+    for (let i = 0; i < 2400; i++) {
+      if (!cave.walk(you, Math.sin(you.yaw) * .06, -Math.cos(you.yaw) * .06)) you.yaw += 1.3;
+      for (const a of all) {
+        const was = a.here; a.step(.04, you);
+        if (!a.here) continue;
+        const d = Math.hypot(a.x - you.x, a.z - you.z);
+        if (!was) assert.ok(d >= 9 && !a.scared, `${p.id}: one appears ${d} m away`);
+        if (a.scared && a.way === RAT) met++;
+        if (i % 20 === 0) assert.ok(cave.open(a.x, a.z), `${p.id}: one is in the rock`);
+      }
+    }
+  }
+  assert.ok(met > 500, `only ${met} steps of a rat running away`);
+});
+
+test('Webs and spiders are in the same spots on every visit, and inside', () => {
+  for (const [p, plan] of plans) for (const cave of storeys(plan)) {
+    const all = settle(cave, chance(p.id));
+    assert.deepEqual(all, settle(cave, chance(p.id)));
+    assert.ok(all.corners.length + all.walls.length, p.id);
+    for (const s of [...all.spiders, ...all.crumbs]) assert.ok(cave.open(s.x, s.z));
+  }
+});

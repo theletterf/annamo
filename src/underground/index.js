@@ -3,6 +3,7 @@ import { drive } from '../player/travel.js';
 import { screen } from '../subway/screen.js';
 import { storeys, SUPPOSED } from './cave.js';
 import { build } from './build.js';
+import { inhabit } from './vermin.js';
 /* The places below ground that are not the metro. Like a station, each is a scene of its own, and while someone is down there the city
    above is neither moved nor drawn. It answers to the same calls as the subway, see below.js. */
 const REACH = 9, STEP = .08; // metres: from how far its sign is read, and how far one walks between two looks at the walls
@@ -33,11 +34,12 @@ class Underground {
   scene = null; cave = null; // the stretch one is in
   noise = null; // no trains here
   #all = []; #climb = null; // the stretches of the place, and the stairs one is on
-  #lamp = null; #glow = null; #show = null; #out = null; #here = null; #news = null; #kind = 0; #told = -60; #T = 0;
+  #lamp = null; #glow = null; #show = null; #life = null; #out = null; #here = null; #news = null; #kind = 0; #told = -60; #T = 0;
   constructor({ renderer, cam, places, load, native }) {
     Object.assign(this, { renderer, cam, places, load, native });
     this.doors = places.map(p => ({ site: p, name: p.name, x: p.post[0], z: p.post[1], front: p.front, look: Math.PI - p.post[2] }));
   }
+  get life() { return this.#life; }
   get on() { return !!this.#here; }
   get site() { return this.#here?.site ?? null; }
   /** What the maps draw while one is down there. */
@@ -63,8 +65,8 @@ class Underground {
   }
   /** Shows one stretch of the place and puts someone into it. */
   #bring(cave, spot) {
-    this.#show?.dispose();
-    this.cave = cave; this.#show = build(cave); this.scene.add(this.#show.group); this.#kind = 0;
+    this.#show?.dispose(); this.#life?.dispose();
+    this.cave = cave; this.#show = build(cave); this.#life = inhabit(cave, this.#here.name + (cave.name ?? '')); this.scene.add(this.#show.group, this.#life.group); this.#kind = 0;
     Object.assign(this.you, cave.arrive(spot), { v: 0, stride: 0 });
   }
   async enter(door) {
@@ -73,7 +75,7 @@ class Underground {
     this.#here = door; this.#all = storeys(plan); this.#climb = this.#news = null; this.#bring(this.#all[0]);
   }
   /** Nothing stays on the graphics card once one is back in the street. */
-  leave() { this.#show?.dispose(); this.#show = this.#here = this.cave = this.#climb = null; this.#all = []; }
+  leave() { this.#show?.dispose(); this.#life?.dispose(); this.#show = this.#life = this.#here = this.cave = this.#climb = null; this.#all = []; }
   /** To the way in again. */
   back() {
     const [first] = this.#all; this.#climb = null;
@@ -106,7 +108,7 @@ class Underground {
   }
   /** One step. Returns the way out, once it is taken. */
   step(dt, asked) {
-    this.#T += dt;
+    this.#T += dt; this.#life.step(dt, this.you);
     if (this.#stairs(dt)) return null;
     this.you.stride += walk(this.cave, this.you, dt, asked) / 1.5;
     this.#watch();

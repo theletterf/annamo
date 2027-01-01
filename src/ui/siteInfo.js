@@ -11,7 +11,7 @@ export function makeSiteInfo({ $, sources, checked }) {
     box.textContent = '';
     line('h3', p.name); line('p', `${p.kind} · ${p.period}`); line('p', p.about);
     const who = line('p', ''); who.className = 'access ' + p.access; line('b', access(p), who); who.append(' ' + p.note + ` As of ${month}.`);
-    if (p.plan) { line('p', 'Real: ' + p.plan.sure); line('p', 'Made up: ' + p.plan.guess); }
+    if (p.plan) { line('p', 'Real: ' + p.plan.sure); line('p', 'Made up: ' + p.plan.guess + ' So are the rats, bats, spiders and webs.'); }
     else line('p', 'Only marked on the map: the game has no open survey to build it from.');
     const credit = line('p', (p.plan ? p.plan.records + '. ' : '') + 'Source: '); credit.className = 'credit';
     link(from.name, from.link, credit);
