@@ -69,70 +69,79 @@ function fill(box, work, site) {
   words(picture.by ? `, photograph by ${picture.by}, ` : ', ', credit); link(picture.license, picture.terms, credit); words(', made smaller' + (picture.crop ? ' and cut to the painting. ' : '. ') + site.reuse, credit);
 }
 
+/** The Tab key goes round inside the box. */
+function keepInside(box, e) {
+  const all = [...box.querySelectorAll('button, a[href], [tabindex]')].filter(x => x.getClientRects().length), last = e.shiftKey ? all[0] : all.at(-1);
+  if (document.activeElement !== last && box.contains(document.activeElement)) return;
+  e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus();
+}
+
+/** A click on a painting, as against a drag that looks round or a thumb that walks. `ready`: whether one counts now. */
+function wireClick(view, ready, click) {
+  let press = null;
+  view.addEventListener('pointerdown', e => { press = ready() ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId } : null; });
+  view.addEventListener('pointerup', e => {
+    if (!press || press.id !== e.pointerId || performance.now() - press.t > 400 || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) return;
+    const b = view.getBoundingClientRect(); click((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2);
+  });
+}
+
 /** Paintings from close up. In a museum the button offers the one somebody looks at; a click on one opens it too. While it is open nothing moves behind it. */
-export function makeArtViewer({ $, view, trip, museum, letGo }) {
-  const box = $('#art'), offer = $('#artOpen'), about = $('#artAbout'), toggle = $('#artInfo'), sheet = new Sheet($('#artStage'), $('#artSheet')), fingers = wirePointer(sheet);
-  let offered = null, before = null;
-  const change = use => { if (sheet.lens) { use(sheet.lens); sheet.draw(); } };
-  const act = {
-    artIn: () => change(l => l.zoom(STEP)), artOut: () => change(l => l.zoom(1 / STEP)), artWhole: () => change(l => l.reset()),
-    artInfo() { about.hidden = !about.hidden; toggle.setAttribute('aria-expanded', !about.hidden); sheet.fit(); }, artClose: close
-  };
-  function keydown(e) {
+class ArtViewer {
+  offered = null; before = null;
+  keydown = e => this.key(e);
+  constructor({ $, view, trip, museum, letGo }) {
+    const sheet = new Sheet($('#artStage'), $('#artSheet'));
+    Object.assign(this, { trip, museum, letGo, sheet, fingers: wirePointer(sheet), box: $('#art'), offer: $('#artOpen'), about: $('#artAbout'), toggle: $('#artInfo'), shut: $('#artClose') });
+    const act = { artIn: () => this.zoom(STEP), artOut: () => this.zoom(1 / STEP), artWhole: () => this.whole(), artInfo: () => this.info(), artClose: () => this.close() };
+    for (const id in act) $('#' + id).addEventListener('click', act[id]);
+    this.offer.addEventListener('click', () => { this.offer.blur(); this.open(museum.aim); });
+    addEventListener('resize', () => sheet.fit());
+    wireClick(view, () => museum.on && trip.mode === 'ride', (x, y) => this.open(museum.at(x, y)));
+  }
+  get on() { return !this.box.hidden; }
+  change(use) { const { sheet } = this; if (sheet.lens) { use(sheet.lens); sheet.draw(); } }
+  zoom(by) { this.change(l => l.zoom(by)); }
+  whole() { this.change(l => l.reset()); }
+  info() { const { about } = this; about.hidden = !about.hidden; this.toggle.setAttribute('aria-expanded', !about.hidden); this.sheet.fit(); }
+  key(e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.code === 'Escape' || e.code === 'KeyG') { e.preventDefault(); return close(); }
-    if (KEYS[e.code]) { e.preventDefault(); change(l => l.pan(...KEYS[e.code].map(v => v * 90))); }
-    else if (e.key === '+' || e.key === '=') act.artIn();
-    else if (e.key === '-') act.artOut();
-    else if (e.key === '0') act.artWhole();
-    else if (e.key === 'Tab') keep(e);
+    if (e.code === 'Escape' || e.code === 'KeyG') { e.preventDefault(); this.close(); }
+    else if (KEYS[e.code]) { e.preventDefault(); this.change(l => l.pan(...KEYS[e.code].map(v => v * 90))); }
+    else if (e.key === '+' || e.key === '=') this.zoom(STEP);
+    else if (e.key === '-') this.zoom(1 / STEP);
+    else if (e.key === '0') this.whole();
+    else if (e.key === 'Tab') keepInside(this.box, e);
   }
-  /** The Tab key goes round in here. */
-  function keep(e) {
-    const all = [...box.querySelectorAll('button, a[href], [tabindex]')].filter(x => x.getClientRects().length), last = e.shiftKey ? all[0] : all.at(-1);
-    if (document.activeElement !== last && box.contains(document.activeElement)) return;
-    e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus();
-  }
-  function open(hung) {
+  open(hung) {
+    const { trip, museum } = this;
     if (!hung || trip.mode !== 'ride' || !museum.on) return;
-    before = document.activeElement; trip.mode = 'art'; letGo();
-    fill(about, hung.work, museum.site); box.hidden = false; document.body.classList.add('viewing');
-    sheet.open(museum.site, hung.work); addEventListener('keydown', keydown); $('#artClose').focus({ preventScroll: true });
+    this.before = document.activeElement; trip.mode = 'art'; this.letGo();
+    fill(this.about, hung.work, museum.site); this.box.hidden = false; document.body.classList.add('viewing');
+    this.sheet.open(museum.site, hung.work); addEventListener('keydown', this.keydown); this.shut.focus({ preventScroll: true });
   }
-  function close() {
-    if (box.hidden) return;
-    removeEventListener('keydown', keydown); fingers.drop(); sheet.close(); box.hidden = true; document.body.classList.remove('viewing');
+  close() {
+    if (this.box.hidden) return;
+    const { trip, before } = this;
+    removeEventListener('keydown', this.keydown); this.fingers.drop(); this.sheet.close(); this.box.hidden = true; document.body.classList.remove('viewing');
     if (trip.mode === 'art') trip.mode = 'ride';
     if (before?.isConnected && before !== document.body) before.focus({ preventScroll: true }); else document.activeElement?.blur();
   }
-  for (const id in act) $('#' + id).addEventListener('click', act[id]);
-  offer.addEventListener('click', () => { offer.blur(); open(museum.aim); });
-  addEventListener('resize', () => sheet.fit());
-
-  // a click on a painting, as against a drag that looks round or a thumb that walks
-  let press = null;
-  view.addEventListener('pointerdown', e => { press = museum.on && trip.mode === 'ride' ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId } : null; });
-  view.addEventListener('pointerup', e => {
-    if (!press || press.id !== e.pointerId || performance.now() - press.t > 400 || Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) return;
-    const b = view.getBoundingClientRect(); open(museum.at((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2));
-  });
-  return {
-    /** Opens what one looks at. Returns whether there was something. */
-    look() { if (!offered) return false; open(offered); return true; },
-    close, get on() { return !box.hidden; },
-    /** Offers what one looks at. Called for every picture; outside a museum it offers nothing. */
-    step() {
-      const aim = museum.on ? museum.aim : null;
-      if (aim === offered) return;
-      offered = aim; offer.hidden = !aim;
-      if (aim) offer.querySelector('b').textContent = aim.work.title;
-    },
-    /** The gamepad: left stick moves the picture, triggers zoom, B closes. */
-    pad({ x, y, go, brake }, pressed, dt) {
-      if (pressed(1) || pressed(9)) return close();
-      if (pressed(3)) return act.artInfo();
-      if (x || y) change(l => l.pan(-x * dt * 900, -y * dt * 900));
-      if (go !== brake) change(l => l.zoom(Math.exp((go - brake) * dt * 2)));
-    }
-  };
+  /** Opens what one looks at. Returns whether there was something. */
+  look() { if (!this.offered) return false; this.open(this.offered); return true; }
+  /** Offers what one looks at. Called for every picture; outside a museum it offers nothing. */
+  step() {
+    const { museum, offer } = this, aim = museum.on ? museum.aim : null;
+    if (aim === this.offered) return;
+    this.offered = aim; offer.hidden = !aim;
+    if (aim) offer.querySelector('b').textContent = aim.work.title;
+  }
+  /** The gamepad: left stick moves the picture, triggers zoom, B closes. */
+  pad({ x, y, go, brake }, pressed, dt) {
+    if (pressed(1) || pressed(9)) return this.close();
+    if (pressed(3)) return this.info();
+    if (x || y) this.change(l => l.pan(-x * dt * 900, -y * dt * 900));
+    if (go !== brake) this.zoom(Math.exp((go - brake) * dt * 2));
+  }
 }
+export const makeArtViewer = parts => new ArtViewer(parts);

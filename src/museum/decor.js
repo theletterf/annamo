@@ -18,15 +18,15 @@ function flower(g, x, y, s) {
   g.restore();
 }
 /** Cloth of one color with its pattern woven in, or plain plaster. */
-const cloth = (color, pattern) => sheet(256, 256, (g, w, h) => {
+function cloth(color, pattern) { return sheet(256, 256, (g, w, h) => {
   const roll = dice(7); g.fillStyle = color; g.fillRect(0, 0, w, h);
   if (!pattern) return;
   g.fillStyle = 'rgba(255,226,178,.1)';
   for (const [x, y] of [[64, 64], [192, 192], [64, 320], [192, -64]]) flower(g, x, y, 1);
   for (let i = 0; i < w; i += 2) { g.fillStyle = `rgba(0,0,0,${roll() * .07})`; g.fillRect(i, 0, 1, h); }
-});
+}); }
 /** Squares of pale and grey marble with a dark lozenge where four of them meet. */
-const marble = () => sheet(512, 512, (g, w) => {
+function marble() { return sheet(512, 512, (g, w) => {
   const roll = dice(23), half = w / 2;
   for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
     g.save(); g.beginPath(); g.rect(i * half, j * half, half, half); g.clip();
@@ -36,27 +36,33 @@ const marble = () => sheet(512, 512, (g, w) => {
   }
   g.fillStyle = '#54342b'; for (const x of [0, half, w]) for (const y of [0, half, w]) { g.beginPath(); g.moveTo(x - 32, y); g.lineTo(x, y - 32); g.lineTo(x + 32, y); g.lineTo(x, y + 32); g.fill(); }
   g.strokeStyle = 'rgba(60,46,34,.4)'; g.lineWidth = 1.5; for (const v of [0, half]) { g.beginPath(); g.moveTo(v, 0); g.lineTo(v, w); g.moveTo(0, v); g.lineTo(w, v); g.stroke(); }
-});
+}); }
 /** A square of the ceiling: a sunk panel with a gilt rose. */
-const coffer = () => sheet(256, 256, (g, w) => {
+function coffer() { return sheet(256, 256, (g, w) => {
   g.fillStyle = '#e6dcc4'; g.fillRect(0, 0, w, w);
   for (const [d, color] of [[18, '#b99a55'], [24, '#cfc3a6'], [38, '#a8997a'], [44, '#8f9fa3']]) { g.fillStyle = color; g.fillRect(d, d, w - 2 * d, w - 2 * d); }
   g.translate(w / 2, w / 2); g.fillStyle = '#c4a257';
   for (let i = 0; i < 8; i++) { g.rotate(Math.PI / 4); g.beginPath(); g.ellipse(0, 27, 11, 22, 0, 0, 7); g.fill(); }
   g.fillStyle = '#e8cf8c'; g.beginPath(); g.arc(0, 0, 13, 0, 7); g.fill();
-});
+}); }
 /** Lamplight on a wall, strongest in the middle. */
 const pool = () => sheet(128, 128, (g, w) => {
   const l = g.createRadialGradient(w / 2, w / 2, 4, w / 2, w / 2, w / 2); l.addColorStop(0, 'rgba(255,226,176,.5)'); l.addColorStop(.55, 'rgba(255,214,156,.2)'); l.addColorStop(1, 'rgba(255,205,140,0)');
   g.fillStyle = l; g.fillRect(0, 0, w, w);
 });
+/** The text in lines no wider than `width`, in the font that `g` has now. */
+function wrap(g, text, width) {
+  const rows = [];
+  for (const word of text.split(' ')) { const last = rows.at(-1); if (last && g.measureText(last + ' ' + word).width < width) rows[rows.length - 1] = last + ' ' + word; else rows.push(word); }
+  return rows;
+}
 /** The card beside a painting. */
-export const label = ({ title, artist, date }) => sheet(384, 200, (g, w, h) => {
+export function label({ title, artist, date }) { return sheet(384, 200, (g, w, h) => {
   g.fillStyle = '#f4efe3'; g.fillRect(0, 0, w, h); g.fillStyle = '#2b2520'; g.textBaseline = 'top';
-  g.font = '700 32px Jost, system-ui, sans-serif'; const rows = []; for (const word of title.split(' ')) { const last = rows.at(-1); if (last && g.measureText(last + ' ' + word).width < w - 44) rows[rows.length - 1] = last + ' ' + word; else rows.push(word); }
+  g.font = '700 32px Jost, system-ui, sans-serif'; const rows = wrap(g, title, w - 44);
   rows.slice(0, 3).forEach((t, i) => g.fillText(t, 22, 20 + i * 36));
   g.font = '500 25px Jost, system-ui, sans-serif'; const y = 32 + rows.length * 36; g.fillText(artist.replace(/ \(.*/, ''), 22, y, w - 44); g.fillStyle = '#6d6154'; g.fillText(date, 22, y + 32);
-});
+}); }
 /** The name of a room, for the wall over its doors. */
 export const title = text => sheet(768, 96, (g, w, h) => {
   g.fillStyle = '#d9cdb2'; g.fillRect(0, 0, w, h); g.strokeStyle = '#a4864a'; g.lineWidth = 5; g.strokeRect(6, 6, w - 12, h - 12);
