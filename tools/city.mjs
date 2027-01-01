@@ -165,6 +165,7 @@ export async function forCity(id) {
     define:{__REPORTS__:JSON.stringify(city.site.reports)},
     plugins:[plugin,...await publishing()],
     resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/pitches':join(dir,'pitches.js'),'#city/tex':join(dir,'tex')}},
-    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet,input:pages(id)}}
+    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}},
+    environments:{client:{build:{rollupOptions:{input:pages(id)}}}} // the Worker has an entry of its own
   };
 }
