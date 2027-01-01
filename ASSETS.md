@@ -26,7 +26,8 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | `places.json` in the same folder: the city's nurseries and preschools | Roma Capitale, [open data](https://dati.comune.roma.it/), datasets d158 and d156, school year 2022-23, updated 2023-02-21 | CC BY (the portal names no version) |
 | the same: where their street numbers are | Overture Maps, addresses (OpenAddresses, Italy) | CC BY 4.0 |
 | `history-kings.json`, `-republic`, `-empire` and `-middle` in the same folder: ground plans of other times, and the ancient marble plan | Soprintendenza Speciale Archeologia Belle Arti e Paesaggio di Roma, [SITAR](https://www.archeositarproject.it/open-data/), layers `v_st_archaeo_part` and `forma_urbis`, fetched 2027-01-01 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and the same for the files built from them |
-| `cities/roma/ancient.json` and `cities/roma/public/ancient/`: the city of AD 320, with places and sizes of monuments read from the survey's plans. Houses, lanes, trees and all that stands above the plans are made up | SITAR, as above; the ground is the game's own height map | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `cities/roma/ancient.json` and `cities/roma/public/ancient/`: the city of AD 320, with places and sizes of monuments read from the survey's plans. Houses, lanes, trees and most of what stands above the plans are made up | SITAR, as above; the ground is the game's own height map | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `cities/roma/public/ancient/models.json`: the shapes of ten monuments of that city | [Roma · AD 180](https://github.com/res-publicae/roma) by res-publicae, thinned, turned and fitted to the plans. Its textures and figures are not used | [MIT](cities/roma/public/ancient/LICENSE.txt) |
 | Rome's timetables in the same folder | Roma Servizi per la Mobilità | CC BY-SA 4.0 |
 
 ## Photographs

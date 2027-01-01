@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { gait } from '../src/antiquity/biga.js';
 import { drive, newRide, PACE, settle, turning } from '../src/antiquity/driving.js';
+import { readModels } from '../src/antiquity/models.js';
 import { kinds } from '../src/antiquity/monuments.js';
 import { inFrontOf } from '../src/antiquity/pages.js';
 import { footprint, inside, makeNames } from '../src/antiquity/plan.js';
@@ -83,4 +84,32 @@ test('the biga turns slowly on the spot, and in a wide bow at a gallop', () => {
 test('one is told where one is', () => {
   const names = makeNames(city);
   assert.equal(names.at(2190, 2022).name, 'Colosseum'); assert.equal(names.at(1600, 1775).name, 'Roman Forum'); assert.equal(names.at(1293, 1100).name, 'Via Lata');
+});
+
+const models = readModels(JSON.parse(readFileSync(new URL('../cities/roma/public/ancient/models.json', import.meta.url))));
+/** How far the walls of a model reach across and along: its middle 98 in a hundred corners, from knee to head. */
+function reach({ corners }) {
+  const low = [[], []];
+  for (let i = 0; i < corners.length; i += 3) if (corners[i + 1] > 50 && corners[i + 1] < 400) { low[0].push(corners[i] / 100); low[1].push(corners[i + 2] / 100); }
+  return low.map(l => { l.sort((a, b) => a - b); return [l[Math.floor(l.length * .01)], l[Math.floor(l.length * .99)]]; });
+}
+test('every open model stands for one great building, is whole, and is as large as what one bumps into', () => {
+  const used = city.monuments.filter(m => m.model);
+  assert.deepEqual(used.map(m => m.model).sort(), Object.keys(models).sort());
+  for (const m of used) {
+    const { corners, triangles, stuff, skins } = models[m.model], n = corners.length / 3;
+    assert.equal(stuff.length, n, m.name); assert.ok(triangles.length > 3000 && triangles.length % 3 === 0, m.name);
+    assert.ok(triangles.every(i => i < n) && stuff.every(k => skins[k]), m.name);
+    const [w, l] = m.size;
+    reach(models[m.model]).forEach(([from, to], i) => { const half = [w, l][i] / 2; assert.ok(from > -half - 11 && to < half + 11, `${m.name}: ${from} to ${to}, ours ${half}`); });
+  }
+});
+test('the models change what one sees and not what one bumps into', () => {
+  const again = gather(city, models);
+  let s = again.next();
+  while (!s.done) s = again.next();
+  assert.deepEqual(s.value.solid.walls, solid.walls); assert.deepEqual(s.value.solid.discs, solid.discs);
+  const count = w => [...w.mesh.parts.values()].reduce((n, p) => n + p.index.length / 3, 0), more = count(s.value) - count(world);
+  assert.ok(more > 50000 && more < 260000, `${more} triangles more`);
+  for (const p of s.value.mesh.parts.values()) assert.ok(p.at.every(Number.isFinite) && p.face.every(Number.isFinite));
 });

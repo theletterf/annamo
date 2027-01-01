@@ -1,4 +1,5 @@
 import { LOOK } from './mesher.js';
+import { place } from './models.js';
 import { BRICK, BRONZE, CONCRETE, DARK, GOLD, MARBLE, Site, TILES, TRAVERTINE, oval } from './site.js';
 
 /* The great buildings, each kind drawn from its size: [metres across, metres from back to front, metres high]. How they looked above their plans is a guess, as in every model of the old city. */
@@ -63,6 +64,7 @@ function precinct(s, m) {
   if (open) { // a terrace with columns along its sides, and nothing to shut it
     for (const k of [-1, 1]) for (const d of [0, 5]) s.row([k * (w / 2 - 2 - d), -l / 2 + 2], [k * (w / 2 - 2 - d), l / 2 - 2], 5, 0, h * .42, h * .42 / 17);
     for (const k of [-1, 1]) s.box([k * (w / 2 - 4.5) - 3.6, k * (w / 2 - 4.5) + 3.6], [-l / 2 + 1, l / 2 - 1], [h * .42, h * .52], marble, { solid: false });
+    s.box([-2.2, 2.2], [l / 2 - 9.6, l / 2 - 6.8], [FOOT, 1.5], marble); // the altar
   } else court(s, m, false);
   const back = open ? 0 : -l / 2 + tl / 2 + Math.min(6, l * .05);
   for (const u of twin ? [-w * .2, w * .2] : [0]) temple(s, { size: [tw, tl, high] }, u, back);
@@ -111,7 +113,7 @@ function withGap(path, middle, wide) {
   return [out, cut];
 }
 
-const ARENA = [30, 46]; // half its width and length
+const ARENA = [28, 44]; // half its width and length
 function amphitheatre(s, { size: [w, l, h] }) {
   // the rows end at an oval of their own, or the ways in would close up towards the arena
   const ru = w / 2 - 1, rv = l / 2 - 1, deep = ru - ARENA[0];
@@ -146,18 +148,18 @@ function spine(s, w, l) {
   }
   for (const k of [.1, .36, .64, .78, .92]) s.column(0, a + (b - a) * k, 1.5, 7, .5, { solid: false });
 }
-function circus(s, { size: [w, l, h], bare }) {
+function circus(s, { size: [w, l, h], bare, shut }) {
   const mouth = bare ? 1 : 16, deep = bare ? 24 : 28, whole = horseshoe(w - 1, l, mouth), [path, gap] = withGap(whole, whole.at(-1)[4] / 2, 9);
   const profile = bowl(h, deep, { storeys: bare ? 2 : 3 });
-  seating(s, path, profile, [gap]);
+  seating(s, path, profile, shut ? [] : [gap]);
   for (const at of [path[0], path.at(-1)]) s.end(at, profile, at === path[0]);
   if (bare) { s.archway([-w / 2 + deep, w / 2 - deep], [l / 2 - 3, l / 2], 10, { r: 4, spring: 4.5, foot: FOOT }, block); return; }
   const wide = w - 2 * deep, n = 12, each = wide / n; // the gates of the chariots; the middle one is the way in
   for (let i = 0; i < n; i++) {
     const u = -wide / 2 + each * i;
-    s.archway([u, u + each], [l / 2 - 15, l / 2 - 4], 10, { r: each * .36, spring: 4, foot: FOOT }, block);
+    s.archway([u, u + each], [l / 2 - 11, l / 2], 10, { r: each * .36, spring: 4, foot: FOOT }, block);
   }
-  for (const k of [-1, 1]) s.box([k * (wide / 2 + 7) - 7, k * (wide / 2 + 7) + 7], [l / 2 - 17, l / 2 - 2], [FOOT, 17], stone);
+  for (const k of [-1, 1]) s.box([k * (wide / 2 + 7) - 7, k * (wide / 2 + 7) + 7], [l / 2 - 17, l / 2 + 12], [FOOT, 17], stone);
   spine(s, w, l);
 }
 
@@ -310,10 +312,12 @@ class Building extends Site {
     at(.17, .02, [.035, .04], .45, .8, 8); at(-.2, .05, [.04, .03], .72, .98, 8);
   }
 }
-/** Puts up one of them. `tools`: {mesh, solid, columns}. */
+const UNSEEN = { mesh: { part() {}, face() {} }, columns: { push() {} } };
+/** Puts up one of them. `tools`: {mesh, solid, columns, statues, models}. With a model of it, our own shape only says what one bumps into. */
 export function raise(m, ground, tools) {
-  const [x, z] = m.at;
-  KINDS[m.kind](new Building({ x, z, front: m.front, floor: ground.land(x, z) }, tools), m);
+  const [x, z] = m.at, spot = { x, z, front: m.front, floor: ground.land(x, z) }, model = tools.models?.[m.model];
+  KINDS[m.kind](new Building(spot, model ? { ...tools, ...UNSEEN } : tools), m);
+  if (model) place(model, new Building(spot, tools), tools);
 }
 
 const PIER = 9; // metres from one pier of an aqueduct to the next

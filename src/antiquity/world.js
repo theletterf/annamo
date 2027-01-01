@@ -5,14 +5,14 @@ import { Mesher } from './mesher.js';
 import { aqueduct, raise, raiseBridge } from './monuments.js';
 import { Solid } from './solid.js';
 import { groundMaterial, wallMaterial, waterMaterial } from './surface.js';
-import { plant, standColumns } from './trees.js';
+import { plant, standColumns, standStatues } from './trees.js';
 
 /* The whole old city, put up once: it is small enough to stay. */
 const BATCH = 900; // houses between two looks at the clock
 
-/** What one bumps into, without any drawing but the shapes: also for the tests. Yields how far it is, from 0 to 1. */
-export function* gather(city) {
-  const solid = new Solid(), ground = new Ground(city), mesh = new Mesher(), columns = [], tools = { mesh, solid, columns };
+/** What one bumps into, without any drawing but the shapes: also for the tests. `models`: open models for some of the buildings (models.js). Yields how far it is, from 0 to 1. */
+export function* gather(city, models = {}) {
+  const solid = new Solid(), ground = new Ground(city), mesh = new Mesher(), columns = [], statues = [], tools = { mesh, solid, columns, statues, models };
   ground.rails(solid);
   for (const m of city.monuments) raise(m, ground, tools);
   for (const b of ground.bridges) raiseBridge(b, ground, tools);
@@ -20,7 +20,7 @@ export function* gather(city) {
   yield .1;
   const houses = city.houses.map(readHouse);
   for (let i = 0; i < houses.length; i++) { raiseHouse(houses[i], ground, tools); if (i % BATCH === BATCH - 1) yield .1 + .9 * i / houses.length; }
-  return { solid, ground, mesh, columns, houses };
+  return { solid, ground, mesh, columns, statues, houses };
 }
 
 const SKY = new THREE.Color('#a9c0d2');
@@ -39,12 +39,12 @@ function beyond(city, haze) {
   return m;
 }
 /** Builds everything into `scene`. `tell(part)` is awaited now and then, so that the page can show how far it is. */
-export async function build(scene, city, picture, air, tell) {
-  const work = gather(city);
+export async function build(scene, { city, picture, models }, air, tell) {
+  const work = gather(city, models);
   let step = work.next();
   while (!step.done) { await tell(step.value); step = work.next(); }
-  const { solid, ground, mesh, columns, houses } = step.value;
-  const many = [...plant(city.trees, ground, solid), standColumns(columns)];
+  const { solid, ground, mesh, columns, statues, houses } = step.value;
+  const many = [...plant(city.trees, ground, solid), standColumns(columns), standStatues(statues)];
   scene.add(mesh.build(wallMaterial()), ground.build(groundMaterial(picture, city.box)), river(city, air), beyond(city, air.haze), ...many);
   return { solid, ground, houses, many };
 }

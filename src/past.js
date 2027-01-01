@@ -9,10 +9,12 @@ import { makePages } from './antiquity/pages.js';
 import { makeSound } from './antiquity/sound.js';
 import { roomNear } from './antiquity/room.js';
 import { thin } from './antiquity/trees.js';
+import { readModels } from './antiquity/models.js';
 import { build } from './antiquity/world.js';
 import { makeControls } from './player/controls.js';
 import { Pace } from './render/pace.js';
 import { MOBILE } from './shared/detail.js';
+import { fetchModel } from './shared/packed.js';
 import { store } from './shared/store.js';
 
 /* The page past.html: a small old city to drive a chariot in. It shares nothing with the city of today but a few tools, so that a phone holds only one of them at a time. */
@@ -80,20 +82,21 @@ function makeLoop({ me, world, biga, people, eye, air, sound, controls, hud, tri
         const raw = Math.min(.25, (now - last) / 1000), dt = Math.min(.05, Math.max(0, raw));
         last = now;
         if (trip.mode !== 'ride') return;
+        if (pace.step(raw)) fit(); // before the picture: a new size empties the canvas
         ride(dt); sound.ride(biga.phase, me.v); draw(dt);
-        if (pace.step(raw)) fit();
       });
     }
   };
 }
 
 async function boot() {
-  const [city, picture] = await Promise.all([file('city.json', 'json'), file('ground.webp', 'blob').then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))]);
+  const [city, picture, models] = await Promise.all([file('city.json', 'json'), file('ground.webp', 'blob').then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })),
+    fetchModel(FILES + 'models.mesh').then(readModels).catch(e => { console.warn('without the open models', e); return {}; })]);
   const from = place('from'), at = place('at') ?? (from && within(city.box, from, city.edge) ? from : city.start);
   $('#title').textContent = city.name; $('#about').textContent = city.about; bar(.1);
   await nextPicture();
   const renderer = makeRenderer(), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(66, 1, .25, MOBILE ? 1700 : 2800), air = makeAir(scene, renderer);
-  const world = await build(scene, city, picture, air, async part => { bar(.1 + part * .7); await nextPicture(); });
+  const world = await build(scene, { city, picture, models }, air, async part => { bar(.1 + part * .7); await nextPicture(); });
   const me = newRide(roomNear(at, world)), biga = makeBiga(), people = new People(scene, MOBILE ? 46 : 110, world), eye = makeCamera(cam, world), sound = makeSound(), pace = new Pace(), fit = makeSize(renderer, cam, pace);
   scene.add(biga.all); settle(me, world.ground, 0);
   const trip = { mode: 'menu' }, plan = drawPlan(city, world.houses);

@@ -12,11 +12,11 @@ export function inFrontOf({ at: [x, z], front, size: [, l] }) {
 }
 
 const make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text, ...more });
-function credit(into, source) {
+function credit(into, what, source) {
   if (!source) return;
   const { name, link, license, terms } = source;
   const a = (text, href) => make('a', text, { href, target: '_blank', rel: 'noopener' }), t = text => document.createTextNode(text);
-  into.append(t('Plans: '), a(name, link), t(', '), a(license, terms), t(', adapted.'));
+  into.append(t(what), a(name, link), t(', '), a(license, terms), t(', adapted. '));
 }
 /** All places, the nearest first. */
 function listPlaces(box, city, me, go) {
@@ -103,7 +103,7 @@ export function makePages({ $, city, plan, names, me, trip, sound, jump, store, 
   function go(m) { jump(inFrontOf(m)); on(); }
 
   $('#age').textContent = city.name;
-  credit($('#source'), city.source); homeward(today);
+  credit($('#source'), 'Plans: ', city.source); credit($('#source'), 'Shapes of ten great buildings: ', city.shapes); homeward(today);
   wireSound($('#loud'), sound, store);
   for (const [id, f] of [['#pause', menu], ['#on', on], ['#toMap', map], ['#mini', map], ['#map .close', on]]) $(id).addEventListener('click', f);
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.hush(); else if (trip.mode === 'ride') sound.begin(); });

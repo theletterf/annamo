@@ -46,3 +46,9 @@ export function standColumns(rows) {
   ].map(flat));
   return copies(shaft, new THREE.MeshLambertMaterial(), rows.map(([x, y, z, r, h, color]) => [x, z, placed(x, y, z, 0, r, h), color]), FAR * .6);
 }
+/** `rows`: [x, y, z, height, turn]. Somebody in a long robe, which is all one sees of a statue from a biga. */
+export function standStatues(rows) {
+  const STONE = '#ffffff', man = mergeGeometries([loft([[0, 0, 0, .17, .14, STONE], [0, .05, 0, .13, .1, STONE], [.01, .45, .01, .12, .09, STONE], [0, .68, 0, .14, .085, STONE], [0, .82, 0, .12, .07, STONE], [0, .86, 0, .04, .04, STONE]], 8),
+    blob([0, .93, .01], [.055, .07, .06], STONE, 6), loft([[.13, .78, 0, .04, .04, STONE], [.17, .58, .06, .035, .035, STONE], [.12, .5, .16, .025, .025, STONE]], 5), loft([[-.13, .78, 0, .04, .04, STONE], [-.18, .55, 0, .035, .035, STONE], [-.16, .38, .03, .025, .025, STONE]], 5)]);
+  return copies(man, new THREE.MeshLambertMaterial(), rows.map(([x, y, z, h, turn], i) => [x, z, placed(x, y, z, turn, h, h), i % 4 ? '#ded4c1' : '#8a7448']), FAR * .4);
+}
