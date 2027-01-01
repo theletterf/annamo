@@ -18,6 +18,18 @@ import { bytes, fetchModel } from '../shared/packed.js';
 /* People from the Microsoft Rocketbox library, made light by tools/assets/models/people.mjs. Walkers are drawn many at a time: each corner
    follows up to four bones, and where the bones are at every moment of a stride is read from a table on the graphics card. */
 export const CROWD = { list: [], rider: null, clips: null, map: null, bones: null, frames: 32, sheet: null };
+/** One level of detail of a body, with its places on the picture. */
+export function shaped(l, uv) {
+  const g = new THREE.BufferGeometry(), v = bytes(l.p, Int16Array), f = new Float32Array(v.length);
+  for (let i = 0; i < v.length; i++) f[i] = v[i] / 12000;
+  g.setAttribute('position', new THREE.BufferAttribute(f, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(bytes(l.v, Int8Array), 4, true));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(bytes(l.b, Uint8Array), 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(bytes(l.a, Uint8Array), 4, true));
+  g.setIndex(new THREE.BufferAttribute(bytes(l.i, Uint16Array), 1));
+  return g;
+}
 export async function loadPeople() {
   const get = async f => { const r = await fetch('./models/' + f); if (!r.ok) throw Error('missing ' + f); return r; }, [d, b, moves, extras] = await Promise.all([fetchModel('./models/people.mesh'), get(SPARE ? 'people_small.webp' : 'people.webp').then(r => r.blob()), get('playerClips.json').then(r => r.json()), (SLOW ? Promise.resolve([]) : neighbours(get)).catch(err => {
     console.warn('Using the original walkers', err);
@@ -27,41 +39,42 @@ export async function loadPeople() {
   const t = CROWD.map = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; CROWD.sheet = im; CROWD.frames = d.frames; CROWD.clips = readClips(moves); const { people, walk } = shuffled(d.people, strides, d.frames); d.people = people; const poses = streetPoses(reachTable(walk,d.people,d.frames),d.people,d.frames), held = raised(walk,d.people.slice(0,-1),d.frames), jump = streetPoses(new Float32Array(),d.people,d.frames,true);
   const q = new Float32Array(poses.length + held.length + jump.length);
   q.set(poses); q.set(held,poses.length); q.set(jump,poses.length+held.length); const B = CROWD.bones = new THREE.DataTexture(q, 132, q.length/(132*4), THREE.RGBAFormat, THREE.FloatType); B.needsUpdate = true;
-  const all = d.people.map(p => ({ ...p, lods: p.lods.map(l => { const g = new THREE.BufferGeometry(), v = bytes(l.p, Int16Array), f = new Float32Array(v.length); for (let i = 0; i < v.length; i++) f[i] = v[i] / 12000; g.setAttribute('position', new THREE.BufferAttribute(f, 3)); g.setAttribute('normal', new THREE.BufferAttribute(bytes(l.v, Int8Array), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(extras.length ? atlasUV(bytes(l.u, Uint16Array), p.slot) : bytes(l.u, Uint16Array), 2, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(bytes(l.b, Uint8Array), 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(bytes(l.a, Uint8Array), 4, true)); g.setIndex(new THREE.BufferAttribute(bytes(l.i, Uint16Array), 1)); return g; }) }));
+  const all = d.people.map(p => ({ ...p, lods: p.lods.map(l => shaped(l, extras.length ? atlasUV(bytes(l.u, Uint16Array), p.slot) : bytes(l.u, Uint16Array))) }));
   for (const p of all) p.pace = clamp(p.stride / 1.15, .95, 1.4); CROWD.rider = all.pop(); CROWD.list = all;
 }
 /** Walkers by the hundred. put() says where one is and how far through the stride. */
 export class Walkers {
-  constructor(scene, hi) {
-    this.g = new THREE.Group(); scene.add(this.g); this.reach = hi ? [13, 42, 1e9] : [6, 20, 1e9]; const U = { tBone: { value: CROWD.bones } }, F = CROWD.frames.toFixed(1), look = { map: CROWD.map, alphaTest: .4, side: THREE.DoubleSide };
+  constructor(scene, hi, cast = CROWD) {
+    this.cast = cast; this.row = cast.row ?? ((pose, w, tone) => poseRow(pose, w, cast.list.length, tone));
+    this.g = new THREE.Group(); scene.add(this.g); this.reach = hi ? [13, 42, 1e9] : [6, 20, 1e9]; const U = { tBone: { value: cast.bones } }, F = cast.frames.toFixed(1), look = { map: cast.map, alphaTest: .4, side: THREE.DoubleSide };
     const walk = m => { m.onBeforeCompile = q => { Object.assign(q.uniforms, U); q.vertexShader = `attribute vec4 skinIndex,skinWeight; attribute vec3 iW,iB; uniform highp sampler2D tBone; mat4 gS; varying float vT;
 /* two moments a row, so that the table stays low enough for older phones */
 mat4 boneAt(int b,int r){ ivec2 p=ivec2((r&1)*66+b*3,r>>1); vec4 x=texelFetch(tBone,p,0),y=texelFetch(tBone,p+ivec2(1,0),0),z=texelFetch(tBone,p+ivec2(2,0),0); return mat4(x.x,y.x,z.x,0.,x.y,y.y,z.y,0.,x.z,y.z,z.z,0.,x.w,y.w,z.w,1.); }
 mat4 stand(int r){ ivec4 b=ivec4(skinIndex+.5); mat4 m=boneAt(b.x,r)*skinWeight.x; if(skinWeight.y>0.) m+=boneAt(b.y,r)*skinWeight.y; if(skinWeight.z>0.) m+=boneAt(b.z,r)*skinWeight.z; if(skinWeight.w>0.) m+=boneAt(b.w,r)*skinWeight.w; return m; }
 ` + q.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
-{ float f=fract(iW.x)*${F},a=floor(f); int o=int(iW.y+.5)*${CROWD.frames},i=int(a),j=int(mod(a+1.,${F})); gS=stand(o+i)*(1.-f+a)+stand(o+j)*(f-a); vT=iW.z;
-if(iB.z>0.) gS=gS*(1.-iB.z)+stand(int(iB.y+.5)*${CROWD.frames}+int(fract(iB.x)*${F}))*iB.z; }`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=mat3(gS)*normal;').replace('#include <begin_vertex>', 'vec3 transformed=(gS*vec4(position,1.)).xyz;'); q.fragmentShader = 'varying float vT;\n' + q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(vT>2.) diffuseColor.rgb=mix(vec3(.2,.115,.03),vec3(.95,.66,.27),smoothstep(.0,.5,dot(diffuseColor.rgb,vec3(.33)))); else diffuseColor.rgb*=abs(vT); if(vT<0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.84,.29)*(dot(diffuseColor.rgb,vec3(.33))+.085),.78);'); }; return m; };
-    this.mat = walk(new THREE.MeshStandardMaterial({ ...look, roughness: .8 })); this.mat.walkRig=CROWD; noSnow(this.mat); this.dark = walk(new THREE.MeshDepthMaterial({ ...look, depthPacking: THREE.RGBADepthPacking })); this.brollies = new Umbrellas(this.g, CROWD.list); this.phones = new Phones(this.g, CROWD.list, CROWD.bones.image.data, CROWD.frames); this.k = CROWD.list.map((p, w) => p.lods.map(g => ({ n: 0, cap: 0, mesh: null, geo: g, w })));
+{ float f=fract(iW.x)*${F},a=floor(f); int o=int(iW.y+.5)*${cast.frames},i=int(a),j=int(mod(a+1.,${F})); gS=stand(o+i)*(1.-f+a)+stand(o+j)*(f-a); vT=iW.z;
+if(iB.z>0.) gS=gS*(1.-iB.z)+stand(int(iB.y+.5)*${cast.frames}+int(fract(iB.x)*${F}))*iB.z; }`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal=mat3(gS)*normal;').replace('#include <begin_vertex>', 'vec3 transformed=(gS*vec4(position,1.)).xyz;'); q.fragmentShader = 'varying float vT;\n' + q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif(vT>2.) diffuseColor.rgb=mix(vec3(.2,.115,.03),vec3(.95,.66,.27),smoothstep(.0,.5,dot(diffuseColor.rgb,vec3(.33)))); else diffuseColor.rgb*=abs(vT); if(vT<0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.37,.84,.29)*(dot(diffuseColor.rgb,vec3(.33))+.085),.78);'); }; return m; };
+    this.mat = walk(new THREE.MeshStandardMaterial({ ...look, roughness: .8 })); this.mat.walkRig=cast; noSnow(this.mat); this.dark = walk(new THREE.MeshDepthMaterial({ ...look, depthPacking: THREE.RGBADepthPacking })); if (cast === CROWD) { this.brollies = new Umbrellas(this.g, cast.list); this.phones = new Phones(this.g, cast.list, cast.bones.image.data, cast.frames); } this.k = cast.list.map((p, w) => p.lods.map(g => ({ n: 0, cap: 0, mesh: null, geo: g, w })));
   }
   /** Somebody to make the shaders with. See rehearse() in warm.js. */
   one() { const g = sharing(this.k[0].at(-1).geo); for (const k of ['iW', 'iB']) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(3), 3)); const o = new THREE.InstancedMesh(g, this.mat, 1); o.customDepthMaterial = this.dark; return o; }
-  begin(X, Z) { this.X = X; this.Z = Z; this.g.position.set(X, 0, Z); for (const l of this.k) for (const q of l) q.n = 0; this.brollies.begin(); this.phones.begin(); }
+  begin(X, Z) { this.X = X; this.Z = Z; this.g.position.set(X, 0, Z); for (const l of this.k) for (const q of l) q.n = 0; this.brollies?.begin(); this.phones?.begin(); }
   /** from: what the body did a moment ago and how much of it is left, [pose, phase, share], to go over smoothly. */
   put(w, d, m, phase, tone, pose=-1, from=null) {
     // Most walking and waiting people open an umbrella in the rain, staggered by individual tone.
-    if (tone > 0 && tone < 2 && wet.uRain.value > .1) {
+    if (this.brollies && tone > 0 && tone < 2 && wet.uRain.value > .1) {
       const r = tone * 97.31 % 1, dry = p => p < 0 ? UMBRELLA : p === WAIT || p === TALK || p === READ || p === SNAP || p === LOOK && wet.uRain.value > .35 ? WAIT_UMBRELLA : p; // as it stops, they look up without it
       if (r < .74 && wet.uRain.value > .15 + r && dry(pose) !== pose) { pose = dry(pose); if (from) from = [dry(from[0]), from[1], from[2]]; this.brollies.put(w, m, this.X, this.Z, tone * 41.7 % 1); }
     }
-    if ((pose === READ || pose === SNAP) && !(from?.[2] > .35)) this.phones.put(w, d, m, this.X, this.Z, pose);
+    if (this.phones && (pose === READ || pose === SNAP) && !(from?.[2] > .35)) this.phones.put(w, d, m, this.X, this.Z, pose);
     let i = 0; while (d > this.reach[i]) i++; const q = this.k[w][i]; if (q.n >= q.cap) { const cap = Math.max(8, q.cap * 2), g = new THREE.BufferGeometry(); for (const a in q.geo.attributes) g.setAttribute(a, q.geo.attributes[a]); g.setIndex(q.geo.index); const iw = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); g.setAttribute('iW', iw); const ib = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); g.setAttribute('iB', ib); const o = new THREE.InstancedMesh(g, this.mat, cap); o.customDepthMaterial = this.dark; aside(o).frustumCulled = false;
       // Skinning moves heads and limbs outside the bind pose.
       if (REACH.fullWebGL) cullInstances(o, 2);
       if (REACH.hide) hideMoving(o, 1);
       o.castShadow = i < 2; o.receiveShadow = true; if (q.mesh) { o.instanceMatrix.array.set(q.mesh.instanceMatrix.array); iw.array.set(q.iw.array); ib.array.set(q.ib.array); this.g.remove(q.mesh); q.mesh.dispose(); } this.g.add(o); q.mesh = o; q.iw = iw; q.ib = ib; q.cap = cap; }
-    const a = q.mesh.instanceMatrix.array, b = q.n * 16; for (let j = 0; j < 16; j++) a[b + j] = m[j]; a[b + 12] -= this.X; a[b + 14] -= this.Z; q.iw.setXYZ(q.n, phase, poseRow(pose, w, CROWD.list.length, tone), tone); const s = clamp(from?.[2] ?? 0); q.ib.setXYZ(q.n, from ? (from[1] % 1 + 1) % 1 : 0, from ? poseRow(from[0], w, CROWD.list.length, tone) : 0, s * s * (3 - 2 * s)); q.n++;
+    const a = q.mesh.instanceMatrix.array, b = q.n * 16; for (let j = 0; j < 16; j++) a[b + j] = m[j]; a[b + 12] -= this.X; a[b + 14] -= this.Z; q.iw.setXYZ(q.n, phase, this.row(pose, w, tone), tone); const s = clamp(from?.[2] ?? 0); q.ib.setXYZ(q.n, from ? (from[1] % 1 + 1) % 1 : 0, from ? this.row(from[0], w, tone) : 0, s * s * (3 - 2 * s)); q.n++;
   }
-  end() { for (const l of this.k) for (const q of l) if (q.mesh) { q.mesh.count = q.n; q.mesh.visible = q.n > 0; q.mesh.instanceMatrix.needsUpdate = q.iw.needsUpdate = q.ib.needsUpdate = true; } this.brollies.end(); this.phones.end(); }
+  end() { for (const l of this.k) for (const q of l) if (q.mesh) { q.mesh.count = q.n; q.mesh.visible = q.n > 0; q.mesh.instanceMatrix.needsUpdate = q.iw.needsUpdate = q.ib.needsUpdate = true; } this.brollies?.end(); this.phones?.end(); }
 }
 /* ---- the rider: the same kind of body, sat on the scooter */
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PEL = 0, SP = 1, SP1 = 2, SP2 = 3, NECK = 4, HEAD = 5, CLA = 0, UP = 1, FORE = 2, HAND = 3, TH = 4, CALF = 5, FOOT = 6, TOE = 7, arm = (s, b) => 6 + (s < 0 ? 0 : 8) + b; // -1 is the left

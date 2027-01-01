@@ -54,6 +54,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     }
     game.courier?.tick(dt);
     game.hunt?.tick(dt);
+    if (!below.on) game.race?.step(dt);
   }
   /** Time passes: the rider, the traffic and the people move. */
   function live(dt, watch) {
@@ -147,7 +148,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     if (trip.mode !== 'wait') build(raw, interval, at);
     watch?.at('logic');
     spill(tiles, me, traffic.cars, climate.dark);
-    parcelAt.update(game.courier?.goal, ground.height, me, trip.time);
+    parcelAt.update(game.race?.goal ?? game.courier?.goal, ground.height, me, trip.time);
     showRider(dt, sim);
     lookRound(at);
     hear(alive);
