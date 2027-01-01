@@ -1,5 +1,7 @@
 /* Below ground. While someone is down here the city above is neither moved nor drawn: a station is a scene of its own, in its own
    metres (x along the tracks). main.js asks each frame whether `on`, and hands over the keys, the eye and the picture. */
+import { BehindGlass } from '../people/behindGlass.js';
+import { BODY } from './trainShape.js';
 import { WORDS } from '#city/facts';
 import { THREE, clamp, lerp } from '../shared/util.js';
 import { drive } from '../player/travel.js';
@@ -16,18 +18,18 @@ import { EVERY, GOES, GONE, TRAIN, beside, between, closing, next, room, since, 
 import { train } from './train.js';
 import { along } from '../shared/line.js';
 const NEAR = 6.5;
-export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
+export function makeSubway({ renderer, cam, lines, metro, hi }) {
   const plans = new Map(), net = lines.map(l => { const p = rail(l.ways[0].track); return { color: l.color, p, s: l.ways[0].stops.map(s => { let i = 1; while (i < p.length - 1 && p[i][2] < s[1]) i++; return p[i]; }) }; });
   const ways = entrances(lines, metro), late = new Map(); let stock = null; // stock: the two trains of the line one is on
   /** A station of a line, laid out when it is first needed. */
   const at = (line, name) => { const key = line.line + ' ' + name; if (!plans.has(key)) plans.set(key, plan(look(line, name), line, ways.filter(w => w.line === line && w.name === name), links(lines, line, name))); return plans.get(key); };
-  let scene = null, here = null, show = null, walkers = null, out = null, T = 0, ride = null, news = null; const kept = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), A = new THREE.Vector3();
+  let scene = null, here = null, show = null, walkers = null, behind = null, out = null, T = 0, ride = null, news = null; const kept = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), ONE = new THREE.Vector3(1, 1, 1), A = new THREE.Vector3();
   const tracks = new Map(), you = { x: 0, y: 0, z: 0, yaw: 0, v: 0, stride: 0, travel: 'foot' };
   /** The station as a scene, built when somebody first goes down. */
   function open(p) {
     if (!scene) {
       scene = new THREE.Scene(); scene.background = new THREE.Color('#000'); scene.add(new THREE.HemisphereLight('#f3f6ff', '#8d8576', 2.1)); const key = new THREE.DirectionalLight('#f3f6ff', .9); key.position.set(.2, 1, .1); scene.add(key);
-      if (CROWD.list.length) walkers = new Walkers(scene, hi); out = screen(renderer);
+      if (CROWD.list.length) walkers = new Walkers(scene, hi); behind = new BehindGlass(scene); out = screen(renderer);
     }
     if (show && here !== p) scene.remove(show.group); if (stock?.line !== p.line) { for (const t of stock?.trains ?? []) { t.group.removeFromParent(); t.dispose(); } stock = null; }
     here = p; show = kept.get(p) ?? build(p, net); kept.delete(p); kept.set(p, show); scene.add(show.group);
@@ -53,6 +55,15 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
     you.x = stood + d * q.x - x; you.z += d * (here.gap - was.gap) / 2; show.dig(you.x); news = { place: to.name };
   }
   const changes = name => { const l = links(lines, here.line, name); return l.length ? ' · change for ' + l.map(l => l.line.line).join(', ') : ''; };
+  /** Who drives, seen through the windscreen of the leading end. */
+  function cabs() {
+    if (!behind?.begin(you)) return;
+    for (const t of show.trains) if (t.now && t.cab) {
+      const { eyes, low, high, half } = t.cab, d = t.d, z = t.group.position.z, X = x => t.group.position.x + d * x, front = TRAIN.long / 2 - TRAIN.car / 2;
+      behind.seated(X(front + BODY), eyes, z, -d * Math.PI / 2, .37, .5, { x: X(front + BODY + .64), z, nx: d, nz: 0, half, low, high });
+    }
+    behind.end();
+  }
   /** Which train one stands in, or steps into. */
   const riders = []; let moved = -1;
   const others = () => { if (moved !== T) { moved = T; riders.length = 0; riders.push(...show.people); for (const t of show.trains) if (t.now && Math.abs(you.z - t.group.position.z) < 1.7) for (const q of t.aboard) if (!q.sits) riders.push({ x: t.group.position.x + t.d * q.x, z: t.group.position.z + t.d * q.z }); } return riders; };
@@ -111,6 +122,7 @@ export function makeSubway({ renderer, cam, lines, metro, hi, native }) {
         }
         walkers.end(); wet.uRain.value = rain;
       }
+      cabs();
       if (out) out(scene, cam); else { renderer.setRenderTarget(null); renderer.render(scene, cam); }
     },
     /** Where that is on the map above: [x, z, the way one faces]. */

@@ -7,11 +7,12 @@ cities/<city>/fixes/NAME.json holds what was set and why: `about`, and under `st
 
 Places are metres in the game's frame. A shape is a list of corners (a ring), or {"way": points, "width": metres}, {"line": points, "reach": metres},
 {"circle": [x, z, radius]}, {"ring": corners, "margin": metres} or {"union": shapes}, see shape()."""
-import json,math,os,sys
+import collections as C,json,math,os,sys
 import numpy as np,shapely
 from shapely.geometry import LineString,Point,Polygon,box
 from repo import ROOT,world as folder
-from tiles import walls as along
+from open_bridges import grid,heights
+from tiles import ground_edges,run,tile_of,walls as along
 
 T=400
 class World:
@@ -87,6 +88,109 @@ def add_trees(W,square,trees):
     for x,z,kind in trees:
         if any(abs(o[0]+a/10-x)<1 and abs(o[1]+b/10-z)<1 for a,b,_ in t['trees']): continue
         t['trees'].append([*decimetres((x,z),o),0]); B[square]+=kind
+
+# ---- the median of a Ronda
+
+class Median:
+    """What stands along the middle of a cutting. `line` is its middle, in metres of the city."""
+    def __init__(self,W,line):
+        self.W=W; self.line=LineString(line); self.keys=sorted({tile_of(*p) for p in self.every(20)}); self.tiles={k:W.square(k) for k in self.keys}
+        self.grids={k:grid(t['road']) for k,t in self.tiles.items()}; self.soil={k:self.strip(k) for k in self.keys}
+        self.streets=shapely.union_all([LineString(run(e[5],origin(k))).buffer(e[3]/20+.5) for k,t in self.tiles.items() for e in ground_edges(t)])   # those on the ground, which cross it
+        self.roofs={k:grid({'v':t['road']['v'],'s':{'t':t['road']['s'].get('t',[])}}) for k,t in self.tiles.items()}
+    def every(self,step,start=0):
+        return [self.line.interpolate(s).coords[0] for s in np.arange(start,self.line.length,step)]
+    def strip(self,key):
+        """The earth between the carriageways in a tile."""
+        r=self.tiles[key]['road']; V=np.array(r['v'],float).reshape(-1,3)[:,:2]/100+origin(key); return shapely.union_all(shapely.buffer(shapely.polygons(V[np.array(r['s'].get('m',[]),int).reshape(-1,3)]),.02))
+    def side(self,x,z):
+        """The unit step to one side of the line there."""
+        s=self.line.project(Point(x,z)); a,b=(np.array(self.line.interpolate(np.clip(s+d,0,self.line.length)).coords[0]) for d in (-1,1)); u=(b-a)/np.hypot(*(b-a)); return np.array([-u[1],u[0]])
+    def level(self,x,z):
+        """The tile of a place, and the heights of the roads there in centimetres, from below."""
+        k=tile_of(x,z); o=origin(k); return k,sorted(heights(self.grids.get(k,{}),(x-o[0])*100,(z-o[1])*100))
+    def planted(self,x,z,half=.2):
+        """Is there earth of that width either side, or a gap with the ground in it, and sky above?"""
+        k,h=self.level(x,z); n=self.side(x,z)*half; spots=[Point(x+s*n[0],z+s*n[1]) for s in (-1,0,1)]
+        return k in self.soil and not self.roofed(k,x,z) and not self.streets.contains(Point(x,z)) and (not h or h[-1]-h[0]<100 and all(self.soil[k].contains(p) for p in spots))
+    def roofed(self,key,x,z):
+        o=origin(key); return bool(heights(self.roofs[key],(x-o[0])*100,(z-o[1])*100))
+    def beside(self,x,z):
+        """The heights of the roads at a place and 3 m to either side."""
+        n=self.side(x,z)*3; return [v for s in (0,-1,1) for v in self.level(x+s*n[0],z+s*n[1])[1]]
+    def covered(self,x,z):
+        """Does a roof or a road lie over it?"""
+        k,_=self.level(x,z); h=self.beside(x,z); return k in self.roofs and self.roofed(k,x,z) or bool(h) and max(h)-min(h)>350
+
+def close_gap(m,step=4):
+    """Where two carriageways touch and nothing stands between them, a barrier."""
+    P=m.every(step); walls={k:[np.array(w[1:5])/100+np.tile(origin(k),2) for w in t['road']['w'] if w[0] in (2,7)] for k,t in m.tiles.items()}
+    for a,b in zip(P,P[1:]):
+        x,z=(a[0]+b[0])/2,(a[1]+b[1])/2; k=tile_of(x,z); ends=[m.beside(*p) for p in (a,(x,z),b)]
+        if k not in m.tiles or any(len(h)<3 or max(h)-min(h)>150 for h in ends) or any(LineString([w[:2],w[2:]]).distance(Point(x,z))<1.2 for w in walls[k]): continue
+        o=origin(k); y0,y1=round(max(ends[0])),round(max(ends[2])); m.tiles[k]['road']['w'].append([7,*(round((v-c)*100) for v,c in zip((*a,*b),(*o,*o))),y0,y1,y0+10,y1+10])
+
+def split_barrier(m,key,half=1.05):
+    """A barrier down the middle of the earth becomes two, one along either side."""
+    o=origin(key); out=[]
+    for w in m.tiles[key]['road']['w']:
+        x,z=(w[1]+w[3])/200+o[0],(w[2]+w[4])/200+o[1]
+        ends=[half if m.planted(w[i]/100+o[0],w[i+1]/100+o[1],half+.1) else 0 for i in (1,3)]   # the two meet where the earth ends
+        if w[0]!=7 or max(m.line.distance(Point(w[i]/100+o[0],w[i+1]/100+o[1])) for i in (1,3))>.7 or not any(ends): out.append(w); continue
+        n=m.side(x,z)*100; d=[round(float(v*e)) for e in ends for v in n]
+        out+=[[7,*(a+s*b for a,b in zip(w[1:5],d)),*w[5:]] for s in (-1,1)]
+    m.tiles[key]['road']['w']=out
+
+def close_ends(m,key):
+    """Where a barrier begins beside another, a short one across joins the two."""
+    o=origin(key); road=m.tiles[key]['road']; near=[w for w in road['w'] if w[0]==7 and m.line.distance(Point((w[1]+w[3])/200+o[0],(w[2]+w[4])/200+o[1]))<4]
+    for w in near:
+        for x,z,y in ((w[1],w[2],w[5]),(w[3],w[4],w[6])):
+            gaps=sorted((LineString([v[1:3],v[3:5]]).distance(Point(x,z)),v) for v in near if v is not w)
+            if not gaps or gaps[0][0]<=30 or gaps[0][0]>260: continue
+            q=LineString([gaps[0][1][1:3],gaps[0][1][3:5]]); a=q.interpolate(q.project(Point(x,z))); road['w'].append([7,x,z,round(a.x),round(a.y),y,y,y+10,y+10])
+
+def wall_lights(m,key,step):
+    """A yellow light at the top of the tall walls beside the line, every `step` metres."""
+    o=origin(key); road=m.tiles[key]['road']; lights=[]
+    for kind,x0,z0,x1,z1,l0,l1,h0,h1 in road['w']:
+        x,z=(x0+x1)/200+o[0],(z0+z1)/200+o[1]
+        if kind not in (0,2) or min(h0-l0,h1-l1)<220 or m.line.distance(Point(x,z))>36 or any(k==kind and math.hypot(x-a,z-b)<step for a,b,k in lights): continue
+        lights.append((x,z,kind)); l=math.hypot(x1-x0,z1-z0); nx,nz=-(z1-z0)/l,(x1-x0)/l
+        if m.line.distance(Point(x+nx,z+nz))>m.line.distance(Point(x-nx,z-nz)): nx,nz=-nx,-nz   # towards the line
+        road.setdefault('bars',[]).append([round((x0+x1)/2+nx*10),round((z0+z1)/2+nz*10),round((h0+h1)/2)-70,round(math.atan2(nx,nz),2)])
+
+def palm_row(W,m,step):
+    """Palms along the line, a little off it in turn where there is room. Nearly all fan palms to the north, half of them date palms further on."""
+    trees=C.defaultdict(list)
+    for i,(x,z) in enumerate(m.every(step,2)):
+        if not m.planted(x,z): continue
+        d=m.side(x,z)*((.35 if i%2 else -.35) if m.planted(x,z,.9) else 0); trees[tile_of(x,z)].append([x+d[0],z+d[1],'w' if z<-6820 or i*7%5<2 else 'd'])
+    for k,t in trees.items(): add_trees(W,k,t)
+
+def barriers(m):
+    """The barriers along the earth, once: a square with a smooth wall has them already."""
+    fresh=[k for k in m.keys if not m.tiles[k]['road'].get('plain')]
+    for k in fresh: split_barrier(m,k)
+    if fresh: close_gap(m)
+    for k in fresh: close_ends(m,k); m.tiles[k]['road']['plain']=1
+
+def median(W,line,palms,masts,columns,glow):
+    """A median as it is: `palms`, `masts` with two arms and, under a roof, round `columns`, each every so many metres, and a light on the wall
+    every `glow` metres. The wall is smooth. The single lamps along the carriageways go."""
+    m=Median(W,line); barriers(m)
+    for k in m.keys:
+        r=m.tiles[k]['road']; o=origin(k); r['bars']=[]; r['columns']=[]; wall_lights(m,k,glow)
+        r['lamps']=[p for p in r.get('lamps',[]) if m.line.distance(Point(p[0]/100+o[0],p[1]/100+o[1]))>20]
+    for x,z in m.every(masts,palms/2+2):
+        if m.planted(x,z): put_on(m,x,z,'lamps',math.atan2(*m.side(x,z)),2)
+    for x,z in m.every(columns):
+        if m.covered(x,z): put_on(m,x,z,'columns')
+    palm_row(W,m,palms)
+
+def put_on(m,x,z,what,*rest):
+    k,h=m.level(x,z); low=min(m.beside(x,z)); h=h[:1] if h and h[0]-low<350 else [low]   # in a gap or under a bridge, as high as the road beside it
+    if h and k in m.tiles: o=origin(k); m.tiles[k]['road'][what].append([round((x-o[0])*100),round((z-o[1])*100),round(h[0]),*[round(v,2) for v in rest]])
 
 # ---- the ground
 
@@ -290,7 +394,7 @@ def furnish(W,square,lamps=None,things=(),park=None):
         for kind in list(cars): cars[kind]=[r for r in cars[kind] if not area.contains(at(r))]
         for kind,x,z,turn in park['add']: cars[kind].append([*decimetres((x,z),o),turn])
 
-STEPS={f.__name__:f for f in(tree_kinds,add_trees,ground,promenade,cut_paving,move_lane,lift_roads,off_water,clear_road,stand,looks,cover,floors,lanes,repaint,furnish)}
+STEPS={f.__name__:f for f in(tree_kinds,add_trees,median,ground,promenade,cut_paving,move_lane,lift_roads,off_water,clear_road,stand,looks,cover,floors,lanes,repaint,furnish)}
 
 def apply(W,fixes):
     for step in fixes['steps']:

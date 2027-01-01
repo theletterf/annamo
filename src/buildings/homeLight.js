@@ -1,18 +1,7 @@
 import {hoursGLSL} from './business.js';
 export const homeLightGLSL = `
 ${hoursGLSL}
-uniform float uMoment,uBusy,uHomeActivity;
-uniform sampler2D uPeople;
-// Upright cutouts, rendered from the game's own posed pedestrians.
-// uv is in metres relative to the feet, on a plane inside the room.
-vec3 occupant(vec3 room,vec2 uv,float pose,float seed,float strength){
-  uv.x+=.027*sin(1.7*uMoment+seed*79.)*smoothstep(.72,1.66,uv.y);
-  if(abs(uv.x)>.49 || uv.y<.01 || uv.y>1.99) return room;
-  vec2 cell=vec2(floor(fract(seed)*8.),pose);
-  vec4 actor=textureLod(uPeople,(cell+vec2(.5+uv.x,uv.y*.5))/vec2(8.,4.),.6);
-  return mix(room,actor.rgb*vec3(.62,.54,.49),actor.a*strength);
-}
-
+uniform float uMoment,uHomeActivity;
 // Independent channels for occupancy, bulb colour, decor and curtains.
 vec4 household(float seed) {
   vec4 p=fract((seed+.17)*vec4(31.73,59.29,17.41,89.83));

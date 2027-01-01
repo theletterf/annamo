@@ -7,6 +7,7 @@ import {reaches} from '../shared/land.js';
 import {THREE,clamp,hash,box,rod,merge} from '../shared/util.js';
 import {SIT,CYCLE,WAIT,TALK,PHONE,SNAP,CHAT,UMBRELLA,WAIT_UMBRELLA,variants} from './poses.js';
 import {fade} from './company.js';
+import {BehindGlass} from './behindGlass.js';
 import {queue,schoolPair,speaking} from './intentions.js';
 import {grip} from './umbrella.js';
 import {CROWD} from './crowd.js';
@@ -49,6 +50,7 @@ class StreetLife {
     this.cigarettes=this.few(merge([box(.008,.008,.072,0,0,-.036,'#eae5da'),
       box(.009,.009,.009,0,0,-.075,'#f66022')]),12);
     this.trays=this.few(tray(),24); this.plinths=this.few(plinth(),STATUES.length);
+    this.inside=new BehindGlass(scene);
     this.cyclists=this.world.cyclists=new Cyclists(limit,reach);
     this.world.traffic.cyclists=this.cyclists.list;
   }
@@ -337,12 +339,21 @@ class StreetLife {
     });
   }
 
+  /** At a cinema's doors, from the first showing to the last. */
+  waiting(){
+    const h=this.hour();
+    if(h<15.5 || h>23.5) return;
+    for(const [x,z,yaw,does,seed] of FACTS.WAITING??[]){
+      if(this.away(x,z)>this.reach) continue;
+      this.person(x,z,yaw,does==='talk'?TALK:does==='phone'?PHONE:WAIT,seed,this.time*.13+seed,undefined,0,{extra:true});
+    }
+  }
   /** One step. The order decides who is left out when it gets too crowded. `quiet` leaves the streets empty; `also(person)` may add more. */
   update(me,crowd,feet,quiet,also){
     const {world,meshes,reach}=this, {traffic}=world, time=traffic.clock??0;
     for(const m of meshes) m.count=0;
     Object.assign(this,{me,crowd,feet,time,dt:Math.min(.1,Math.max(0,time-this.before)),before:time,count:0});
-    if(quiet){ this.cyclists.list.length=0; traffic.walkers=[]; return; }
+    if(quiet){ this.inside.update(me,[],world,true); this.cyclists.list.length=0; traffic.walkers=[]; return; }
     const rhythm=world.rhythm, last=this.district;
     if(!last || last.rhythm!==rhythm || Math.hypot(me.x-last.x,me.z-last.z)>24){
       this.district={x:me.x,z:me.z,rhythm}; this.activity=rhythm?.at(me.x,me.z);
@@ -360,7 +371,8 @@ class StreetLife {
       if(kioskOpen(hour)) this.atKiosks(t);
       this.onBenches(t); this.onSand(t); this.chatting(t); this.onRoofs(t);
     }
-    this.atTables();
+    this.inside.update(me,near,world,false);
+    this.atTables(); this.waiting();
     if(rain<.3) this.atSights();
     if(rain<.2) this.statues();
     also?.(this.person);
@@ -370,5 +382,7 @@ class StreetLife {
 /** Returns the step that walkers.js takes with its own. */
 export function streetLife(scene,ground,tiles,hi){
   const life=new StreetLife(scene,ground,tiles,hi);
-  return (me,crowd,feet,quiet,also)=>life.update(me,crowd,feet,quiet,also);
+  const step=(me,crowd,feet,quiet,also)=>life.update(me,crowd,feet,quiet,also);
+  step.cast=()=>life.inside.one();
+  return step;
 }

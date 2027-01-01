@@ -2,7 +2,7 @@
    outcome translated (preprocess, parse, emit) and runs it in the places where its WebGPU materials work out the same things. Lights,
    shadows, reflections and fog stay three.js's own. So a patch is written once, in GLSL, and both modes show it. */
 import {ShaderChunk,ShaderLib} from 'three';
-import {Node,NodeUpdateType,Material,DataTexture,Vector2,Vector3,Matrix3,Color} from 'three/webgpu';
+import {Node,NodeUpdateType,Material,DataTexture,Vector2,Vector3,Matrix4,Matrix3,Color} from 'three/webgpu';
 import * as T from 'three/tsl';
 import {PARS,COVER} from '../../shared/snowCover.js';
 import {preprocess} from './preprocess.js';
@@ -20,8 +20,9 @@ const libraryOf=m=>ShaderLib[KIND.find(([k])=>m[k])?.[1]];
 export const patched=m=>!!libraryOf(m) && (m.onBeforeCompile!==Material.prototype.onBeforeCompile || !!m.isMeshStandardMaterial && !('NO_SNOW' in (m.defines ?? {})));
 
 const MAPS={map:'MAP',alphaMap:'ALPHAMAP',normalMap:'NORMALMAP',bumpMap:'BUMPMAP',roughnessMap:'ROUGHNESSMAP',metalnessMap:'METALNESSMAP',emissiveMap:'EMISSIVEMAP'};
+/** DEPTH_FROM_ZERO tells our own shaders that a projected depth runs from 0 to 1 here, and not from -1. */
 function definesOf(m,object,geometry){
-  const out={NUM_DIR_LIGHTS:'1',NUM_DIR_LIGHT_SHADOWS:'0',...m.defines}, color=geometry.attributes.color;
+  const out={DEPTH_FROM_ZERO:true,NUM_DIR_LIGHTS:'1',NUM_DIR_LIGHT_SHADOWS:'0',...m.defines}, color=geometry.attributes.color;
   for(const [k,name] of Object.entries(MAPS)) if(m[k]){ out[`USE_${name}`]=true; out[`${name}_UV`]=m[k].channel?`uv${m[k].channel}`:'uv'; }
   Object.assign(out,Object.fromEntries([
     ['USE_NORMALMAP_TANGENTSPACE',m.normalMap],['USE_COLOR',m.vertexColors && color],['USE_COLOR_ALPHA',m.vertexColors && color?.itemSize===4],
@@ -82,7 +83,7 @@ function input(name,type,source){
 function first(type,v){
   if(v?.clone) return v.clone();
   if(v!==undefined && v!==null) return Number(v);
-  return type==='mat3' ? new Matrix3() : type==='vec3' ? new Vector3() : type==='vec2' ? new Vector2() : 0;
+  return type==='mat4' ? new Matrix4() : type==='mat3' ? new Matrix3() : type==='vec3' ? new Vector3() : type==='vec2' ? new Vector2() : 0;
 }
 // Each entry takes up four numbers in a buffer of uniforms.
 function list(type,source){
@@ -192,6 +193,7 @@ export class Bridge{
     return this.material[name] ?? libraryOf(this.material)?.uniforms[name]?.value;
   }
   uniform(name,type){
+    if(FRAGMENT[name]) return this.given(name,type,'fragment'); // some shaders name what three.js knows, as projectionMatrix
     if(!this.inputs.has(name)) this.inputs.set(name,input(name,type,()=>this.value(name)));
     return this.inputs.get(name).node;
   }

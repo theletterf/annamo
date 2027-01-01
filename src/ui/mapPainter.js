@@ -1,7 +1,7 @@
 import { TRAM } from '#city/facts';
 import { paintCave } from './caveMap.js';
 import { siteOf } from './mapSearch.js';
-import { arrow, dot, metroMark, pinMark, short, siteMark, starMark, stopMark, wayLine } from './mapMarks.js';
+import { arrow, dot, metroMark, museumMark, pinMark, short, siteMark, starMark, stopMark, wayLine } from './mapMarks.js';
 /* Draws the big map: the sheets, and on them the way ridden, names, stations, landmarks, tours and pins. */
 export class MapPainter {
   /** What can be tapped, as [x, y, what] in pixels: stations, landmarks, stops of the tour shown, places below ground. */
@@ -89,9 +89,10 @@ export class MapPainter {
   }
   underground() {
     const { g, r, view, far, sites } = this; sites.length = 0;
-    for (const p of [...this.city.sites ?? []].sort((a, b) => !!a.plan - !!b.plan)) { // those one can enter on top
+    for (const p of [...this.city.sites ?? [], ...this.city.museums ?? []].sort((a, b) => !!a.plan - !!b.plan)) { // those one can enter on top
       const [x, y] = view.scr(...p.front); if (!view.sees(x, y, 24)) continue;
-      siteMark(g, x, y, (p.plan ? far ? 8 : 11 : far ? 4.5 : 6.5) * r, !!p.plan); sites.push([x, y, siteOf(p)]);
+      if (p.museum) museumMark(g, x, y, (far ? 8 : 11) * r); else siteMark(g, x, y, (p.plan ? far ? 8 : 11 : far ? 4.5 : 6.5) * r, !!p.plan);
+      sites.push([x, y, siteOf(p)]);
       if (!far) this.caption(p.name, x, y, [p.plan ? 23 : 18, -20], 3.4, 11.5, p.plan ? '#1c6b38' : '#7d6a58');
     }
   }

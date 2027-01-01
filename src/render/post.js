@@ -101,8 +101,8 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
 
   let w = 0, h = 0, main, laid, past = [], shade = [], chain = [], back = [], eyes = [rt(1, 1), rt(1, 1)], n = 0, k = 0, still = 0; const V = new THREE.Vector2(), VP = new THREE.Matrix4(), was = new THREE.Matrix4(), me0 = { x: 0, y: 0, z: 0, yaw: 0 }, A = new THREE.Matrix4(), B = new THREE.Matrix4(), seen = new THREE.Vector3(); let fov = 0;
   const drop = () => { for (const r of [main, laid, ...past, ...shade, ...chain, ...back]) r?.dispose(); };
-  // WebGPU knows one look to a dot or four, nothing in between.
-  const fit = () => { renderer.getDrawingBufferSize(V); if (V.x === w && V.y === h) return; drop(); w = V.x; h = V.y; const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); main = rt(w, h, { samples: native ? 1 : 2, depthBuffer: true, depthTexture }); laid = rt(w, h); past = hi ? [rt(w, h), rt(w, h)] : []; shade = hi ? [occlusion(w, h), occlusion(w, h)] : []; chain = []; back = []; for (let a = w / 2, b = h / 2, i = 0; i < 6 && b > 6; i++, a /= 2, b /= 2) { chain.push(rt(a, b)); back.push(rt(a, b)); } n = 0; };
+  // WebGPU knows one look to a dot or four, nothing in between. With one alone the railings would be solid: their bars are a matter of how many looks they take.
+  const fit = () => { renderer.getDrawingBufferSize(V); if (V.x === w && V.y === h) return; drop(); w = V.x; h = V.y; const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); main = rt(w, h, { samples: native ? 4 : 2, depthBuffer: true, depthTexture }); laid = rt(w, h); past = hi ? [rt(w, h), rt(w, h)] : []; shade = hi ? [occlusion(w, h), occlusion(w, h)] : []; chain = []; back = []; for (let a = w / 2, b = h / 2, i = 0; i < 6 && b > 6; i++, a /= 2, b /= 2) { chain.push(rt(a, b)); back.push(rt(a, b)); } n = 0; };
   return {
     /** Photo mode puts its lens here (depthOfField.js), and how much brighter or darker it wants the picture. */
     lens: null, gain: 1,

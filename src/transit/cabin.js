@@ -3,53 +3,6 @@ import { reflects, through, VEHICLE_SHINE, VEHICLE_TINT } from '../render/glass.
 const cabinGLSL = `
 varying vec3 vCabRay;
 varying float vLoad;
-// Intersect a camera-facing cutout at each occupant's fixed cabin location.
-// Test against the closest cabin furnishing so seat backs hide torsos.
-void riders(vec3 p, vec3 d, inout float nearest, inout vec3 col) {
-  vec2 forward = normalize(d.xz+vec2(.00001));
-  vec2 across = vec2(forward.y,-forward.x);
-  float horizontal = max(.001,length(d.xz));
-  for(int i=0;i<14;i++){
-    bool driver=i==0, standing=i>10;
-    float k=float(i);
-    float seed=fract(vLoad+k*.618);
-    if(i>2 && i!=11 && seed<.26) continue;
-    vec2 center=vec2(mod(k,2.)<.5 ? .87 : -.87, (floor((k-1.)*.5)-2.)*1.68-.24);
-    if(standing) center=vec2(i==12 ? -.23 : .23,(k-12.)*1.68+.17);
-    #ifdef TRAM
-      if(driver && section!=0.) continue;
-      if(driver) center=vec2(0.,-2.37);
-      else if(center.y>ends.y-.35 || center.y<.35-ends.x || ((section==0. || section==4.) && center.y< -1.6)) continue;
-    #else
-      #ifdef ARTICULATED
-        if(driver && vP.z>3.535) continue;
-      #endif
-      if(driver) center=vec2(-.76,-5.22);
-    #endif
-    vec2 offset=center-p.xz;
-    float t=dot(offset,forward)/horizontal;
-    float u=-dot(offset,across);
-    if(t<=0. || t>=nearest || abs(u)>.27) continue;
-    float y=p.y+d.y*t-(driver ? 1.80 : (standing ? 2.035 : 1.62)+seed*.13);
-    if(y>.19 || y<-.79) continue;
-    vec3 skin=mix(vec3(.18,.085,.045),vec3(.69,.41,.26),fract(seed*3.6));
-    vec3 coat=driver ? vec3(.047,.105,.18) : mix(vec3(.027,.047,.067),
-      seed>.6 ? vec3(.37,.105,.052) : vec3(.09,.24,.31),fract(seed*4.3));
-    vec2 head=vec2(u/.112,y/.146);
-    float profile=dot(head,head);
-    if(profile<1.) {
-      float face=driver ? forward.y : forward.y*.7+.25;
-      col=(y>.068+u*.16 || face<-.24 || abs(u)>.096) ?
-        mix(vec3(.03,.022,.017),vec3(.23,.144,.069),seed*seed) : skin*(.76+u*1.6);
-      if(face>.65 && abs(y-.012)<.012 && abs(abs(u)-.042)<.019) col*=.32;
-    } else if(abs(u)<.063 && y<0. && y>-.19) col=skin*.65;
-    else if(y<-.155 && abs(u)<.234*smoothstep(.155,.246,-y)+.06*(1.-smoothstep(.155,.246,-y))) {
-      col=coat*(.68+.32*smoothstep(.18,.32,-y))*(1.-abs(u)*1.8);
-      if(driver && abs(u)<.063 && y>-.28) col=vec3(.48,.57,.65);
-    } else continue;
-    nearest=t;
-  }
-}
 vec3 cabin(vec3 p, vec3 d) {
   #ifdef TRAM
     vec2 depth=ends; // toward the front, toward the back
@@ -102,7 +55,6 @@ vec3 cabin(vec3 p, vec3 d) {
   }
   if(length(vCabRay)<36.) {
     vec3 emptyCab=col;
-    riders(p,d,endT,col);
     #ifdef TRAM
     if(section==0. || section==4.) {
       float desk=(-2.82-p.z)*invD.z;

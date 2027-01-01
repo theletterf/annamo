@@ -1,33 +1,18 @@
 import { THREE, clamp, lerp } from '../shared/util.js';
-import { drive } from '../player/travel.js';
 import { screen } from '../subway/screen.js';
 import { storeys, SUPPOSED } from './cave.js';
 import { build } from './build.js';
+import { walk } from './walk.js';
 import { inhabit } from './vermin.js';
 /* The places below ground that are not the metro. Like a station, each is a scene of its own, and while someone is down there the city
    above is neither moved nor drawn. It answers to the same calls as the subway, see below.js. */
-const REACH = 9, STEP = .08; // metres: from how far its sign is read, and how far one walks between two looks at the walls
+const REACH = 9; // metres: from how far its sign is read
 const CLIMB = .7; // seconds on the stairs: half of it into the dark, half out of it
 
 /** How much of the light is seen on the stairs: `t` seconds after the first step, not at all half-way. */
 const dusk = climb => climb ? Math.min(1, Math.abs(climb.t * 2 / CLIMB - 1)) : 1;
 /** A high hall gets a stronger lamp than a gallery, or its roof and far walls would be black. */
 const lamplight = height => { const k = clamp((height - 4) / 4, 0, 1); return { far: 26 + 26 * k, reach: 20 + 20 * k, power: 15 + 30 * k, glow: .22 + .4 * k }; };
-
-/** Walks someone for one step of the game, and returns how far. */
-function walk(cave, you, dt, { go, brake, turn, boost }) {
-  const n = Math.ceil(dt * 5 / STEP);
-  let gone = 0;
-  for (let i = 0; i < n; i++) {
-    drive(you, dt / n, go, brake, turn, boost);
-    const s = you.v * dt / n;
-    if (!s) continue;
-    const d = cave.walk(you, Math.sin(you.yaw) * s, -Math.cos(you.yaw) * s);
-    gone += d * Math.sign(s);
-    if (d < Math.abs(s) * .3) you.v *= .8;
-  }
-  return gone;
-}
 const A = new THREE.Vector3();
 
 /** `places` is what underground.json lists; `load(id)` brings the plan of one of them. */
@@ -38,8 +23,8 @@ class Underground {
   noise = null; // no trains here
   #all = []; #climb = null; // the stretches of the place, and the stairs one is on
   #lamp = null; #glow = null; #show = null; #life = null; #out = null; #here = null; #news = null; #kind = 0; #told = -60; #T = 0;
-  constructor({ renderer, cam, places, load, native }) {
-    Object.assign(this, { renderer, cam, places, load, native });
+  constructor({ renderer, cam, places, load }) {
+    Object.assign(this, { renderer, cam, places, load });
     this.doors = places.map(p => ({ site: p, name: p.name, x: p.post[0], z: p.post[1], front: p.front, look: Math.PI - p.post[2] }));
   }
   get life() { return this.#life; }
