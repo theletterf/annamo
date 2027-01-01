@@ -2,12 +2,12 @@ import { BUTTON_NAMES, RIDE_BUTTONS, idleRide, makeGamepad, rideBindings } from 
 import { clamp, lerp } from '../shared/numbers.js';
 import { activateControl, focusControl, gamepadControls, gamepadSettings, mapKeyboard, moveFocus } from './gamepadUI.js';
 
-const SHORTCUTS = [['#lift', 'stairs'], ['#takeoff', 'hop'], ['#stairs span', 'stairs'], ['#board', 'stairs'], ['#rideOut', 'stairs'], ['#rideStops', 'wheel'], ['#pilot', 'pilot']];
+const SHORTCUTS = [['#lift', 'stairs'], ['#takeoff', 'hop'], ['#stairs span', 'stairs'], ['#artOpen', 'stairs'], ['#board', 'stairs'], ['#rideOut', 'stairs'], ['#rideStops', 'wheel'], ['#pilot', 'pilot']];
 const ONCE = ['menu', 'map', 'stairs', 'wheel', 'hop', 'bell', 'view', 'pilot', 'stationDown', 'stationUp'];
 
 /** Playing with a gamepad: riding, and going through the cover, the menu, the map and the lists. `onboard` is the ride on buses and trams,
     `here()` where the rider is on the map, `busy()` true during the speed test, and `sounds()` lets the browser play once a hand moves. */
-export function makeGamepadPlay({ $, store, trip, me, act, pages, big, onboard, photo, here, busy, say, sounds }) {
+export function makeGamepadPlay({ $, store, trip, me, act, pages, big, onboard, photo, art, here, busy, say, sounds }) {
   const gamepad = makeGamepad(() => {
     try { return navigator.getGamepads?.(); } catch { return []; }
   });
@@ -129,6 +129,7 @@ export function makeGamepadPlay({ $, store, trip, me, act, pages, big, onboard, 
   }
   const screens = {
     photo(sticks, dt) { photo()?.pad(sticks, pressed, dt); },
+    art(sticks, dt) { art.pad(sticks, pressed, dt); },
     cover: onCover, menu: onMenu, map: onMap, stops: onStops, results: onResults,
     fly() { if (pressed(0) || pressed(9)) trip.fly = 99; },
     ride(sticks) { if (!busy()) onRide(sticks); }

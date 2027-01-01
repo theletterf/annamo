@@ -1,0 +1,36 @@
+{
+ "checked": "2027-01-01",
+ "places": [
+  {
+   "id": "galleria-borghese",
+   "name": "Galleria Borghese",
+   "sign": "Galleria Borghese",
+   "kind": "Art museum",
+   "period": "paintings of 1502 to 1617",
+   "about": "The villa Cardinal Scipione Borghese built for his collection, a museum since 1903. Here you can walk past 13 of its paintings and look at each from close up.",
+   "access": "booking",
+   "note": "Tickets are for a fixed time and have to be booked ahead.",
+   "x": 2176,
+   "z": -642,
+   "post": [
+    2171.1,
+    -630.7,
+    -0.67
+   ],
+   "front": [
+    2165.9,
+    -629
+   ],
+   "look": -2.47,
+   "plan": {
+    "sure": "the paintings, their sizes and their inventory numbers.",
+    "guess": "the rooms, which are fewer and plainer than the real ones, the frames, and which painting hangs where. The sculptures are not here yet."
+   },
+   "source": {
+    "name": "Wikimedia Commons, with the photographer and licence of each picture beside the painting",
+    "link": "https://commons.wikimedia.org/wiki/Category:Paintings_in_the_Galleria_Borghese_(Rome)"
+   },
+   "reuse": "The paintings are old enough to be in the public domain. Italian law still asks for the museum’s permission before pictures of them are used for profit."
+  }
+ ]
+}

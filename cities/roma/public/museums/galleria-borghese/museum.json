@@ -1,0 +1,482 @@
+{
+ "rooms": [
+  {
+   "id": "hall",
+   "name": "Entrance hall",
+   "text": "Galleria Borghese",
+   "box": [
+    -11.3,
+    0.3,
+    -0.3,
+    9.3
+   ],
+   "walls": "#ddd2b8",
+   "pattern": false
+  },
+  {
+   "id": "caravaggio",
+   "name": "Caravaggio",
+   "text": "Six paintings from the collection of Cardinal Scipione Borghese",
+   "box": [
+    -11.3,
+    -9.3,
+    -0.3,
+    -0.3
+   ],
+   "walls": "#6b2420",
+   "pattern": true
+  },
+  {
+   "id": "raphael",
+   "name": "Raphael",
+   "text": "Three works from his twenties",
+   "box": [
+    0.3,
+    -9.3,
+    9.3,
+    -0.3
+   ],
+   "walls": "#37523f",
+   "pattern": true
+  },
+  {
+   "id": "titian",
+   "name": "Titian and Correggio",
+   "text": "Venice and Parma, 1514 to 1565",
+   "box": [
+    0.3,
+    0.3,
+    11.3,
+    9.3
+   ],
+   "walls": "#3a4b63",
+   "pattern": true
+  }
+ ],
+ "passages": [
+  [
+   -6.6,
+   -0.3,
+   -5,
+   0.3
+  ],
+  [
+   -0.3,
+   -5.6,
+   0.3,
+   -4
+  ],
+  [
+   4,
+   -0.3,
+   5.6,
+   0.3
+  ],
+  [
+   -0.3,
+   4,
+   0.3,
+   5.6
+  ]
+ ],
+ "benches": [
+  [
+   -7,
+   -5.1,
+   -4.6,
+   -4.5
+  ],
+  [
+   3.6,
+   -5.1,
+   6,
+   -4.5
+  ],
+  [
+   4.6,
+   4.5,
+   7,
+   5.1
+  ]
+ ],
+ "height": 5,
+ "way": [
+  -5.8,
+  9.3,
+  0
+ ],
+ "works": [
+  {
+   "id": "diana",
+   "title": "Diana and her Nymphs",
+   "original": "La caccia di Diana",
+   "artist": "Domenichino (Domenico Zampieri)",
+   "date": "1616–17",
+   "medium": "Oil on canvas",
+   "size": [
+    3.2,
+    2.25
+   ],
+   "inventory": "53",
+   "room": "hall",
+   "wall": "w",
+   "at": 0,
+   "about": "Diana, goddess of the hunt, raises her arms over an archery contest of her nymphs. Two men who should not be there watch from the bushes on the right.",
+   "picture": {
+    "file": "Domenichino, la caccia di diana, 1616-17, 01.jpg",
+    "width": 3840,
+    "by": "Sailko",
+    "license": "CC BY 3.0",
+    "terms": "https://creativecommons.org/licenses/by/3.0/",
+    "crop": [
+     0.066,
+     0.092,
+     0.934,
+     0.915
+    ]
+   },
+   "pixels": [
+    3334,
+    2322
+   ]
+  },
+  {
+   "id": "david",
+   "title": "David with the Head of Goliath",
+   "original": "Davide con la testa di Golia",
+   "artist": "Michelangelo Merisi da Caravaggio",
+   "date": "about 1610",
+   "medium": "Oil on canvas",
+   "size": [
+    1.01,
+    1.25
+   ],
+   "inventory": "455",
+   "room": "caravaggio",
+   "wall": "n",
+   "at": -3.3,
+   "about": "David looks at the giant’s head with more pity than triumph. Goliath is thought to have the painter’s own face: Caravaggio was wanted for murder and hoped for a pardon.",
+   "picture": {
+    "file": "David with the Head of Goliath-Caravaggio (1610).jpg",
+    "width": 3840,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    3840,
+    4752
+   ]
+  },
+  {
+   "id": "palafrenieri",
+   "title": "Madonna and Child with Saint Anne",
+   "original": "Madonna dei Palafrenieri",
+   "artist": "Michelangelo Merisi da Caravaggio",
+   "date": "1605–06",
+   "medium": "Oil on canvas",
+   "size": [
+    2.11,
+    2.92
+   ],
+   "inventory": "110",
+   "room": "caravaggio",
+   "wall": "n",
+   "at": 0,
+   "about": "Mary and the child tread on a serpent together while Saint Anne looks on. Painted for an altar in St Peter’s, it was taken down almost at once, and Cardinal Scipione Borghese bought it.",
+   "picture": {
+    "file": "Madonna and Child with St. Anne-Caravaggio (c. 1605-6).jpg",
+    "width": 3840,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    3840,
+    5294
+   ]
+  },
+  {
+   "id": "john",
+   "title": "Saint John the Baptist",
+   "original": "San Giovanni Battista",
+   "artist": "Michelangelo Merisi da Caravaggio",
+   "date": "about 1610",
+   "medium": "Oil on canvas",
+   "size": [
+    1.24,
+    1.59
+   ],
+   "inventory": "267",
+   "room": "caravaggio",
+   "wall": "n",
+   "at": 3.3,
+   "about": "A tired boy with a ram, wrapped in red. It is among the last pictures Caravaggio painted.",
+   "picture": {
+    "file": "John the Baptist (Galleria Borghese)-Caravaggio (1610).jpg",
+    "width": 3840,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    3840,
+    4769
+   ]
+  },
+  {
+   "id": "basket",
+   "title": "Boy with a Basket of Fruit",
+   "original": "Giovane con canestra di frutta",
+   "artist": "Michelangelo Merisi da Caravaggio",
+   "date": "about 1593",
+   "medium": "Oil on canvas",
+   "size": [
+    0.67,
+    0.7
+   ],
+   "inventory": "136",
+   "room": "caravaggio",
+   "wall": "w",
+   "at": -2.5,
+   "about": "An early work, from the painter’s first years in Rome. Zoom in on the basket: the leaves have spots and holes, painted as carefully as the boy.",
+   "picture": {
+    "file": "Boy with a Basket of Fruit-Caravaggio (1593).jpg",
+    "width": 3840,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    3840,
+    4012
+   ]
+  },
+  {
+   "id": "jerome",
+   "title": "Saint Jerome Writing",
+   "original": "San Girolamo scrivente",
+   "artist": "Michelangelo Merisi da Caravaggio",
+   "date": "about 1605–06",
+   "medium": "Oil on canvas",
+   "size": [
+    1.57,
+    1.12
+   ],
+   "inventory": "56",
+   "room": "caravaggio",
+   "wall": "w",
+   "at": 0,
+   "about": "The old scholar reaches for his ink without looking up from the page. His bald head and the skull answer each other across the table.",
+   "picture": {
+    "file": "Saint Jerome Writing-Caravaggio (1605-6).jpg",
+    "width": 3840,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    3840,
+    2739
+   ]
+  },
+  {
+   "id": "bacchus",
+   "title": "Young Sick Bacchus",
+   "original": "Bacchino malato",
+   "artist": "Michelangelo Merisi da Caravaggio",
+   "date": "about 1593",
+   "medium": "Oil on canvas",
+   "size": [
+    0.53,
+    0.67
+   ],
+   "inventory": "534",
+   "room": "caravaggio",
+   "wall": "w",
+   "at": 2.5,
+   "about": "The god of wine with pale skin and grey lips. It is often taken for a self-portrait, painted in a mirror when Caravaggio had been ill.",
+   "picture": {
+    "file": "Young Sick Bacchus-Caravaggio (1593).jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    2537
+   ]
+  },
+  {
+   "id": "deposition",
+   "title": "The Deposition",
+   "original": "Deposizione Borghese, or Pala Baglioni",
+   "artist": "Raphael (Raffaello Sanzio)",
+   "date": "1507",
+   "medium": "Oil on panel",
+   "size": [
+    1.785,
+    1.745
+   ],
+   "inventory": "369",
+   "room": "raphael",
+   "wall": "n",
+   "at": 0,
+   "about": "Atalanta Baglioni ordered it for a church in Perugia, in memory of her murdered son. A hundred years later it was carried off by night for Cardinal Scipione Borghese.",
+   "picture": {
+    "file": "Raffaello, pala baglioni, deposizione.jpg",
+    "width": 1920,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    1920,
+    1985
+   ]
+  },
+  {
+   "id": "unicorn",
+   "title": "Portrait of a Lady with a Unicorn",
+   "original": "Dama col liocorno",
+   "artist": "Raphael (Raffaello Sanzio)",
+   "date": "about 1505–06",
+   "medium": "Oil on panel, moved to canvas",
+   "size": [
+    0.51,
+    0.65
+   ],
+   "inventory": "371",
+   "room": "raphael",
+   "wall": "e",
+   "at": -1.5,
+   "about": "The little unicorn stands for purity. For centuries it was hidden: someone had painted the lady over as Saint Catherine, and a restoration in the 1930s brought it back.",
+   "picture": {
+    "file": "Portrait of a Lady with a Unicorn by Raphael.jpg",
+    "width": 3840,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    3840,
+    4937
+   ]
+  },
+  {
+   "id": "man",
+   "title": "Portrait of a Man",
+   "original": "Ritratto virile",
+   "artist": "Raphael (Raffaello Sanzio)",
+   "date": "about 1502",
+   "medium": "Oil on panel",
+   "size": [
+    0.31,
+    0.46
+   ],
+   "inventory": "397",
+   "room": "raphael",
+   "wall": "e",
+   "at": 1.5,
+   "about": "Nobody knows for sure who he is. The picture was once given to other painters, Holbein and Perugino among them.",
+   "picture": {
+    "file": "Raffaello, ritratto d'uomo, 1502 circa.jpg",
+    "width": 1920,
+    "by": "Sailko",
+    "license": "CC BY 3.0",
+    "terms": "https://creativecommons.org/licenses/by/3.0/",
+    "crop": [
+     0.2315,
+     0.178,
+     0.784,
+     0.83
+    ]
+   },
+   "pixels": [
+    1061,
+    1614
+   ]
+  },
+  {
+   "id": "love",
+   "title": "Sacred and Profane Love",
+   "original": "Amor sacro e Amor profano",
+   "artist": "Titian (Tiziano Vecellio)",
+   "date": "1514",
+   "medium": "Oil on canvas",
+   "size": [
+    2.79,
+    1.18
+   ],
+   "inventory": "147",
+   "room": "titian",
+   "wall": "e",
+   "at": 0,
+   "about": "Painted for the wedding of Nicolò Aurelio, a Venetian, and Laura Bagarotto. The title is a later guess, and what the two women stand for is still argued over.",
+   "picture": {
+    "file": "Tiziano - Amor Sacro y Amor Profano (Galería Borghese, Roma, 1514).jpg",
+    "width": 3840,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    3840,
+    1524
+   ]
+  },
+  {
+   "id": "danae",
+   "title": "Danaë",
+   "original": "Danae",
+   "artist": "Correggio (Antonio Allegri)",
+   "date": "about 1531",
+   "medium": "Oil on canvas",
+   "size": [
+    1.89,
+    1.58
+   ],
+   "inventory": "125",
+   "room": "titian",
+   "wall": "s",
+   "at": -2.6,
+   "about": "Jupiter comes to Danaë as a golden cloud. At the foot of the bed two cupids try an arrow on a touchstone.",
+   "picture": {
+    "file": "Correggio, danae, 1530-31, 01.jpg",
+    "width": 1920,
+    "by": "Sailko",
+    "license": "CC BY 3.0",
+    "terms": "https://creativecommons.org/licenses/by/3.0/",
+    "crop": [
+     0.083,
+     0.103,
+     0.916,
+     0.903
+    ]
+   },
+   "pixels": [
+    1600,
+    1306
+   ]
+  },
+  {
+   "id": "venus",
+   "title": "Venus Blindfolding Cupid",
+   "original": "Venere che benda Amore",
+   "artist": "Titian (Tiziano Vecellio)",
+   "date": "about 1565",
+   "medium": "Oil on canvas",
+   "size": [
+    1.85,
+    1.18
+   ],
+   "inventory": "170",
+   "room": "titian",
+   "wall": "s",
+   "at": 2.6,
+   "about": "A late Titian. Close up the figures dissolve into loose strokes of the brush.",
+   "picture": {
+    "file": "Venus Blindfolding Cupid by Titian.jpeg",
+    "width": 3840,
+    "license": "public domain",
+    "terms": "https://creativecommons.org/publicdomain/mark/1.0/"
+   },
+   "pixels": [
+    3840,
+    2427
+   ]
+  }
+ ]
+}

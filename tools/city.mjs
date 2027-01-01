@@ -10,7 +10,7 @@ import {deflate,hasMesh,pack} from './assets/models/pack.mjs';
 export const ROOT=fileURLToPath(new URL('..',import.meta.url)), HOME='barcelona';
 const CITIES=join(ROOT,'cities'), PUBLIC=join(ROOT,'public');
 /** What in public/ belongs to Barcelona alone. Other cities bring their own in cities/<name>/public. */
-export const OWN=['world','towns','monuments','metro','stops','PHOTOS.md','social.jpg','favicon.ico','favicon.svg','apple-touch-icon.png'];
+export const OWN=['world','towns','monuments','metro','museums','stops','PHOTOS.md','social.jpg','favicon.ico','favicon.svg','apple-touch-icon.png'];
 
 export const cities=()=>readdirSync(CITIES,{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name).sort();
 

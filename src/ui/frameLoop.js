@@ -43,7 +43,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     snow[0] = 0; sound.wheelsInSnow(0, 0);
     if (below.on && below.noise) sound.metro(below.noise);
     viewSize.settle();
-    if (trip.mode === 'map' || !below.on) return;
+    if (trip.mode === 'map' || trip.mode === 'art' || !below.on) return;
     below.eye(look);
     below.draw(climate.dark);
   }
