@@ -4,11 +4,20 @@ import { clamp } from '../shared/numbers.js';
    plan's origin, x east, z south. No drawing here. The plans come from tools/fetch/fetch_underground.py. */
 export const SURVEYED = 0, SUPPOSED = 1, WIDE = 2;
 const SHOULDERS = .2, CELL = 1, DOOR = 1; // metres: room for oneself, squares of the list of walls, how near the door leads out
+/** One plan as a list of its stretches, each with the stairs that leave it: `to` is the stretch they lead to, `way` and `there` are where they stand on either side. */
+export function storeys(plan) {
+  const all = [plan, ...plan.more ?? []].map(p => new Cave({ ...p, height: plan.height, look: plan.look }));
+  for (const s of plan.stairs ?? []) {
+    const [a, b] = [s.slice(0, 4), s.slice(4)];
+    for (const [[k, ...way], [to, ...there]] of [[a, b], [b, a]]) all[k].stairs.push({ to, way, there, down: all[to].level > all[k].level });
+  }
+  return all;
+}
 const VAULT = { slope: .75, rise: .9 }; // the roof climbs from the walls inwards
 
 export class Cave {
   constructor(plan) {
-    Object.assign(this, { origin: plan.origin, floors: plan.floors, height: plan.height, look: plan.look, way: plan.way });
+    Object.assign(this, { origin: plan.origin, floors: plan.floors, height: plan.height, look: plan.look, way: plan.way, name: plan.name, level: plan.level, stairs: [] });
     this.rings = plan.walls.map(([ring]) => ring);
     this.sides = plan.walls.flatMap(([ring, kinds]) => kinds.map((kind, i) => {
       const a = i * 2, b = (a + 2) % ring.length;
@@ -58,11 +67,14 @@ export class Cave {
     you.x = x; you.z = z;
     return moved;
   }
-  /** Just inside the door, looking in. */
-  arrive() { const [x, z, yaw] = this.way; return { x: x + Math.sin(yaw) * 2.4, z: z - Math.cos(yaw) * 2.4, yaw }; }
+  /** Just inside a door or the foot of a stair, looking in. */
+  arrive([x, z, yaw] = this.way) { return { x: x + Math.sin(yaw) * 2.4, z: z - Math.cos(yaw) * 2.4, yaw }; }
   /** Whether someone stands in the door to the street. */
-  leaving({ x, z }) { return Math.hypot(x - this.way[0], z - this.way[1]) < DOOR; }
+  leaving(you) { return !!this.way && by(this.way, you); }
+  /** The stairs someone steps onto. */
+  climbing(you) { return this.stairs.find(s => by(s.way, you)) ?? null; }
 }
+const by = ([x, z], you) => Math.hypot(you.x - x, you.z - z) < DOOR;
 /** The point of a side nearest to (x, z), and how far it is. */
 function reach({ x0, z0, x1, z1 }, x, z) {
   const dx = x1 - x0, dz = z1 - z0, t = clamp(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)), X = x0 + dx * t, Z = z0 + dz * t;

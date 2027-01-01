@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { Cave, SUPPOSED, SURVEYED, fine } from '../src/underground/cave.js';
+import { storeys, SUPPOSED, SURVEYED, fine } from '../src/underground/cave.js';
 import { makeBelow } from '../src/underground/below.js';
 import { access } from '../src/underground/access.js';
 import { buildPlaces, searchPlaces } from '../src/ui/mapSearch.js';
@@ -11,7 +11,7 @@ const { places, sources, checked } = read('underground.json'), plans = places.fi
 
 /** Every spot, on a grid of half a metre, that someone gets to on foot from the door. */
 function reached(cave, step = .5) {
-  const start = cave.arrive(), key = (i, j) => i + ',' + j, seen = new Map([[key(0, 0), { x: start.x, z: start.z }]]), todo = [[0, 0]];
+  const start = cave.arrive(cave.way ?? cave.stairs[0].way), key = (i, j) => i + ',' + j, seen = new Map([[key(0, 0), { x: start.x, z: start.z }]]), todo = [[0, 0]];
   while (todo.length) {
     const [i, j] = todo.pop(), from = seen.get(key(i, j));
     for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -31,7 +31,7 @@ test('Every place below ground says who may go there, by what source, and under 
     for (const k of ['name', 'sign', 'kind', 'period', 'about', 'note']) assert.ok(p[k], `${p.id}: ${k}`);
     assert.ok(access(p), `${p.id}: access`);
     assert.ok(sources[p.source]?.license && sources[p.source].link.startsWith('https://'), `${p.id}: source`);
-    if (p.plan) assert.ok(p.plan.records && p.plan.sure && p.plan.guess && sources[p.source].terms, `${p.id}: what is real and what is not`);
+    if (p.plan) assert.ok(p.plan.records && p.plan.sure && p.plan.guess && (sources[p.source].terms || /facts only/.test(sources[p.source].license)), `${p.id}: what is real and what is not`);
   }
 });
 
@@ -43,8 +43,8 @@ test('Each sign stands in a square that is built, and one reads it from the stre
   }
 });
 
-for (const [p, plan] of plans) {
-  const cave = new Cave(plan), spots = reached(cave);
+for (const [p, plan, cave] of plans.flatMap(([p, plan]) => storeys(plan).map((cave, i) => [{ ...p, name: p.name + (i ? ', ' + cave.name : '') }, plan, cave]))) {
+  const spots = reached(cave);
   test(`${p.name}: all of it is reached on foot from the door, and the walls hold`, () => {
     assert.ok(spots.every(s => cave.open(s.x, s.z)));
     let room = 0, near = 0;
@@ -57,11 +57,25 @@ for (const [p, plan] of plans) {
   });
   test(`${p.name}: surveyed galleries and supposed ones are told apart`, () => {
     const kinds = spots.map(s => cave.kind(s.x, s.z));
-    assert.ok(kinds.filter(k => k === SURVEYED).length > kinds.length * .3);
+    // a place built from its measurements alone is all supposed
+    if (cave.floors.every(([kind]) => kind === SUPPOSED)) assert.match(p.plan.records, /measurements/);
+    else assert.ok(kinds.filter(k => k === SURVEYED).length > kinds.length * .3);
     // a plan drawn in full has nothing that is only supposed; where there is some, the player is told
-    if (plan.floors.some(([kind]) => kind === SUPPOSED)) { assert.ok(kinds.includes(SUPPOSED)); assert.match(p.plan.guess, /smooth pale walls/i); }
+    if (cave.floors.some(([kind]) => kind === SUPPOSED)) { assert.ok(kinds.includes(SUPPOSED)); assert.match(p.plan.guess, /smooth pale walls/i); }
   });
-  test(`${p.name}: the door leads out, but not at once`, () => {
+  if (cave.stairs.length) test(`${p.name}: the stairs lead to the other levels and back`, () => {
+    const all = storeys(plan);
+    for (const s of cave.stairs) {
+      const there = all[s.to], you = there.arrive(s.there), back = there.stairs.find(t => String(t.way) === String(s.there));
+      assert.ok(there.open(you.x, you.z) && !there.climbing(you)); // not up and down without end
+      assert.deepEqual(back.there, s.way); assert.equal(back.down, !s.down);
+      for (let i = 0; i < 40; i++) there.walk(you, -Math.sin(you.yaw) * .1, Math.cos(you.yaw) * .1);
+      assert.equal(there.climbing(you), back);
+    }
+    const met = new Set([0]); for (const k of met) for (const s of all[k].stairs) met.add(s.to);
+    assert.equal(met.size, all.length);
+  });
+  if (cave.way) test(`${p.name}: the door leads out, but not at once`, () => {
     const you = cave.arrive();
     assert.ok(cave.open(you.x, you.z) && !cave.leaving(you));
     for (let i = 0; i < 40; i++) cave.walk(you, -Math.sin(you.yaw) * .1, Math.cos(you.yaw) * .1);

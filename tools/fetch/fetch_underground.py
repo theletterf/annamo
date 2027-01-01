@@ -9,7 +9,9 @@ Where the survey drew the walls and not the floor, `walls` names them and `hull`
 no plan. Each place also gets a sign at the nearest street, so run this again after every rebuild of the squares.
 
 underground.json:       {checked, sources, places: [{id, name, sign, kind, period, about, access, note, source, x, z, post: [x, z, yaw], front: [x, z], plan?}]}
-underground-<id>.json:  metres from `origin`; floors: [[kind, [outline, hole, ...]], ...], walls: [[ring, [kind of each side]], ...], way: [x, z, yaw], height, look: tuff or brick"""
+underground-<id>.json:  metres from `origin`; floors: [[kind, [outline, hole, ...]], ...], walls: [[ring, [kind of each side]], ...], way: [x, z, yaw], height, look: tuff or brick.
+                        A place of several levels also has `level` and `name` for that first stretch, `more`: the other stretches, each with its own level, name, origin, floors and walls,
+                        and `stairs`: [[stretch, x, z, yaw, stretch, x, z, yaw], ...], 0 being the first stretch, in metres from the origin of each"""
 import json,math,os,sys,urllib.parse,urllib.request
 from itertools import batched,pairwise
 from pathlib import Path
@@ -33,11 +35,18 @@ def records(source,numbers):
     if missing: sys.exit(f'the survey no longer has {missing}')
     return shapely.union_all([shapely.make_valid(G.geom(f)) for f in found])
 
-def traced(sheet,at):
-    """A plan traced from print, turned by its compass, with its way in at `at`: what it shows, what it leaves unsure, and the way in."""
+def laid(sheet,at):
+    """What puts a shape of a sheet into the game: turned by its compass, with its way in at `at`."""
     turn,(x,z),(X,Z)=math.radians(sheet['up']),at,sheet['way']; c,s=math.cos(turn),math.sin(turn)
-    place=lambda shape: affine_transform(shape,[c,-s,s,c,x-c*X+s*Z,z-s*X-c*Z])
-    outline,*holes=[list(batched(ring,2)) for ring in sheet['floor']]; floor=Polygon(outline,holes)
+    return lambda shape: affine_transform(shape,[c,-s,s,c,x-c*X+s*Z,z-s*X-c*Z])
+
+def polygon(rings):
+    outline,*holes=[list(batched(ring,2)) for ring in rings]; return Polygon(outline,holes)
+
+def traced(sheet,at):
+    """A plan traced from print: what it shows, what it leaves unsure, and the way in."""
+    place=laid(sheet,at); floor=polygon(sheet['floor'])
+    if not sheet.get('sure',True): return Polygon(),place(floor),at   # built from measurements, not drawn
     ends=[LineString(batched(line,2)).buffer(END) for line in sheet['closed']]+[shapely.box(*hollow) for hollow in sheet['frayed']]
     unsure=shapely.union_all(ends).intersection(floor)
     return place(floor.difference(unsure)),place(unsure),at
@@ -53,6 +62,25 @@ def pillars(room,side):
     a,b,c,_=(Point(p) for p in room.minimum_rotated_rectangle.exterior.coords[:4]); turn=math.atan2(b.y-a.y,b.x-a.x)
     at=lambda u,v: (a.x+(b.x-a.x)*u+(c.x-b.x)*v,a.y+(b.y-a.y)*u+(c.y-b.y)*v)
     return [rotate(shapely.box(x-side/2,y-side/2,x+side/2,y+side/2),turn,use_radians=True) for u in (.32,.68) for v in (.32,.68) for x,y in [at(u,v)]]
+
+def storeys(sheet,at,main,room):
+    """The other levels of a traced plan, and the stairs that join them. `main`: the plan of the level one comes in on."""
+    if 'levels' not in sheet: return {}
+    place=laid(sheet,at); guess=place(polygon([sheet['guess']])) if 'guess' in sheet else Polygon(); stairs=[(s[:3],s[3:]) for s in sheet['stairs']]; built=[main]
+    for n,(level,name,floor) in enumerate(sheet['levels'],1):
+        shape=place(polygon(floor)); spot=next(Point(x,z) for ends in stairs for k,x,z in ends if k==n)
+        built.append({'level':level,'name':name,**plan(shape.difference(guess),shape.intersection(guess),place(spot).coords[0],room)})
+    def end(k,x,z): return [k,*doorway(whole_of(built[k]),place(Point(x,z)).coords[0],built[k]['origin'])]
+    joined=[[*end(*a),*end(*b)] for a,b in stairs]
+    return {'level':sheet['level'][0],'name':sheet['level'][1],'more':[{k:v for k,v in b.items() if k not in ('way','area')} for b in built[1:]],'stairs':joined}
+
+def whole_of(built):
+    """The floor of a built plan again, in the game's metres."""
+    x,z=built['origin']; return polygon([[v+(z if i%2 else x) for i,v in enumerate(ring)] for ring,_ in built['walls']])
+
+def doorway(whole,way,origin):
+    """Where a door stands in a plan, from its origin, and where it looks: into the room."""
+    at,nx,nz=door(whole,way); return [round(at.x-origin[0],2),round(at.y-origin[1],2),round(math.atan2(nx,-nz),3)]
 
 def drawn(home,p,source):
     """What a place is built from: what is sure of it, what is not, and the way in."""
@@ -93,9 +121,7 @@ def plan(survey,hypothesis,way,room=ROOM):
     walls=[]
     for ring in (whole.exterior,*whole.interiors):
         ring=shapely.segmentize(ring,1.5); walls.append([flat(ring,origin),[kind(LineString(s).interpolate(.5,normalized=True)) for s in pairwise(ring.coords)]])
-    # the door stands in the wall next to `way`; `yaw` looks into the room
-    at,nx,nz=door(whole,way)
-    return {'origin':origin,'area':round(whole.area),'floors':floors,'walls':walls,'way':[round(at.x-origin[0],2),round(at.y-origin[1],2),round(math.atan2(nx,-nz),3)]}
+    return {'origin':origin,'area':round(whole.area),'floors':floors,'walls':walls,'way':doorway(whole,way,origin)}
 
 def roads(world):
     """Every street with a name, as (name, width, line)."""
@@ -124,6 +150,7 @@ def main():
         row={k:p[k] for k in ('id','name','sign','kind','period','about','access','note','source')}|{'x':round(x,1),'z':round(z,1),'post':stand,'front':front}
         if 'plan' in p:
             q=p['plan']; built=plan(*drawn(home,p,source),q.get('room',ROOM))
+            if 'drawing' in q: sheet=json.loads((home/q['drawing']).read_text()); built|=storeys(sheet,G.ll(*sheet.get('lies',p['at'])),built,q.get('room',ROOM))
             row['plan']={k:q[k] for k in ('records','depth','sure','guess','unsure') if k in q}
             (world/f"underground-{p['id']}.json").write_text(finished.dumps({'source':source['name'],'license':source['license'],'records':q['records'],'height':q['height'],'look':q.get('look','tuff'),**built})+'\n')
         out.append(row); print(p['id'],'sign',round(math.dist((x,z),stand[:2])),'m away',row['post'])

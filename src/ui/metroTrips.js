@@ -1,9 +1,44 @@
 import { waiting } from './wait.js';
 
+/** What the button says in front of an entrance: of the metro, of a place below ground, or of one that is only marked. */
+function label(stairs, { site, name }) {
+  const mark = stairs.querySelector('i');
+  mark.textContent = site ? '∩' : 'M';
+  mark.classList.toggle('site', !!site);
+  stairs.querySelector('span').firstChild.data = !site || site.plan ? 'Go down to ' : 'About ';
+  stairs.querySelector('b').textContent = name;
+}
+/** Whether one may go down now. */
+const free = (trip, below, game) => trip.mode === 'ride' && !below.on && !game.bench;
+/** What the way out is called. */
+const nameOf = (exit, below) => exit.hall ?? exit.name ?? below.arrival.place;
+/** What else goes on while one is down there. */
+function goesOn({ courier, hunt }, dt) {
+  courier?.tick(dt);
+  hunt?.tick(dt);
+}
+/** What is told once, such as the next station. */
+function hear(below, hud, tiles) {
+  const { news } = below;
+  hud.station(news);
+  if (!news?.place) return;
+  const { x, z } = below.above(); // the map above, and a quicker way up
+  tiles.settle(x, z, 190);
+}
+/** Goes in. Returns whether the way was open: a plan may fail to load. */
+async function enters(entrance) {
+  try {
+    await entrance.enter();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The stairs to the metro and to other places below ground, and the time spent down there. The picture goes dark for a moment, and the city stays as it was
     until one comes up again. */
 export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, say, way, travel, journeys }, game) {
-  const stairs = $('#stairs'), here = $('#here'), mark = stairs.querySelector('i'), leads = stairs.querySelector('span');
+  const stairs = $('#stairs'), here = $('#here');
   let door = null;
 
   const arrive = name => { here.textContent = trip.street = name; };
@@ -14,16 +49,11 @@ export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, sa
     door = entrance;
     stairs.hidden = !door;
     if (info.on && info.place !== door?.site) info.show(null);
-    if (!door) return;
-    const { site } = door;
-    mark.textContent = site ? '∩' : 'M';
-    mark.classList.toggle('site', !!site);
-    leads.firstChild.data = !site || site.plan ? 'Go down to ' : 'About ';
-    stairs.querySelector('b').textContent = door.name;
+    if (door) label(stairs, door);
   }
 
   async function descend() {
-    if (!door || trip.mode !== 'ride' || below.on || game.bench) return;
+    if (!door || !free(trip, below, game)) return;
     const entrance = door;
     if (entrance.site && !entrance.site.plan) return info.toggle(entrance.site);
     trip.mode = 'wait';
@@ -39,15 +69,13 @@ export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, sa
     const wait = waiting($, { after: 0, least: 0 });
     await wait.painted();
     door = null;
-    try {
-      await entrance.enter();
-    } catch {
-      await wait.done();
+    const open = await enters(entrance);
+    await wait.done();
+    if (!open) {
       trip.mode = 'ride';
       say(entrance.name, 'The way down is blocked. Try again later');
       return void await journeys.shade(false);
     }
-    await wait.done();
     document.body.classList.add('below');
     const { arrival, site } = below;
     arrive(arrival.place);
@@ -68,7 +96,7 @@ export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, sa
   }
   async function ascend(exit) {
     trip.mode = 'wait';
-    const name = exit.hall ?? exit.name ?? below.arrival.place;
+    const name = nameOf(exit, below);
     await journeys.shade(true);
     surface();
     lookAhead();
@@ -94,20 +122,14 @@ export function makeMetroTrips({ $, me, trip, cam, below, info, tiles, sound, sa
   function step(dt, asked, hour) {
     const { hud, controls } = game;
     trip.time += dt;
-    game.courier?.tick(dt);
-    game.hunt?.tick(dt);
+    goesOn(game, dt);
     const exit = below.step(dt, asked, hour);
     if (exit) {
       if (exit.front) ascend(exit);
       else change(exit);
       return true;
     }
-    const { news } = below; // told once
-    hud.station(news);
-    if (news?.place) { // the map above, and a quicker way up
-      const { x, z } = below.above();
-      tiles.settle(x, z, 190);
-    }
+    hear(below, hud, tiles);
     controls.ahead(dt, Math.abs(below.you.v) > .3);
     hud.below(dt);
     return false;

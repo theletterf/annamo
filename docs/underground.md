@@ -1,6 +1,6 @@
 # Places below ground
 
-Catacombs, shelters, tombs and sanctuaries under a city. Each has a sign in the street, a mark on the map and a card that says who may visit it. Where an open survey or an old printed plan has the outline of a place, one can go down and walk through it. Where there is neither, the place is only marked: no layout is ever invented.
+Catacombs, shelters, tombs and sanctuaries under a city. Each has a sign in the street, a mark on the map and a card that says who may visit it. Where an open survey or an old printed plan has the outline of a place, one can go down and walk through it. Where there is neither but the measurements are published, a plain version is built from them and says so. Everything else is only marked: no layout is ever invented.
 
 ## Adding a place
 
@@ -37,11 +37,25 @@ A plan printed long ago, with a scale on it, can be traced by hand. `drawing` th
 | `floor` | The open space as an outline and its holes, in metres by the sheet's own scale: x to the right, y down |
 | `closed` | Lines where the drawing breaks off though the gallery went on. The game puts a smooth pale wall there |
 | `frayed` | Boxes round hollows with a ragged edge, which the drawing leaves unsure |
+| `sure` | `false` for a place built from published measurements and not from a drawing: all of it is then smooth pale walls. `link` says where the measurements are |
 | `way` | The door. It comes to lie at `lies` (longitude, latitude), or else at the place's `at` |
 
 Galleries in the drawing that do not join the rest stay out: no link is made up for them.
 
-Then run `CITY=<city> python tools/fetch/fetch_underground.py`. It writes `underground.json`, which loads with the city, and one `underground-<id>.json` for each plan, which loads only when somebody goes down. A plan has one list of floors and walls, each marked as surveyed or supposed. Only one level can be drawn so far; several would need stairs between plans.
+Then run `CITY=<city> python tools/fetch/fetch_underground.py`. It writes `underground.json`, which loads with the city, and one `underground-<id>.json` for each plan, which loads only when somebody goes down. A plan has one list of floors and walls, each marked as surveyed or supposed.
+
+### Several levels
+
+Every level is a plan of its own, and one sees only the level one is on. A traced sheet may have, next to `floor`:
+
+| Field | Says |
+| --- | --- |
+| `level` | Number (1 is the highest) and name of the stretch in `floor`, where one comes in |
+| `levels` | The other stretches: number, name and floor of each. A level that does not hang together is several stretches |
+| `stairs` | Each joins two stretches: number of the stretch (0 is `floor`, then `levels` in their order) and the spot, twice |
+| `guess` | An outline of what is only supposed in `levels` |
+
+In the built plan these become `more` and `stairs`. A flight of stairs stands in the wall nearest to its spot, as the door does. Stepping onto it darkens the lamp for a moment, and one stands on the other level (`storeys` in `src/underground/cave.js`, `#stairs` in `src/underground/index.js`). Both maps show the level one is on, with its stairs up and down.
 
 `node --test tests/underground.test.mjs` walks through each plan: all of it has to be reached from the door, and no wall may let anyone through.
 
@@ -77,9 +91,34 @@ What the plan does not say, or the game leaves out:
 
 ### San Callisto
 
-The second level of the catacomb, with the sand quarries it runs into, from the coloured plan in F. X. Kraus, [Roma sotterranea](https://archive.org/details/romasotterranead00ross), Freiburg 1873 (image 641 of the scan), drawn after the de Rossi brothers and in the public domain. It was found by its pink colour, and only the stretch that hangs together is kept: about 3,900 square metres. The Via Appia on the sheet was laid on the Via Appia of today, which gives the direction and the distance from the road; along the road it may be tens of metres off.
+Three levels of the catacomb, with the sand quarries the second runs into, from the coloured plan in F. X. Kraus, [Roma sotterranea](https://archive.org/details/romasotterranead00ross), Freiburg 1873 (image 641 of the scan), drawn after the de Rossi brothers and in the public domain. The sheet colours the levels: grey for the first, pink for the second, pink with dark outlines for the third.
 
-Left out: the first level, the third (though parts of it, shaded much like the second, may be among the galleries), everything the sheet does not join to this stretch, and the difference between rock and masonry. Ends at a road or a letter on the sheet may be the printer's, not the catacomb's.
+| Level | How it was traced | Floor |
+| --- | --- | --- |
+| First | By hand, along the middle of each gallery, a metre wide as drawn | Two stretches, 990 and 170 m² |
+| Second | By its colour | Two stretches, 2,070 m² (where one comes in) and 1,360 m² to the east |
+| Third | By hand, like the first | 300 m² |
+
+Only the stairs by the crypt of Eusebius (area VI, number 2) are on the sheet. The other three stand where a gallery of one level ends at one of another, which is an estimate. On the third level a gap of a metre and a half between two galleries is closed with a supposed stretch. Without the third level the two halves of the second do not meet on the sheet. The Via Appia on the sheet was laid on the Via Appia of today, which gives the direction and the distance from the road; along the road it may be tens of metres off.
+
+Left out: everything the sheet does not join to these stretches, such as the area of Lucina and its galleries on the third level, and the difference between rock and masonry. Ends at a road or a letter on the sheet may be the printer's, not the catacomb's.
+
+### Sant'Agnese
+
+The whole plan (plate XVII) in Mariano Armellini, [Il cimitero di S. Agnese sulla via Nomentana](https://archive.org/details/ilcimiterodisagn00arme), Rome 1880, in the public domain: about 1,800 square metres, found by its colours. Short stretches the sheet gives only in outline were drawn in by hand. Scale and direction are the sheet's own; it lies as far from the Via Nomentana as on the sheet, level with the basilica. Left out: the sand quarry, drawn without walls, and one chapel that joins nothing.
+
+### Santi Marcellino e Pietro
+
+The historic centre, plan 2 on page 268 of Orazio Marucchi, [Le catacombe romane](https://archive.org/details/lecatacomberoman00maru), Rome 1905, in the public domain (he died in 1931). Traced by hand. It is a sketch with an arrow to the north and no scale: galleries were taken to be a metre wide, so every size is an estimate.
+
+### Built from measurements
+
+No open plan of these two was found, so everything in them counts as supposed.
+
+| Place | What the sources give | What is estimated |
+| --- | --- | --- |
+| Underground Basilica of Porta Maggiore | A hall of 12 by 9 m, 7 m high, three naves, two rows of three pillars, an apse of 1.55 m radius, a vestibule of 3.6 m square. One source says 7 m wide | Thickness and spacing of the pillars, the passage between the rooms, direction, door |
+| Bunker of Villa Torlonia | Galleries 15 m long and 2.5 m across that meet in a cross, 6 m down ([Turismo Roma](https://turismoroma.it/en/places/bunker-and-air-raid-shelters-villa-torlonia)) | Direction, where the stairs come down. The round section is not built |
 
 ### More from SITAR
 
@@ -102,6 +141,9 @@ All places were looked up on 1 January 2027. Opening hours change, and some sour
 | Pontificia Commissione di Archeologia Sacra, photo archive | General plans of 12 Rome catacombs, but small, with a watermark, and only to be reproduced with leave and for a fee |
 | Geoportale Nazionale per l'Archeologia | CC BY 4.0. What it has on Rome's catacombs comes from SITAR for the most part, and no large plan is new |
 | 3D scans | None of a Rome catacomb under an open license was found |
+| F. Weege, Das goldene Haus des Nero, 1913 | In the public domain, with a folded plan of the Domus Aurea. The scan at archive.org shows it folded; Heidelberg has it (doi 10.11588/diglit.44288) but refuses programs, so somebody has to download it by hand |
+| O. Marucchi, 1905, San Sebastiano | Shows the basilica, not the galleries |
+| Wikimedia Commons | Free photos of several places, each with its own license. They can show how walls and tombs look, not where they run. None is used so far |
 | SITAR, galleries under the Baths of Caracalla (find 21225) | One outline round whole halls, not the galleries |
 | SITAR, mithraeum of Santa Prisca (8541) | Too many walls missing to tell rooms from ground |
 | SITAR, quarries of the Caelian Hill (3752), the friars' tunnels below the Pincian side (2017), the Codini columbaria (9044, 11471) | Closed or private |

@@ -1,4 +1,4 @@
-import { THREE } from '../shared/util.js';
+import { THREE, canvas } from '../shared/util.js';
 import { toPoints } from '../shared/ring.js';
 import { fine, SUPPOSED } from './cave.js';
 import { WALL, surfaces } from './rock.js';
@@ -45,15 +45,26 @@ function floors(cave, [kind, rings], ground, roof) {
   };
   for (const t of triangles) { const q = t.map(p => at(...p)); ground.i.push(...q.map(c => c[0])); roof.i.push(...q.map(c => c[1])); }
 }
-/** Daylight in the wall, and steps up to it. */
-function door(cave) {
-  const g = new THREE.Group(), [x, z, yaw] = cave.way, out = new THREE.PlaneGeometry(1, 1.5).rotateY(Math.PI), frame = new THREE.MeshStandardMaterial({ color: '#4a3d30', roughness: .9 }), sky = new THREE.MeshBasicMaterial({ color: '#dbe9f2' });
+/** Steps seen through an opening: up into lamplight or down into the dark. */
+function flight(down) {
+  const c = canvas(128, 192), g = c.getContext('2d'), n = 11;
+  g.fillStyle = '#0a0604'; g.fillRect(0, 0, 128, 192);
+  for (let i = 0; i < n; i++) { // from the nearest step to the farthest
+    const k = i / n, w = 128 * (1 - .5 * k), tall = 15 * (1 - .55 * k), y = down ? 120 + 72 * (1 - k) ** 1.5 : 192 - 150 * (1 - (1 - k) ** 1.6), l = down ? 1 - .92 * k : .75 - .5 * k, tone = (r, q) => `rgb(${[178, 142, 104].map(v => v * l * r * q | 0)})`;
+    g.fillStyle = tone(1, 1); g.fillRect(64 - w / 2, y - tall, w, tall * .45); g.fillStyle = tone(1, .5); g.fillRect(64 - w / 2, y - tall * .55, w, tall * .6);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+/** An opening in the wall: with daylight and steps up to it, or with a flight of stairs. */
+function door([x, z, yaw], stair) {
+  const g = new THREE.Group(), out = new THREE.PlaneGeometry(1, stair ? 1.9 : 1.5).rotateY(Math.PI), frame = new THREE.MeshStandardMaterial({ color: stair ? '#6b5540' : '#4a3d30', roughness: .9 }), sky = stair ? new THREE.MeshBasicMaterial({ map: flight(stair.down) }) : new THREE.MeshBasicMaterial({ color: '#dbe9f2' });
+  const wall = stair ? -.24 : -.1; // stairs stand out a little more: the wall behind them may be bent
   const put = (m, px, py, pz) => { m.position.set(px, py, pz); g.add(m); };
-  put(new THREE.Mesh(out, sky), 0, 1.15, -.1);
-  for (const s of [-1, 1]) put(new THREE.Mesh(new THREE.BoxGeometry(.14, 1.95, .2), frame), s * .57, .97, -.1);
-  put(new THREE.Mesh(new THREE.BoxGeometry(1.28, .14, .2), frame), 0, 1.95, -.1);
-  for (let i = 0; i < 2; i++) put(new THREE.Mesh(new THREE.BoxGeometry(1, .2, .28), frame), 0, .1 + i * .2, -.42 + i * .28);
-  const day = new THREE.PointLight('#cfe2f2', 9, 9, 1.6); day.position.set(0, 1.5, -.8); g.add(day);
+  put(new THREE.Mesh(out, sky), 0, stair ? .95 : 1.15, wall);
+  for (const s of [-1, 1]) put(new THREE.Mesh(new THREE.BoxGeometry(.14, 1.95, .1 - wall), frame), s * .57, .97, wall);
+  put(new THREE.Mesh(new THREE.BoxGeometry(1.28, .14, .1 - wall), frame), 0, 1.95, wall);
+  if (!stair) for (let i = 0; i < 2; i++) put(new THREE.Mesh(new THREE.BoxGeometry(1, .2, .28), frame), 0, .1 + i * .2, -.42 + i * .28);
+  if (!stair) { const day = new THREE.PointLight('#cfe2f2', 9, 9, 1.6); day.position.set(0, 1.5, -.8); g.add(day); }
   g.position.set(x, 0, z); g.rotation.y = -yaw; return g;
 }
 /** The whole place as a group, with its `sky` to color, and what it takes to let go of it. */
@@ -64,7 +75,8 @@ export function build(cave) {
   sides.forEach((s, i) => s.i.length && group.add(s.mesh(M.walls[i])));
   grounds.forEach((s, i) => s.i.length && group.add(s.mesh(M.floors[i])));
   roofs.forEach((s, i) => s.i.length && group.add(s.mesh(i === SUPPOSED ? M.floors[i] : M.roof)));
-  group.add(door(cave));
+  if (cave.way) group.add(door(cave.way));
+  for (const s of cave.stairs) group.add(door(s.way, s));
   return { group, dispose() {
     group.removeFromParent();
     group.traverse(o => { o.geometry?.dispose(); for (const m of [o.material ?? []].flat()) { m.map?.dispose(); m.dispose(); } });
