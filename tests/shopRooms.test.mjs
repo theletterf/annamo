@@ -69,7 +69,7 @@ test('alternate rooms keep the same trade and selection on reload',()=>{
 });
 
 test('the reconstructed bar fits its room and leaves gaps between stools', async () => {
-  const { BAR_INTERIOR: bar } = await import('../cities/barcelona/barInterior.js');
+  const { BAR_INTERIOR: bar } = await import('../src/buildings/barInterior.js');
   const [halfWidth, , rear] = bar.size;
   assert.equal(bar.tile, displayRoom(0, 'Bar Marina', 51));
   assert.ok(bar.counter.min[0] > -halfWidth);
