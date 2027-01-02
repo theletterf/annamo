@@ -1,6 +1,6 @@
 # ADR 3: Keep finished maps outside git
 
-- **Status:** accepted on 2 January 2027. Step 1 is done. Step 3, Barcelona, waits for theletterf
+- **Status:** accepted on 2 January 2027. Steps 1 and 2 are done. Step 3, Barcelona, waits for theletterf
 - **Decided by:** Andrea (@akira28)
 
 ## Context
@@ -59,10 +59,10 @@ Boxes with a thick blue border are new. The rest is as before; the sites never w
 
 Each is a pull request of its own.
 
-1. **Tools (done).** `tools/maps.mjs` packs, publishes, fetches and checks a map, and the workflow *Publish a map* does the publishing on GitHub, started by hand. Both maps are still in git.
-2. **Rome.** Publish its map, name it in `maps.json` and take the folder out of git. The site must come out with the same contents.
+1. **Tools (done).** `tools/maps.mjs` packs, publishes, fetches and checks a map, and the workflow *Publish a map* does the publishing on GitHub, started by hand.
+2. **Rome (done).** Its map is on the release `map-roma-2027-01-02` and out of git. All 3,244 files came back from the release as git had them.
 3. **Barcelona.** The same for its map. Its other files move from `public/` to `cities/barcelona/public/`, as Rome has them: metro and stop recordings, monuments, pictures and icons. `public/` then holds only what all cities share. Several map tools write straight to `public/world` and change with it.
-4. **A saved copy for the checks.** Only if fetching turns out slow: GitHub can keep the archive between runs.
+4. **A saved copy for the checks.** Only if fetching turns out slow: GitHub can keep the archive between runs. So far it does not: Rome's map is there in about six seconds.
 
 ## What else we looked at
 

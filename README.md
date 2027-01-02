@@ -25,7 +25,7 @@ Annamo is an independent project, not affiliated with any transport operator, ve
 
 ### Where the maps are
 
-A finished map is heavy and every rebuild writes most of it anew, so it can live outside git: as an archive on a [release](../../releases) of its own, such as `map-roma-2027-01-02`. `maps.json` says for each city which one belongs to the code, with its checksum, so that an old commit still gets the map it was made with. A city that `maps.json` does not name has its map in git, in `cities/<city>/public/world/` (Barcelona in `public/world/`); so far that is all of them. The plan is in [ADR 3](docs/adr/0003-maps-outside-git.md).
+A finished map is heavy and every rebuild writes most of it anew, so it lives outside git: as an archive on a [release](../../releases) of its own, such as `map-roma-2027-01-02`. `maps.json` says for each city which one belongs to the code, with its checksum, so that an old commit still gets the map it was made with. Rome's map is kept this way. Barcelona's is still in git, in `public/world/`, as is that of any city `maps.json` does not name. The plan is in [ADR 3](docs/adr/0003-maps-outside-git.md).
 
 `npm run dev`, `npm run build` and `npm test` fetch a map that is missing by themselves, and `npm run map` does only that (`tools/maps.mjs`). A map that you have changed is never replaced; delete the folder to get the one of `maps.json`.
 
@@ -33,7 +33,7 @@ After a rebuild, publish the new map and commit the changed line of `maps.json`:
 
     npm run map -- publish <city>
 
-That needs the [GitHub CLI](https://cli.github.com/) and the right to write to the repository. Or let GitHub do it: push a branch with the map in it, open **Actions → Publish a map → Run workflow**, choose the branch and the city, and take the line for `maps.json` from the summary of the run. Both also say what changed on the map, for the pull request, because the files themselves do not show there. Never delete the release of a map: older commits need it.
+That needs the [GitHub CLI](https://cli.github.com/) and the right to write to the repository. Or let GitHub do it: push a branch with the map in it (`git add -f cities/<city>/public/world`; never merge that branch, and delete it afterwards), open **Actions → Publish a map → Run workflow**, choose the branch and the city, and take the line for `maps.json` from the summary of the run. Both also say what changed on the map, for the pull request, because the files themselves do not show there. Never delete the release of a map: older commits need it.
 
 The city is cut into 400 m tiles that are fetched and built round the player (`src/street/tiles.js`), with a plain skyline beyond them (`src/buildings/far.js`). A faint curtain of light marks the limit of what is built, and past it stand the towns to come, a block for each patch of houses (`src/buildings/limit.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/assets/models/README.md).
 
@@ -66,7 +66,7 @@ The game in `src/` is shared. What makes it Barcelona is in `cities/barcelona/`,
 | `pages.json` | Words of the pages to read beside the game, for people and search engines, in each language. `tools/pages.mjs` builds them, `sitemap.xml` and `robots.txt` from it. A new tour needs its name there in every language but English. Optional |
 | `frame.json` | The point all metres count from, and its UTM zone, for `tools/lib/frame.py` and `src/shared/frame.js` |
 | `known.json`, `places.json` | For the tools: what is known by hand of the city's streets and water, and what public buildings are called in its language. Both optional |
-| `public/` | The survey in `world/`, the metro's announcements in `metro/`, `PHOTOS.md`, `social.jpg`, `favicon.ico`, `favicon.svg` and `apple-touch-icon.png`. A file here also replaces a shared one of the same name, such as `signs.webp` |
+| `public/` | The survey in `world/` ([not in git](#where-the-maps-are) once it is published), the metro's announcements in `metro/`, `PHOTOS.md`, `social.jpg`, `favicon.ico`, `favicon.svg` and `apple-touch-icon.png`. A file here also replaces a shared one of the same name, such as `signs.webp` |
 
 Barcelona, the first city, is the exception: its `world/`, `metro/`, `PHOTOS.md`, `social.jpg` and favicons stay in `public/`. Other cities never get those, so a new one also has to credit the shared photographs in its own `PHOTOS.md` and bring its own favicons.
 

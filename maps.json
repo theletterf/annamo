@@ -1,1 +1,6 @@
-{}
+{
+  "roma": {
+    "release": "map-roma-2027-01-02",
+    "sha256": "c5488323c2238ecfaa8b31bd48686846a0de9f6e78b6a61e2e9621a251a5b833"
+  }
+}

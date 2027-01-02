@@ -115,7 +115,9 @@ function published(id,work,{note}) {
 }
 
 function publish(id) {
-  const place=placeOf(id), repo=new URL(REPO).pathname.slice(1), work=mkdtempSync(join(tmpdir(),'map-')), archive=join(work,id+'.tar.gz');
+  const place=placeOf(id);
+  if(state(place)==='missing') throw Error(`There is no map to publish in ${place.folder}`);
+  const repo=new URL(REPO).pathname.slice(1), work=mkdtempSync(join(tmpdir(),'map-')), archive=join(work,id+'.tar.gz');
   try {
     const before=published(id,work,place), files=listing(place.folder,before), text=summary(before,files);
     pack(place.folder,archive);
