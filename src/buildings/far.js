@@ -1,3 +1,4 @@
+import { aerialDistance } from './farPhoto.js';
 import { WORLD } from '../shared/place.js';
 import { THREE, REACH, canvas, merge, tint, box, rod, hash, clamp, ball } from '../shared/util.js';
 import { bringPhoto, oneColor, plain } from '../shared/later.js';
@@ -20,8 +21,6 @@ const PH = `uniform sampler2D uO,uF; uniform vec4 uR,uA,uB; vec3 seen(vec2 p){ i
    lies on. A world without `ortho` in its city.json still has the photograph whole. */
 export const photoPieces = city => city.ortho ?? { x0: city.rect[0], z0: city.rect[1], cell: 1e9, nx: 1, nz: 1, rects: [city.rect] };
 export const pieceAt = (o, x, z) => clamp(Math.floor((z - o.z0) / o.cell), 0, o.nz - 1) * o.nx + clamp(Math.floor((x - o.x0) / o.cell), 0, o.nx - 1);
-/** Metres within which the far town wears the photograph itself. */
-const FAR = 9000;
 /** A thumbnail of every piece on one sheet, in the same order (`thumbs` in tools/world/pieces.py): the far town wears these until the pieces are here. */
 let thumbs = null;
 export const loadFar = () => new Promise(ok => { const i = new Image(); i.onload = () => { thumbs = i; ok(); }; i.onerror = () => ok(); i.src = WORLD + 'ortho-small.webp'; });
@@ -55,9 +54,10 @@ export function buildFar(scene, city, hi, me) {
   /* The nearest pieces come first, and the one under the rider before all else. What lies past FAR waits until one comes closer: so far off the small ones
      do, and a city 30 km long would fill a phone. Where no street is built there is only the small one. */
   const waiting = new Set(pics.rects.keys()); for (const n of pics.bare ?? []) waiting.delete(n);
-  function photograph(x, z) {
+  function photograph(x, z, lead = 0) {
     for (const n of waiting) {
-      const r = pics.rects[n], off = Math.hypot(...[x, z].map((p, k) => Math.max(r[k] - p, 0, p - r[k + 2]))); if (off > FAR) continue;
+      const off = aerialDistance(pics.rects[n], x, z, lead);
+      if (off === Infinity) continue;
       waiting.delete(n); bringPhoto(photos[n].O, city.ortho ? `${WORLD}ortho-${n % pics.nx}_${Math.floor(n / pics.nx)}.webp` : WORLD + 'ortho.webp', off ? 3 + off / 1e6 : 0, !!city.ortho);
     }
   }
@@ -102,7 +102,7 @@ export function buildFar(scene, city, hi, me) {
     const col = new Uint8Array(P.length / 3 * 4); for (let i = 0; i < P.length / 3; i++) { const c = C.get(i); col.set(c ? [c[0] * 255, c[1] * 255, c[2] * 255, 255] : [255, 255, 255, 0], i * 4); } const g = geo(P, N, I); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); const m = new THREE.Mesh(g, masses[pieceAt(pics, ox + TILE / 2, oz + TILE / 2)]); m.position.set(ox, 0, oz); m.visible = !q.off; scene.add(still(m)); if (REACH.hide) hideStill(m); q.houses = m; }
   return { stands, limit, edges /* how far there is something to see */, hide(i, j, off) { const q = G.get(i + ',' + j); if (!q) return; q.off = off; q.bare(off); if (q.houses) q.houses.visible = !off; },
     /** One block of houses at most a frame. `up`: metres above the ground, for whoever flies. */
-    step(x, z, up = 0) { if (waiting.size) photograph(x, z); sharpen(x, z); limit.step(x, z, up); if (!todo.length && clockT-- <= 0) { clockT = 30; const reach = outlook(street, high, up); for (const q of G.values()) { const d = Math.hypot((q.i + .5) * TILE - x, (q.j + .5) * TILE - z); if (d < reach && !q.houses) todo.push([d, q]); else if (d > reach + 700 && q.houses) { scene.remove(q.houses); q.houses.geometry.dispose(); q.houses = null; } } todo.sort((a, b) => a[0] - b[0]); }
+    step(x, z, up = 0, photoLead = 0) { if (waiting.size) photograph(x, z, photoLead); sharpen(x, z); limit.step(x, z, up); if (!todo.length && clockT-- <= 0) { clockT = 30; const reach = outlook(street, high, up); for (const q of G.values()) { const d = Math.hypot((q.i + .5) * TILE - x, (q.j + .5) * TILE - z); if (d < reach && !q.houses) todo.push([d, q]); else if (d > reach + 700 && q.houses) { scene.remove(q.houses); q.houses.geometry.dispose(); q.houses = null; } } todo.sort((a, b) => a[0] - b[0]); }
       while (todo.length) { const [, q] = todo[0], k = (q.i >> 2) + '_' + (q.j >> 2); let f = files.get(k); if (!f) { files.set(k, f = {}); fetch(`${WORLD}far-${k}.json`).then(r => r.ok ? r.json() : {}).then(d => f.d = d).catch(() => files.delete(k)); } if (!f.d) { const o = todo.findIndex(([, p]) => files.get((p.i >> 2) + '_' + (p.j >> 2))?.d); if (o < 0) { const [, p] = todo.find(([, p]) => !files.has((p.i >> 2) + '_' + (p.j >> 2))) ?? todo[0]; const e = (p.i >> 2) + '_' + (p.j >> 2); if (!files.has(e)) { const v = {}; files.set(e, v); fetch(`${WORLD}far-${e}.json`).then(r => r.ok ? r.json() : {}).then(d => v.d = d).catch(() => files.delete(e)); } return true; } todo.unshift(todo.splice(o, 1)[0]); continue; } todo.shift(); if (!q.houses) { const l = f.d[q.i + '_' + q.j]; if (l?.length) { houses(q, l); return true; } } } return false; }, get left() { return todo.length; }, G,
     // Only the tall roofs can reach a flyer above the fallback floor.
     // Decode on first overflight, independent of the detailed street job.

@@ -112,7 +112,7 @@ Compare `?bench&q=high` and `?bench&q=high&webgpu=1` on the same machine, browse
 
 ### Before making WebGPU the desktop default
 
-Use the same drawing buffer dimensions for speed comparisons. The WebGPU cap can otherwise make a Retina comparison misleading. Record time to first ride, 95th percentile frame time and stutters while streets load. The benchmark skips the first 30 frames and intervals of two seconds or more, so record startup hitches and freezes separately.
+Use the same drawing buffer dimensions for speed comparisons. The WebGPU cap can otherwise make a Retina comparison misleading. Record time to first ride, 95th percentile frame time and stutters while streets load. Steady-state frame statistics skip the first 30 frames and intervals of two seconds or more. The report counts foreground freezes of at least two seconds separately. Add `&why` for repeated laps with smaller pictures, street reflection updates paused, or traffic and people held still.
 
 Repeat the same route through dense streets until old tiles have been removed and reloaded several times. Compare three.js resource estimates and texture and program counts at matching points. The benchmark samples from the start of the ride and reports the peak estimate. Driver allocations and browser memory need separate inspection. Growth on the first visit may be a cache filling up. Continued growth on every lap warrants tracing tile disposal and material lifetimes.
 

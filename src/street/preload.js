@@ -14,8 +14,15 @@ export function preloader(tiles, {
   const had = new Set();
   let next = 0, busy = 0, sure = false;
   /** What lies round a place and was not fetched yet, nearest first. */
-  const missing = (x, z) => {
-    for (const [, i, j] of tiles.wanted(x, z, reach)) {
+  const missing = (x, z, lead) => {
+    const wanted = tiles.wanted(x, z, reach);
+    if (lead && (lead[0] || lead[1])) {
+      const px = x + lead[0], pz = z + lead[1];
+      // The candidates still cover the same area around the rider.
+      const rank = ([distance, i, j]) => Math.min(distance, tiles.far(i, j, px, pz));
+      wanted.sort((a, b) => rank(a) - rank(b));
+    }
+    for (const [, i, j] of wanted) {
       const id = (i >> 1) + '_' + (j >> 1);
       if (!had.has(id) && !tiles.files.has(id)) return { id, url: `${WORLD}${id}.json` };
     }
@@ -23,11 +30,11 @@ export function preloader(tiles, {
   };
   return {
     /** Called with every picture. It waits while the streets still wait for a file of their own. */
-    step(x, z, now = performance.now()) {
+    step(x, z, now = performance.now(), lead) {
       if (!enabled || now < next || busy >= AT_ONCE || [...tiles.files.values()].some(f => !f.d)) return false;
       if (!sure && !(sure = fast())) { next = now + LOOK; return false; }
       next = now + EVERY;
-      const file = missing(x, z);
+      const file = missing(x, z, lead);
       if (!file) { next = now + LOOK; return false; }
       had.add(file.id); busy++;
       get(file.url).catch(() => had.delete(file.id)).finally(() => busy--);

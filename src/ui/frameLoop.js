@@ -80,16 +80,22 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     const budget = clock && rides() ? mobileBuildBudget(interval, performance.now() - last, clock.rate)
       : raw > .025 ? 1.4 : hi ? 3.4 : 2.6;
     const height = at === me ? streamingHeight(me) : 0;
-    const working = tiles.step(at.x, at.z, budget, [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead], height);
-    preload.step(at.x, at.z); // on a fast line, fetch what lies further
+    const lead = [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead];
+    const working = tiles.step(at.x, at.z, budget, lead, height);
+    preload.step(at.x, at.z, undefined, native ? lead : undefined);
     if (game.bench && rides()) {
       game.bench.sample(interval, working);
       hud.test(game.bench.left, ROUTE.speed);
     }
     // At 30 Hz the simulation advances by two 60 Hz ticks per frame.
     // Alternate on rendered frames so neither background job gets starved.
-    if ((MOBILE || at !== me ? ++turns : trip.time * 60) % 2 | 0) forest.step(at.x, at.z);
-    else far.step(at.x, at.z, picture.above);
+    if ((native || MOBILE || at !== me ? ++turns : trip.time * 60) % 2 | 0) forest.step(at.x, at.z);
+    else {
+      // Direction can change at an intersection. Give the aerial photos
+      // room in every direction based on ten seconds at the current speed.
+      const photoLead = native && !MOBILE ? Math.min(320, speed * 10) : 0;
+      far.step(at.x, at.z, picture.above, photoLead);
+    }
   }
 
   function showRider(dt, sim) {

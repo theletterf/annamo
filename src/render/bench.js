@@ -66,6 +66,9 @@ export function report(r,about) {
     `${v(r.fps)} FPS on average, ${v(r.low)} in the slowest 1%`,
     `Frame time: ${v(r.p50)} ms typical, ${v(r.p95)} ms at 95%, ${v(r.worst)} ms worst`,
     `Stutters over 50 ms: ${r.stutters}, of which ${r.building} while streets were loading`,
+    ...(about.freezes === undefined ? [] : [
+      `Foreground freezes of at least two seconds: ${about.freezes}${about.freezes ? `, longest ${v(about.longestFreeze)} ms` : ''}`
+    ]),
     `Picture: ${about.quality}, ${about.width} x ${about.height}${about.edges ? ', smooth edges' : ''}${about.rain ? ', in the rain' : ''}`,
     ...(about.paced ? ['The browser gives 30 pictures a second at most here, as in low power mode'] : []),
     `Graphics: ${about.gpu}`, ...(about.card ? [about.card] : []),
@@ -76,13 +79,20 @@ export function report(r,about) {
 export function makeBench(game,about) {
   const card=$('#bench'), text=$('#benchText'), frames=[], busy=[], rows=[], lapped=[], watch=makeWatch(game,about.why);
   let time=0, skip=30, done=false, from=null, lap=null, lapTime=0; // from: where on the route the laps start, in seconds
-  const why=about.why && watch.webgl;
+  const why=about.why;
+  const order=lapsOf(why,watch.webgl);
+  const usesTurns=watch.webgl && (why==='hidden' || why==='reflections');
+  let freezes=0, longestFreeze=0, visibilityChanged=false;
+  const visibility=()=>{ visibilityChanged=true; };
+  document.addEventListener('visibilitychange',visibility);
   const gpu=game.renderer.isWebGPURenderer, gl=gpu ? null : game.renderer.getContext(), info=gl?.getExtension('WEBGL_debug_renderer_info');
   const resources=gpu ? gpuMemory(game.renderer.info.memory) : null;
   function finish() {
     done=true;
+    document.removeEventListener('visibilitychange',visibility);
     const r=summary(frames,busy);
-    const all={...about, stationary:ROUTE.speed===0, why:[...breakdown(rows),...(from!==null ? (lapsOf(about.why)===LAPS ? lapReport(lapped) : turnsReport(lapped,about.why)) : [])], gpu:gpu ? 'WebGPU'+(game.renderer.crowd ? ', trees and furniture culled on the card' : '') : gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+    const all={...about, stationary:ROUTE.speed===0, why:[...breakdown(rows),...(from!==null ? (usesTurns ? turnsReport(lapped,why) : lapReport(lapped,watch.webgl)) : [])], gpu:gpu ? 'WebGPU'+(game.renderer.crowd ? ', trees and furniture culled on the card' : '') : gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
+      freezes,longestFreeze,
       width:game.renderer.domElement.width, height:game.renderer.domElement.height,
       memory:performance.memory ? Math.round(performance.memory.usedJSHeapSize/1048576)+' MB' : 'not reported'};
     if(resources) all.resources=resources.result();
@@ -121,6 +131,11 @@ export function makeBench(game,about) {
     sample(ms,working) {
       if(done) return;
       if(document.hidden) return;
+      if(visibilityChanged) { visibilityChanged=false; return; }
+      if(ms>=2000) {
+        freezes++;
+        longestFreeze=Math.max(longestFreeze,ms);
+      }
       resources?.sample();
       // What the ride does not wait for would disturb the count while it comes in.
       if(!about.arrived) return;
@@ -148,6 +163,6 @@ export function makeBench(game,about) {
       me.foot=0;
     },
     get second() { return time/1000; },
-    get left() { return Math.max(0,Math.ceil(ROUTE.seconds-time/1000+(why ? LAPS_TIME*lapsOf(about.why).length/LAPS.length-lapTime/1000 : 0))); }
+    get left() { return Math.max(0,Math.ceil(ROUTE.seconds-time/1000+(why ? LAPS_TIME*order.length/LAPS.length-lapTime/1000 : 0))); }
   };
 }
