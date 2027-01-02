@@ -120,7 +120,7 @@ Repeat the same route through dense streets until old tiles have been removed an
 
 Compare fixed views in both renderers at the same hour. Check shaded walls, shiny gloves, windows, railings, wet streets, snow, the coast, underground scenes and photo mode. Repeat on Chrome on a Mac and other desktop GPU families before changing the default. Keep WebGL available for recovery and on phones.
 
-To check the native shaders in Chromium, run `node tools/checks/check_gpu.mjs`. After `npm run build`, run `npm run check:start -- --webgpu` and repeat with `--full`. Add `--slow` to check startup on a slow connection. Add `--recovery` to a WebGPU run to force a render exception and verify the return to WebGL at the same position. Use `--fallback` in place of `--webgpu` to simulate a browser without WebGPU. Set `CHROMIUM` to a local Chromium executable if needed. These software GPU checks exercise correctness. Measure speed on hardware.
+Run `node tools/checks/check_gpu.mjs` for the WebGPU shader checks and the WebGL/WebGPU pixel checks for moving rain, snow, puddle ripples and car occupants. The ride job runs this check on pull requests. After `npm run build`, run `npm run check:start -- --webgpu` and repeat with `--full`. Add `--slow` to check startup on a slow connection. Add `--recovery` to a WebGPU run to force a render exception and verify the return to WebGL at the same position. Use `--fallback` in place of `--webgpu` to simulate a browser without WebGPU. Set `CHROMIUM` to a local Chromium executable if needed. These software GPU checks exercise correctness. Measure speed on hardware.
 
 ## Shaders that a phone refuses
 

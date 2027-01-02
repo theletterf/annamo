@@ -16,12 +16,7 @@ export function preloader(tiles, {
   /** What lies round a place and was not fetched yet, nearest first. */
   const missing = (x, z, lead) => {
     const wanted = tiles.wanted(x, z, reach);
-    if (lead && (lead[0] || lead[1])) {
-      const px = x + lead[0], pz = z + lead[1];
-      // The candidates still cover the same area around the rider.
-      const rank = ([distance, i, j]) => Math.min(distance, tiles.far(i, j, px, pz));
-      wanted.sort((a, b) => rank(a) - rank(b));
-    }
+    rankAhead(tiles, wanted, x, z, lead);
     for (const [, i, j] of wanted) {
       const id = (i >> 1) + '_' + (j >> 1);
       if (!had.has(id) && !tiles.files.has(id)) return { id, url: `${WORLD}${id}.json` };
@@ -42,4 +37,13 @@ export function preloader(tiles, {
     },
     get fetched() { return had.size; }
   };
+}
+
+
+// The candidates cover the same area around the rider, including turnoffs.
+function rankAhead(tiles, wanted, x, z, lead) {
+  if (!lead || (!lead[0] && !lead[1])) return;
+  const px = x + lead[0], pz = z + lead[1];
+  const rank = ([distance, i, j]) => Math.min(distance, tiles.far(i, j, px, pz));
+  wanted.sort((a, b) => rank(a) - rank(b));
 }

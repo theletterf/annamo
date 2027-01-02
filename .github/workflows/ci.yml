@@ -36,6 +36,9 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
       - run: npm run check:start -- --part=${{ matrix.part }}
+      - name: WebGPU and WebGL parity
+        if: matrix.part == 'ride'
+        run: node tools/checks/check_gpu.mjs
       # Not on main, where another city must not hold up this one's release.
       - if: matrix.part == 'squares' && github.event_name != 'push'
         run: npm run check:others

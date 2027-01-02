@@ -1,3 +1,13 @@
+// On Full, keep the roofs and façades immediately below the Vortex even
+// at boost speed. The outer skyline still uses its cheaper representation.
+export const BOOST_DETAIL = 160;
+
+export function flightDetailRadius(height, near, full) {
+  if (height < 55) return near;
+  if (full) return Math.min(near, BOOST_DETAIL);
+  return height < 90 ? 100 : 0;
+}
+
 /** Refresh the nearby build queue and prefetch one more file along the route. */
 export function planTiles(tiles,x,z,lead,settling,now=performance.now(),height=0) {
   // Fetch ahead even while the GPU is still receiving the previous tile.
@@ -8,7 +18,7 @@ export function planTiles(tiles,x,z,lead,settling,now=performance.now(),height=0
   const dx=lead[0]*scale, dz=lead[1]*scale;
   // At altitude fetch the route without constructing streets. On descent
   // build the landing square first, then widen to the ordinary street radius.
-  const radius=settling || height<55 ? tiles.near : height<90 ? 100 : 0;
+  const radius=flightDetailRadius(settling ? 0 : height,tiles.near,tiles.world?.hi);
   const key=[radius,x,z,dx,dz].map(v=>Math.round(v/18)).join();
   if (key!==tiles.plan || now-tiles.planned>1000 || settling) {
     tiles.plan=key; tiles.planned=now;

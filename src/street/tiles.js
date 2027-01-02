@@ -4,7 +4,7 @@ import {MOBILE} from '../shared/detail.js';
 import {crossings} from '../shared/streets.js';
 import {pieces} from '../traffic/cycling.js';
 import { borders } from './lamps.js';
-import { planTiles } from './stream.js';
+import { BOOST_DETAIL, planTiles } from './stream.js';
 import { abs, readUnit } from './readUnit.js';
 import { warm } from '../render/warm.js';
 import { makeBin } from '../shared/bin.js';
@@ -147,6 +147,19 @@ function gather(state,{roofs,land}) {
   for(const [house,plan] of roofs??[]) extra.roofs.set(house,plan);
   if(land) extra.land=land;
 }
+function showFlightDetail(tiles,x,z,height) {
+  // Keep collision data available for a quick descent. Swap only after
+  // the skyline mesh exists, and let an in-progress build finish normally.
+  for (const t of tiles.at.values()) if (t.ready) {
+    const detail = height >= 90 && tiles.world.hi && tiles.far(t.i,t.j,x,z) < BOOST_DETAIL;
+    const simple = height >= 90 && !detail && !!tiles.world.far.G.get(tiles.key(t.ox,t.oz))?.houses;
+    if (t.group.visible === simple) {
+      t.group.visible = !simple;
+      tiles.world.far.hide(t.i,t.j,!simple);
+    }
+  }
+}
+
 export class Tiles {
   at = new Map(); files = new Map(); changed = 0; job = null; workerFails = 0;
   constructor(world, list, hi) { this.world = Object.assign(world, { changed: 0, hi, bin: makeBin() }); this.has = new Set(list.map(t => t.join())); this.near = MOBILE?.near ?? (hi ? 480 : 300); this.keep = this.near + (MOBILE ? 175 : 245); }
@@ -204,15 +217,7 @@ export class Tiles {
     this.world.hurry = ms>=40;
     this.world.bin.empty(this.world.hurry ? ms / 2 : 1.5 + Math.min(3, this.world.bin.left / 1500)); // more when much has piled up
     planTiles(this,x,z,lead,ms>=40,start,height);
-    // Keep collision data available for a quick descent. Swap only after
-    // the skyline mesh exists, and let an in-progress build finish normally.
-    for (const t of this.at.values()) if (t.ready) {
-      const simple = height >= 90 && !!this.world.far.G.get(this.key(t.ox,t.oz))?.houses;
-      if (t.group.visible === simple) {
-        t.group.visible = !simple;
-        this.world.far.hide(t.i,t.j,!simple);
-      }
-    }
+    showFlightDetail(this,x,z,height);
     if (!this.job) {
       for (const [k,t] of this.at) if(this.far(t.i,t.j,x,z)>this.keep &&
           !(MOBILE && this.queue.some(([,i,j]) => i===t.i && j===t.j))){
