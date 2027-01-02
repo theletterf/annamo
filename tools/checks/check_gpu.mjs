@@ -13,6 +13,7 @@ try {
    if(m.type()==='error' || /THREE.TSL:|GPUValidationError|pipeline creation failed/.test(m.text())) errors.push(m.text().slice(0,800));
  });
  await t.route('**/preview.html',r=>r.fulfill({contentType:'text/html',body:'<canvas></canvas>'}));
+ await t.route('**/world/edge.json',r=>r.fulfill({json:{line:[],blocks:[]}}));
  await t.goto(server.resolvedUrls.local[0]+'preview.html');
  await t.evaluate(async()=>{
   const {nativeRenderer}=await import('/src/render/gpu.js'), {THREE:T}=await import('/src/shared/util.js');
@@ -77,7 +78,8 @@ try {
   });
   await queue.onSubmittedWorkDone();
 
-  const {checkAerial}=await import('/tools/checks/webgpu_aerial.mjs');
+  const {checkAerial,checkFarCountry}=await import('/tools/checks/webgpu_aerial.mjs');
+  await checkFarCountry(r,T,cam,g);
   await checkAerial(r,T,cam,g);
   const {checkWeather}=await import('/tools/checks/webgpu_weather.mjs');
   await checkWeather(r,T);
