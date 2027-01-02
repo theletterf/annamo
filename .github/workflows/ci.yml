@@ -17,14 +17,15 @@ concurrency:
 
 jobs:
   # The launch check: the built game has to start and ride in a browser. It takes most of the time, so its three parts
-  # (tools/checks/start_check.mjs) run side by side. The other cities go with a shorter one, the tests have a job of their own.
+  # (tools/checks/start_check.mjs) run side by side. The other cities are built and started in a fourth, but not on main,
+  # where another city must not hold up this one's release. The tests have a job of their own.
   # Hosted runners cost nothing for a public repository. While it is private, run this by hand.
   check:
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     name: ${{ matrix.part }}
     strategy:
       matrix:
-        part: [ride, squares, full]
+        part: ${{ fromJSON(github.event_name == 'push' && '["ride", "squares", "full"]' || '["ride", "squares", "full", "other cities"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -34,10 +35,11 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run build
-      - run: npm run check:start -- --part=${{ matrix.part }}
-      # Not on main, where another city must not hold up this one's release.
-      - if: matrix.part == 'squares' && github.event_name != 'push'
+      - if: matrix.part != 'other cities'
+        run: npm run build
+      - if: matrix.part != 'other cities'
+        run: npm run check:start -- --part=${{ matrix.part }}
+      - if: matrix.part == 'other cities'
         run: npm run check:others
 
   # The unit tests. On a pull request they also measure how much of the code they run, and a second machine does the same for
