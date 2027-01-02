@@ -79,11 +79,12 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
         : '(min(textureLod(tC,q,0.).rgb,vec3(14.))*2.+min(textureLod(tC,vec2(q.x,clamp(q.y+y,0.,1.)),0.).rgb,vec3(14.))+min(textureLod(tC,vec2(q.x,clamp(q.y-y,0.,1.)),0.).rgb,vec3(14.)))*.25'};
       float edge=smoothstep(0.,.06,q.x)*smoothstep(0.,.06,1.-q.x)*smoothstep(0.,.1,1.-q.y)
         ${improved ? '*smoothstep(0.,.06,q.y)' : ''}; return mix(c,r,clamp(F*edge*(.62+.38*w)*1.1,0.,.94)); }`;
-  const lay = pass(L + DEEP + MIRROR + `uniform sampler2D tA; uniform vec3 uSun,uAir; uniform mat4 uCam; uniform float uAO; void main(){ vec4 c4=textureLod(tC,uv,0.); vec3 c=min(c4.rgb,vec3(60.)); float d=textureLod(tD,uv,0.).r; if(uAO>0.&&d<1.){ // Reject half-resolution occlusion that belongs to a different surface.
+  const lay = pass(L + DEEP + MIRROR + `uniform sampler2D tA; uniform vec3 uSun,uAir; uniform mat4 uCam; uniform float uAO; void main(){ vec4 c4=textureLod(tC,uv,0.); vec3 c=min(c4.rgb,vec3(60.)); float d=textureLod(tD,uv,0.).r;
+      ${hi ? `if(uAO>0.&&d<1.){ // Reject half-resolution occlusion that belongs to a different surface.
         vec2 occ=textureLod(tA,uv,0.).rg;
         float depth=-at(uv,d).z;
         float trust=1.-smoothstep(.06,.32,abs(occ.y-depth)/max(1.,depth*.16));
-        float a=mix(1.,occ.x,trust); a=mix(a,1.,smoothstep(.6,3.5,lum(c))*.55); c*=mix(vec3(1.),pow(vec3(a),vec3(1.,1.06,1.12)),uAO); }
+        float a=mix(1.,occ.x,trust); a=mix(a,1.,smoothstep(.6,3.5,lum(c))*.55); c*=mix(vec3(1.),pow(vec3(a),vec3(1.,1.06,1.12)),uAO); }` : ''}
       vec3 P=at(uv,d); if(d<1.&&(uWet>0.?c4.a<.95:c4.a<.5)) c=mirror(c,P,clamp((1.-c4.a)*2.04-1.,0.,1.),mat3(uCam),uCam[3].xyz); float z=d>=1.?1400.:min(length(P),1400.); vec3 V=normalize(mat3(uCam)*P); float m=max(0.,dot(V,uSun));
       float horizon=1.-smoothstep(.02,.38,abs(V.y));
       float mist=horizon*smoothstep(35.,440.,z)*.095;
