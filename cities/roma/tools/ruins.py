@@ -78,7 +78,7 @@ def main(plan,osm,write):
     osm=mapped(osm); tr=Transformer.from_crs(3004,4326,always_xy=True)
     walls=masonry(fitted([frame.many(*tr.transform(*l.T)) for l in lines(plan)],osm))
     more=unary_union(osm).difference(walls.buffer(2.5)); walls=unary_union([walls,more.buffer(-.05).buffer(.05,join_style=2)]).buffer(.05,join_style=2).buffer(-.05,join_style=2)
-    squares=Squares(world('')); BOTANY=json.load(open(world('botany.json'))); n=dots=gone=0; told=set()
+    squares=Squares(world()); BOTANY=json.load(open(world()+'/botany.json')); n=dots=gone=0; told=set()
     if any('ruins' in t for t in squares.tiles.values()): sys.exit(print('the walls are there already'))
     for key,t in squares.tiles.items():
         o=origin(key); tile=box(*o,*(o+400))
@@ -98,7 +98,7 @@ def main(plan,osm,write):
         if not rows: continue
         t['ruins']=rows; n+=len(rows); told.add(key); kinds=free_of(t,o,mine,BOTANY.get(key,''))
         if kinds: BOTANY[key]=kinds
-    if write: open(world('botany.json'),'w').write(json.dumps(BOTANY,separators=(',',':'),ensure_ascii=False))
+    if write: open(world()+'/botany.json','w').write(json.dumps(BOTANY,separators=(',',':'),ensure_ascii=False))
     print(n,'walls of',dots,'points in',len(told),'squares, in place of',gone,'houses'); print('wrote',squares.save(told) if write else 'nothing')
 
 if __name__=='__main__': main(sys.argv[1],sys.argv[2],'--write' in sys.argv)

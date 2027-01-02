@@ -19,7 +19,7 @@ export const land = {
   load({ nx, nz, x0, z0, dry = [], d }, tiles = null) {
     const wide = Math.ceil(nx / SIDE), blocks = new Int32Array(wide * Math.ceil(nz / SIDE));
     Object.assign(this, { nx, nz, x0, z0, dry, wide, blocks });
-    const n = mark(this, tiles), h = this.h = new Int16Array(n * SIDE * SIDE), next = reader(d);
+    const n = mark(this, tiles), h = this.h = new Int16Array(n * SIDE * SIDE), next = reader(d, nx);
     for (let j = 0, first = 0; j < nz; j++) for (let i = 0, v = first; i < nx; i++) {
       v += next(); if (!i) first = v;
       const b = blocks[(j >> 4) * wide + (i >> 4)];

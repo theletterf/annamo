@@ -27,6 +27,7 @@ def vatican(overture):
     sys.exit('No Vatican in '+overture)
 
 def main(old,overture,out,*towns):
+    towns=dict.fromkeys(t.rstrip("/") for t in towns)   # named twice, still there once
     os.makedirs(out,exist_ok=True); inside=vatican(overture)
     for n in LAYERS:
         read=[]

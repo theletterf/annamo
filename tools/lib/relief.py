@@ -1,4 +1,5 @@
-"""Grids of heights as the city's files have them: whole numbers, each counted from the one before it in its row, the first from that of the row above."""
+"""Grids of heights as the city's files have them: whole numbers, each counted from the one before it in its row, the first from that of the row above.
+In a string each of these steps is counted from the one above it once more: a slope goes on from row to row, and the file gets a fifth smaller."""
 import json
 from pathlib import Path
 import numpy as np
@@ -30,11 +31,11 @@ def unpack(text):
 
 def grid(steps,nx,nz):
     """The heights as nz rows of nx numbers, in the unit of the file."""
-    d=(unpack(steps) if isinstance(steps,str) else np.array(steps))[:nx*nz].reshape(nz,nx); d[:,0]=np.cumsum(d[:,0]); return np.cumsum(d,1)
+    d=np.cumsum(unpack(steps)[:nx*nz].reshape(nz,nx),0) if isinstance(steps,str) else np.array(steps)[:nx*nz].reshape(nz,nx); d[:,0]=np.cumsum(d[:,0]); return np.cumsum(d,1)
 
 def steps(heights,like=()):
     """The opposite of `grid`: a list, or a string if the one it takes the place of, `like`, is one."""
-    d=np.diff(heights,axis=1,prepend=0); d[1:,0]=np.diff(heights[:,0]); return pack(d.ravel()) if isinstance(like,str) else d.ravel().tolist()
+    d=np.diff(heights,axis=1,prepend=0); d[1:,0]=np.diff(heights[:,0]); return pack(np.diff(d,axis=0,prepend=0).ravel()) if isinstance(like,str) else d.ravel().tolist()
 
 def near(heights,x0,z0,tiles,margin=24):
     """The same heights round the squares of the map. Further off each row just goes on level, which takes no room in the file."""

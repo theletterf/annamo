@@ -151,6 +151,20 @@
    ["The pier", 12.2757, 41.7295, "The pier of 1940, the walk of every Roman Sunday by the sea"],
    ["Canale dei Pescatori", 12.2998, 41.7216, "Fishermen’s houses by the canal that drained the marsh"],
    ["Piazzale Cristoforo Colombo", 12.3172, 41.715, "Here the straight road from the EUR meets the sea"]
+  ]},
+  {"id": "veio", "name": "Veii and the ghost town", "about": "North along the Cassia to an Etruscan city, a village without people and the walls of Cesano", "stops": [
+   ["La Storta station", 12.3807, 42.0029, "The last stop of pilgrims before Rome"],
+   ["Isola Farnese", 12.3931, 42.0190, "A village on a rock, across from the Etruscan city of Veii"],
+   ["The mill of Veii", 12.3888, 42.0226, "An old mill beside a waterfall, on the way up to the ruins"],
+   ["Santa Maria di Galeria", 12.3093, 42.0363, "The masts of Vatican Radio stand in the fields around"],
+   ["Galeria Antica", 12.3010, 42.0262, "Malaria emptied it in the early 1800s; the ruins lie in the woods past the end of the road"],
+   ["Cesano", 12.3500, 42.0812, "The old village inside its walls"]
+  ]},
+  {"id": "dune", "name": "Pines and dunes", "about": "Along the sea from the end of the Colombo to the wild beaches of Castel Porziano and Capocotta", "stops": [
+   ["Piazzale Cristoforo Colombo", 12.3172, 41.715, "Here the straight road from the EUR meets the sea"],
+   ["Villa of Pliny", 12.3477, 41.7111, "Ruins among the pines, which tradition gives to Pliny the Younger"],
+   ["Beach of Castel Porziano", 12.3852, 41.6785, "In 1979 thousands came to this sand to hear poets"],
+   ["Dunes of Capocotta", 12.4045, 41.6652, "Dunes saved from the builders, a nature reserve today"]
   ]}
  ]
 }

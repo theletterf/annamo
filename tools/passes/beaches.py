@@ -50,8 +50,8 @@ for k,t in TILES.items():
     if 'green' in t: t['green']=[g for g in t['green'] if g[0]!='beach']
 n=0
 for k in near(S):
-    o=origin(k); part=S.intersection(box(*o,*(o+T)))
-    if 'floor' in TILES[k]: part=part.intersection(floor(k))
+    o=origin(k); part=unary_union(polys(S.intersection(box(*o,*(o+T)))))   # without the lines and dots where it only touches
+    if 'floor' in TILES[k]: part=shapely.intersection(part,unary_union(polys(floor(k))),grid_size=.001)
     new=[['beach',corners(p,o)] for p in polys(part.simplify(.05))]
     if resorts.exists() and new:   # nothing grows under it
         TILES[k]['green']=[[c,q] for c,g in TILES[k].get('green',[]) for a in [area(g,o)] for q in ([g] if not a.intersects(part) else [corners(b,o) for b in polys(a.difference(part))])]

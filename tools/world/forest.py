@@ -51,9 +51,12 @@ px = np.asarray(canvas.img)
 # a cell carries a tree only if the 4 m in its middle, where the trunk may stand, are all free woodland
 mid = [px[1 + a::K, 1 + b::K] for a in (0, 1) for b in (0, 1)]
 cells = np.where(np.logical_and.reduce([m > 0 for m in mid]), np.maximum.reduce(mid), 0).astype(np.uint8)
+city = json.load(open(os.path.join(world(), 'city.json')))['tiles']; SEEN = 8   # woods further than 3.2 km from the map's squares are never drawn (src/nature/forest.js)
+near = {(i + a, j + b) for i, j in city for a in range(-SEEN, SEEN + 1) for b in range(-SEEN, SEEN + 1)}
 tiles = {}
 for j in range(j1 - j0 + 1):
     for i in range(i1 - i0 + 1):
+        if (i + i0, j + j0) not in near: continue
         c = cells[j * N:(j + 1) * N, i * N:(i + 1) * N].ravel()
         if np.count_nonzero(c) < 4: continue
         b = c[0::4] | c[1::4] << 2 | c[2::4] << 4 | c[3::4] << 6

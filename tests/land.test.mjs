@@ -7,11 +7,11 @@ import { reader, unroll } from '../src/shared/steps.js';
 const N = 60, height = (i, j) => i + 2 * j + (i > 30 ? 500 : 0), list = [];
 for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) list.push(height(i, j) - (i ? height(i - 1, j) : j ? height(0, j - 1) : 0));
 const sign = v => { const c = v + 35; return String.fromCharCode(c >= 92 ? c + 1 : c); }, pair = v => sign(Math.floor(v / 91)) + sign(v % 91);
-const string = list.map(v => Math.abs(v) > 45 ? '!' + pair(v + 4140) : sign(v + 45)).join('');
+const string = list.map((v, k) => v - (list[k - N] ?? 0)).map(v => Math.abs(v) > 45 ? '!' + pair(v + 4140) : sign(v + 45)).join('');
 
 test('a string holds the same numbers as a list', () => {
-  const a = reader(string); for (const v of list) assert.equal(a(), v);
-  const zeros = reader(' ' + pair(300) + sign(45 - 7)); for (let k = 0; k < 300; k++) assert.equal(zeros(), 0);
+  const a = reader(string, N); for (const v of list) assert.equal(a(), v);
+  const zeros = reader(' ' + pair(300) + sign(45 - 7), 301); for (let k = 0; k < 300; k++) assert.equal(zeros(), 0);
   assert.equal(zeros(), -7); assert.equal(unroll(string, N, N)[61 * 20], height(20, 20));
 });
 test('only the ground near the squares is kept, and past it the country goes on', () => {
