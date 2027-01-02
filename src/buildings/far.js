@@ -66,7 +66,11 @@ export function buildFar(scene, city, hi, me) {
   }
   photograph(me.x, me.z);
   /* Past the city's photograph lies a coarse one of the whole far country, where there is one; until it is here, and without it, a flat green. */
-  const B = city.beyond, green = new THREE.DataTexture(new Uint8Array([78, 87, 60, 255]), 1, 1); green.colorSpace = THREE.SRGBColorSpace; green.needsUpdate = true;
+  const B = city.beyond, green = new THREE.DataTexture(new Uint8Array([78, 87, 60, 255]), 1, 1);
+  // The terrain shader samples this texture even when the map has no photograph beyond it.
+  green.minFilter = green.magFilter = THREE.LinearFilter;
+  green.colorSpace = THREE.SRGBColorSpace;
+  green.needsUpdate = true;
   const country = { uF: { value: green }, uB: { value: new THREE.Vector4(B.x0, B.z0, B.x0 + (B.n - 1) * B.s, B.z0 + (B.m - 1) * B.s) } }, edges = [...city.rect];
   const dress = (vertexColors, body) => photos.map(({ O, R }) => { const mat = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors }); O.materials.push(mat); mat.onBeforeCompile = q => { q.uniforms.uO = O; q.uniforms.uR = { value: R }; q.uniforms.uA = { value: A }; Object.assign(q.uniforms, country); q.vertexShader = 'varying vec3 vQ; varying vec3 vT;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(position,1.)).xyz; vT=normal;'); q.fragmentShader = 'varying vec3 vQ; varying vec3 vT;\n' + PH + q.fragmentShader.replace('#include <map_fragment>', body); }; mat.customProgramCacheKey = () => body; return mat; });
   const soils = dress(false, `{ vec3 a=seen(vQ.xz); float wet=smoothstep(1.04,1.3,a.b/max(a.r,.004))*smoothstep(5.,3.,vQ.y)*smoothstep(.3,.16,a.g); diffuseColor.rgb=mix(a*.8,vec3(.023,.114,.202),wet); snowLess=wet; } // the harbor and the sea in the photograph take the color of the water around them\n`);
