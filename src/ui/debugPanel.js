@@ -1,5 +1,5 @@
 /* The debug panel: every sound that plays with a switch and a level, switches for who is in the street, a few settings of the
-   picture that take effect at once, and the way to the WebGPU preview and the speed test. What is set here lasts until the page is left. */
+   picture that take effect at once, and the speed test. What is set here lasts until the page is left. */
 import { heard, source, tune, tuneAll } from '../sound/mixer.js';
 
 const NAMES = {
@@ -30,7 +30,7 @@ function pictureControls({ post, sky, viewSize }) {
 }
 
 export function wireDebugPanel({ $, post, sky, viewSize, radio, muted, me, people, traffic, onboard, say }) {
-  const box = $('#debug'), door = $('#bug'), list = $('#debugSounds'), empty = $('#debugQuiet'), picture = $('#debugPicture');
+  const list = $('#debugSounds'), empty = $('#debugQuiet'), picture = $('#debugPicture');
   const make = (tag, props = {}, ...inside) => { const e = Object.assign(document.createElement(tag), props); e.append(...inside); return e; };
   source('radio', {
     level: () => radio.state === 'on' || radio.state === 'tuning' ? 1 : 0,
@@ -84,20 +84,15 @@ export function wireDebugPanel({ $, post, sky, viewSize, radio, muted, me, peopl
     }
     for (const [key, r] of rows) if (!shown.has(key)) r.el.hidden = true;
     empty.hidden = shown.size > 0 && !muted();
-    empty.textContent = muted() ? 'Sound is off. Turn it on in the pause menu.' : 'Nothing is playing.';
+    empty.textContent = muted() ? 'Sound is off. Turn it on under Sound.' : 'Nothing is playing.';
   }
   $('#debugMute').addEventListener('click', () => { heard(); for (const s of heard()) tune(s.key, { on: false }); draw(); });
   $('#debugAll').addEventListener('click', () => { tuneAll({ on: true, volume: 1 }); draw(); });
 
   let timer = null;
   function open(yes) {
-    box.hidden = !yes;
-    door.setAttribute('aria-expanded', yes);
     clearInterval(timer);
     if (yes) { draw(); timer = setInterval(draw, 250); }
   }
-  // Space and the arrows must go on to steer, not press what was last touched.
-  box.addEventListener('change', e => e.target.blur());
-  box.addEventListener('click', e => e.target.closest('button')?.blur());
-  return { open, get on() { return !box.hidden; } };
+  return { open };
 }

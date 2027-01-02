@@ -29,6 +29,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-he
 #cover h1{margin:0;font-weight:800;font-size:min(12vw,14vh,104px);line-height:.94;letter-spacing:-.035em;max-width:9em;text-wrap:balance;text-shadow:0 2px 30px #0006}
 #cover #where{margin:0;max-width:31em;font-size:18px;text-shadow:0 1px 8px #000a}
 #go{align-self:flex-start;padding:0 34px;height:60px;border-radius:30px;background:#d8232a;font-weight:700;font-size:20px;opacity:0;transition:opacity .4s,background .15s}#go:hover{background:#b9171e}.ready #go{opacity:1}
+.coverActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#coverSettings{visibility:hidden;height:48px;padding:0 22px;border:1px solid #fff9;border-radius:24px;background:#17130fcd;font-weight:700}
+.ready #coverSettings{visibility:visible}#coverSettings:hover{background:#17130ff5}
 #atlas{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 60% 48%,#436472,#203744 75%);overflow:hidden}
 #atlas canvas{display:block;width:100%;height:100%;object-fit:cover;animation:approach 26s ease-in-out infinite alternate}
 #atlas::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#fbd2ad70,transparent 28%),linear-gradient(30deg,#091c2cba,transparent 55%);box-shadow:inset 0 0 14vw #11263888}
@@ -52,15 +55,20 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-he
 #open{right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));padding:0;width:clamp(76px,9vw,128px);height:clamp(76px,9vw,128px);border-radius:50%;box-shadow:0 0 0 3px #fff,0 6px 24px #0006}#mini{width:100%;height:100%;border-radius:50%;display:block}
 #light,#pause{right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:48px;height:48px;border-radius:24px;background:#17181a80;display:grid;place-items:center}#pause i{width:14px;height:16px;border:solid #fff;border-width:0 5px}
 #light{right:calc(max(16px,env(safe-area-inset-right)) + 56px)}#light svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#light .sun,#light.night .moon{display:none}#light.night .sun{display:block}
-#light:hover,#pause:hover{background:#17181acd}.bare #light{pointer-events:none}
+#light:hover,#light[aria-expanded=true],#pause:hover{background:#17181acd}.bare #light{pointer-events:none}
 #snap{right:calc(max(16px,env(safe-area-inset-right)) + 112px);top:max(14px,env(safe-area-inset-top));width:48px;height:48px;border-radius:24px;background:#17181a80;display:grid;place-items:center}#snap:hover{background:#17181acd}#snap svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}.below #snap,.bare #snap{display:none}
-#tune,#bug{top:max(14px,env(safe-area-inset-top));right:calc(max(16px,env(safe-area-inset-right)) + 168px);width:48px;height:48px;border-radius:24px;background:#17181a80;display:grid;place-items:center}#bug{right:calc(max(16px,env(safe-area-inset-right)) + 224px)}.below #tune{right:calc(max(16px,env(safe-area-inset-right)) + 56px)}.below #bug{right:calc(max(16px,env(safe-area-inset-right)) + 112px)}#tune:hover,#bug:hover,#tune[aria-expanded=true],#bug[aria-expanded=true]{background:#17181acd}#tune.playing{background:#17807c}#tune svg,#bug svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bare #tune,.bare #bug{visibility:hidden}
+#tune,#pickRide{top:max(14px,env(safe-area-inset-top));right:calc(max(16px,env(safe-area-inset-right)) + 168px);width:48px;height:48px;border-radius:24px;background:#17181a80;display:grid;place-items:center}#pickRide{right:calc(max(16px,env(safe-area-inset-right)) + 224px)}.below #tune{right:calc(max(16px,env(safe-area-inset-right)) + 56px)}.below #pickRide{right:calc(max(16px,env(safe-area-inset-right)) + 112px)}#tune:hover,#pickRide:hover,#tune[aria-expanded=true],#pickRide[aria-expanded=true]{background:#17181acd}#tune.playing{background:#17807c}#tune svg,#pickRide svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.bare #tune,.bare #pickRide{visibility:hidden}
 .panel{position:fixed;right:max(16px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 56px);width:min(330px,calc(100vw - 32px));max-height:calc(100dvh - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:14px 16px;border-radius:16px;background:#17130ff0;z-index:1}.bare .panel,.shooting .panel,body:has(#menu:not([hidden])) .panel,body:has(#map:not([hidden])) .panel{display:none}
 .panel h3{margin:6px 0;font-size:18px}.panel p{margin:6px 0;font-size:14px;color:#e4dcd2}.panel .acts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.panel button{min-height:40px;padding:0 16px;border-radius:20px;background:#fff;color:#1b1613;font-weight:700}.panel input[type=range]{width:100%;margin:0;height:32px;accent-color:#ffd23f}.panel select{width:100%;height:44px;padding:0 12px;border:0;border-radius:12px;background:#fff;color:#1b1613;font:inherit;font-weight:600}.panel label{font-weight:700}.panel input[role=switch]{width:24px;height:24px;accent-color:#2f9d5b}
 #tuner label{display:block;margin:6px 0}#radioNow a{color:#fff}
+#rideChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 2px}
+#rideChoices button{border-radius:10px;min-height:44px;padding:6px 8px;background:#ffffff1a;color:#fff;text-align:left;overflow-wrap:anywhere}
+#rideChoices button:hover{background:#ffffff30}#rideChoices button[aria-pressed=true]{background:#ffd23f;color:#1b1613}
+#skyPanel .time{gap:4px 12px;margin:2px 0 14px}#skyPanel .time button{grid-column:1/-1}
+#skyPanel label[for=hudWeather]{display:block;margin-bottom:6px}
 .slide,.sound{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:4px 0}.slide input,.sound input[type=range]{grid-column:1/-1}.slide output,.sound output{font-size:13px;font-variant-numeric:tabular-nums}
 .sound label{display:flex;align-items:center;gap:8px;min-width:0;min-height:32px}.sound label input{flex:none;width:20px;height:20px;margin:0;accent-color:#ffd23f}.sound i{flex:none;width:8px;height:8px;border-radius:4px;background:#ffffff40}.sound.playing i{background:#5fe08a}.sound small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;opacity:.7}
-#debug .row{margin-top:8px}
+#debug h3{margin:18px 0 6px}#debug #graphicsLog{justify-self:start}
 @media(max-width:700px){#job,#van{top:calc(max(14px,env(safe-area-inset-top)) + 56px);max-width:calc(100vw - 32px)}}
 .shooting .hud{opacity:0!important;visibility:hidden}
 #photo{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000b}#photo>*{pointer-events:auto}
@@ -106,6 +114,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-he
 #menu h2{margin:0 0 18px;font-weight:800;font-size:30px;line-height:1.1;letter-spacing:-.02em}#menu nav,#menu section[data-page]{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#fff5 transparent}
 #menu nav{flex:none;width:280px;padding:clamp(18px,7vh,56px) 16px 20px 32px;display:flex;flex-direction:column;gap:4px}#menu nav h2{padding-left:16px}#menu nav button{flex:none;padding:0 16px;border-radius:14px;text-align:left;font-weight:700;font-size:18px}#menu nav button:hover{background:#ffffff17}#menu nav button[aria-current]{background:#ffffff26;box-shadow:inset 4px 0 #ffd23f}#menu nav #on{background:#d8232a;margin-bottom:4px}#menu nav #on:hover{background:#b9171e}#menu nav #toMap{margin-bottom:14px}
 #menu section[data-page]{flex:1;padding:clamp(18px,7vh,56px) 32px 40px}#menu section[data-page]>*{max-width:640px}#menu .back{display:none}body:has(#menu:not([hidden])) .hud{opacity:0!important}
+#menu.before :is(#returnRow,#jobList,#stageList,#pastList,#siteList,#museumList,#pastDrive,#huntAgain){display:none}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 20px;padding:12px 0;border-top:1px solid #ffffff24}.row.wide{grid-template-columns:11em minmax(0,1fr)}.row label,.row b{font-weight:700;min-height:44px;display:flex;align-items:center}.row p{grid-column:1/-1;max-width:34em;font-size:15px;color:#e4dcd2}.row p a{color:#fff}#menu p{margin:0}
 .row button,#menu .acts button,#menu .acts a{padding:0 20px;border-radius:22px;background:#fff;color:#1b1613;font-weight:700}#menu #re{justify-self:start;background:#d8232a;color:#fff;margin-top:8px}
 #menu select{font:inherit;font-weight:600;min-width:0;max-width:100%;height:44px;padding:0 12px;border-radius:12px;border:0;background:#fff;color:#1b1613}#menu input[type=range]{width:100%;min-width:0;height:44px;margin:0;accent-color:#ffd23f}
@@ -143,7 +152,7 @@ dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8p
 @media(max-width:380px){#place small{font-size:14px}#fps{font-size:12px;margin-left:.5em}#place #pinHud{font-size:13px}}
 body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
 #padStart{display:none;margin:0;font-weight:700;text-shadow:0 2px 6px #000}
-.gamepad #go:not(:disabled)+#padStart{display:block}
+.gamepad #cover:has(#go:not(:disabled)) #padStart{display:block}
 #padReticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #241c16;pointer-events:none}
 #padReticle::after{content:'';position:absolute;inset:7px;background:#241c16;border-radius:50%}
 #mapPadHint{display:none}
@@ -176,37 +185,30 @@ body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
 </style>
 <div id="atlas" aria-hidden="true"><canvas></canvas></div>
 <canvas id="view" tabindex="0" aria-label="{{city}} in 3D"></canvas>
-<div id="cover"><h1>{{game}}</h1><p id="where">Explore {{city}} on foot, by bike, scooter or car.</p><div id="load"><span id="what" role="status">Unfolding the map</span><div id="bar"><i></i></div></div><button id="go" disabled>Start exploring</button><p id="padStart">A / Cross to start</p></div>
+<div id="cover"><h1>{{game}}</h1><p id="where">Explore {{city}} on foot, by bike, scooter or car.</p><div id="load"><span id="what" role="status">Unfolding the map</span><div id="bar"><i></i></div></div><div class="coverActions"><button id="go" disabled>Start exploring</button><button id="coverSettings" type="button" aria-controls="menu" data-do="menu" disabled>Settings</button></div><p id="padStart">A / Cross to start</p></div>
 <div id="place" class="hud"><button id="pilot" type="button" data-do="pilot" aria-pressed="false" aria-keyshortcuts="P" hidden>Autopilot</button><div id="here">{{city}}</div><small id="spot" hidden></small><small><span id="speed">0</span> km/h<span id="fps"></span><span id="travelLabel"></span></small><small id="flightInfo" hidden></small><small id="pinHud" hidden><span id="pinName"></span><b id="pinFar"></b></small></div>
 <button id="open" class="hud" data-do="map" aria-label="Open the map"><canvas id="mini" width="264" height="264"></canvas></button>
-<button id="light" class="hud" data-do="time" aria-label="Switch to night" aria-keyshortcuts="N">
+<button id="pickRide" class="hud" type="button" aria-label="Choose a ride" title="Choose a ride" aria-expanded="false" aria-controls="ridePanel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="m5.5 16.5 4-7h6l-3.5 7H5.5m6.5 0L8 7H6m12.5 9.5-3-7L14 5h3"/></svg></button>
+<button id="light" class="hud" type="button" aria-label="Time and weather" title="Time and weather" aria-expanded="false" aria-controls="skyPanel">
 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g></svg>
 </button>
 <button id="job" class="hud" type="button" data-do="jobs" aria-keyshortcuts="J" hidden><b id="jobTime"></b><span><span id="jobTo"></span><small id="jobFar"></small></span></button>
 <button id="van" class="hud" type="button" data-do="jobs" aria-keyshortcuts="J" hidden><b id="vanTime"></b><span><span id="vanHead"></span><small id="vanFar"></small></span></button>
 <button id="race" class="hud" type="button" data-do="jobs" aria-keyshortcuts="J" hidden><b id="raceTime"></b><span><span id="raceHead"></span><i aria-hidden="true"><em id="raceBar"></em></i><small id="raceFar"></small></span></button>
 <button id="when" class="hud" type="button" data-do="jobs" aria-keyshortcuts="J" hidden><span><span id="whenPlace"></span><small id="whenNote"></small></span></button>
-<button id="pause" class="hud" data-do="menu" aria-label="Pause"><i></i></button>
+<button id="pause" class="hud" data-do="menu" aria-label="Pause and settings"><i></i></button>
 <button id="tune" class="hud" type="button" aria-label="Radio" aria-expanded="false" aria-controls="tuner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a1.5 1.5 0 0 1 1.5-1.5h15A1.5 1.5 0 0 1 21 10v8.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5ZM6 8.5 17 3.5M15 13h3m-3 3h3"/><circle cx="8.5" cy="14.5" r="2.5"/></svg></button>
-<button id="bug" class="hud" type="button" aria-label="Debug" aria-expanded="false" aria-controls="debug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 9h8v5a4 4 0 0 1-8 0ZM9 9a3 3 0 0 1 6 0M12 12v6M8 11 4.5 9M8 14H4m4.500 2.500L5.500 19.500M16 11l3.5-2M16 14h4m-4.500 2.500 3 3M9.500 6.500 8 4m6.500 2.500L16 4"/></svg></button>
+<section id="ridePanel" class="panel" aria-labelledby="ridePanelTitle" hidden>
+<h3 id="ridePanelTitle">Choose a ride</h3><div id="rideChoices"></div>
+</section>
+<section id="skyPanel" class="panel" aria-labelledby="skyPanelTitle" hidden>
+<h3 id="skyPanelTitle">Time and weather</h3>
+<label for="hudHour">Time of day</label><div class="time"><input id="hudHour" type="range" min="5" max="24" step=".1"><output id="hudHourText" for="hudHour"></output><button id="hudSwitchTime" type="button" data-do="time" aria-keyshortcuts="N">Switch to night</button></div>
+<label for="hudWeather">Weather</label><select id="hudWeather"></select>
+</section>
 <section id="tuner" class="panel" aria-label="Radio" hidden>
 <div><label for="radio">Station</label><select id="radio" aria-describedby="radioNow"><option value="">Off</option></select><p id="radioNow" role="status"><span></span> <a target="_blank" rel="noopener" hidden></a></p></div>
 <div id="radioLoud"><label for="radioVolume">Radio volume</label><input id="radioVolume" type="range" min="0" max="1" step=".05"></div>
-</section>
-<section id="debug" class="panel" aria-label="Debug" hidden>
-<h3>Sounds</h3>
-<div class="acts"><button id="debugMute" type="button">Silence these</button><button id="debugAll" type="button">Restore all</button></div>
-<p id="debugQuiet"></p>
-<div id="debugSounds"></div>
-<h3>Street</h3>
-<div class="row"><label for="debugPeople">Pedestrians</label><input id="debugPeople" type="checkbox" role="switch" checked></div>
-<div class="row"><label for="debugVehicles">Vehicles</label><input id="debugVehicles" type="checkbox" role="switch" checked></div>
-<h3>Picture</h3>
-<div id="debugPicture"></div>
-<div class="acts"><button id="debugReset" type="button">Reset picture</button></div>
-<div class="row"><label for="webgpu">WebGPU preview</label><input id="webgpu" type="checkbox" role="switch" aria-describedby="gpuHelp"><p id="gpuHelp">Try the experimental renderer for this URL. Lighting, glass and weather can look different. Turn this off and apply to switch back.</p><button id="reGpu" type="button" hidden>Reload to apply</button></div>
-<button type="button" id="graphicsLog" hidden>Download last graphics log</button>
-<div class="row"><b>Speed test</b><button id="speedtest" type="button">Start</button><p>Rides the same street for a minute and shows how fast the game runs here.</p></div>
 </section>
 <div id="droneKeys" class="hud" hidden><button id="droneUp" type="button" aria-label="Hold to climb">▲</button><button id="droneDown" type="button" aria-label="Hold to come down">▼</button></div>
 <button id="snap" class="hud" data-do="photo" aria-label="Photo mode" aria-keyshortcuts="I"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5a2 2 0 0 1 2-2h2.5L9 4.5h6l1.5 2H19a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.5" r="3.5"/></svg></button>
@@ -250,8 +252,8 @@ body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
 <div id="artKeys"><button id="artOut" type="button" aria-label="Zoom out">−</button><button id="artIn" type="button" aria-label="Zoom in">+</button><button id="artWhole" type="button">Whole</button><button id="artInfo" type="button" aria-expanded="true" aria-controls="artAbout">About</button></div></div>
 <aside id="artAbout"></aside><button id="artClose" type="button">Back to the room</button></div>
 <div id="bench" hidden role="dialog" aria-labelledby="benchTitle"><div><h2 id="benchTitle">Speed test done</h2><p id="benchVerdict"></p><pre id="benchText"></pre><div class="acts"><button id="benchCopy">Copy the result</button><button id="benchRain"></button><button id="benchOther"></button><button id="benchAgain">Run it again</button><button id="benchRide">Ride</button></div></div></div>
-<div id="menu" hidden role="dialog" aria-modal="true" aria-label="Paused">
-<nav aria-label="Menu"><h2>Paused</h2><button id="on" data-do="menu">Resume</button><button id="toMap" type="button">Map</button><button type="button" data-to="modes">Modes</button><button type="button" data-to="ride">Ride</button><button type="button" data-to="sky">Time and weather</button><button type="button" data-to="picture">Picture</button><button type="button" data-to="sound">Sound</button><button type="button" data-to="controls">Controls</button><button type="button" data-to="gamepad">Gamepad</button><button type="button" data-to="about">About</button></nav>
+<div id="menu" hidden role="dialog" aria-modal="true" aria-label="Settings">
+<nav aria-label="Settings"><h2>Settings</h2><button id="on" data-do="menu">Resume</button><button id="toMap" type="button">Map</button><button type="button" data-to="modes">Modes</button><button type="button" data-to="ride">Ride</button><button type="button" data-to="sky">Time and weather</button><button type="button" data-to="picture">Picture</button><button type="button" data-to="sound">Sound</button><button type="button" data-to="controls">Controls</button><button type="button" data-to="gamepad">Gamepad</button><button type="button" data-to="debug">Debug</button><button type="button" data-to="about">About</button></nav>
 <section data-page="modes" aria-labelledby="page-modes" hidden><button class="back" type="button">Menu</button><h2 id="page-modes">Modes</h2>
 <div id="modes" role="radiogroup" aria-labelledby="page-modes">
 <label class="mode"><input type="radio" name="mode" value="free" checked><span><b>Free ride</b>Go where you like.</span></label>
@@ -273,7 +275,7 @@ body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
 <section data-page="ride" aria-labelledby="page-ride" hidden><button class="back" type="button">Menu</button><h2 id="page-ride">Ride</h2>
 <div class="row wide"><label for="travel">Travel by</label><select id="travel"><option value="scooter">Scooter</option><option value="foot">Walk / run</option><option value="bike">Bicycle</option><option value="car">Compact car</option><option value="aranya">{{swinger}} (swing on lines)</option><option value="glider">Hang glider</option><option value="lizard">{{lizard}} (giant lizard)</option><option value="drone">Camera drone</option><option value="vortex">Vortex X1</option></select></div>
 <div class="row wide"><label for="camera">View</label><select id="camera"></select></div>
-<div class="row"><b id="returnLabel">Return to the street</b><button id="resetRide" type="button">Return</button></div>
+<div class="row" id="returnRow"><b id="returnLabel">Return to the street</b><button id="resetRide" type="button">Return</button></div>
 <div class="row"><label for="display">Street name, speed and map</label><input id="display" type="checkbox" role="switch"></div>
 <div class="quiet"><p id="finds"></p><small id="transit" class="busy">Loading bus routes…</small></div>
 </section>
@@ -282,10 +284,12 @@ body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
 <div class="row wide"><label for="weather">Weather</label><select id="weather"><option value="clear">Clear</option><option value="rain">Rain</option><option value="storm">Thunderstorm</option><option value="calima">{{dust}} (Saharan dust)</option><option value="snow">Snow</option></select></div>
 </section>
 <section data-page="picture" aria-labelledby="page-picture" hidden><button class="back" type="button">Menu</button><h2 id="page-picture">Picture</h2>
+<div class="row wide"><label for="renderer">Graphics renderer</label><select id="renderer" aria-describedby="gpuDefault gpuHelp"><option value="auto">Automatic</option><option value="webgpu">WebGPU</option><option value="webgl">WebGL 2</option></select><p id="gpuDefault">Automatic uses WebGPU on desktop and WebGL 2 on mobile.</p><p id="gpuHelp"></p></div>
 <div class="row wide"><label for="looks">Look</label><select id="looks" aria-describedby="looksHelp"><option value="today">Today</option><option value="retro">1990s low-poly</option></select><p id="looksHelp">Simple shapes and 256 colors, like a flight or adventure game from the DOS years.</p></div>
-<div class="row wide"><label for="quality">Detail</label><select id="quality" aria-describedby="qualityHelp"><option value="mobile">Mobile</option><option value="low">Lighter</option><option value="high">Full</option></select><p id="qualityHelp">Mobile keeps nearby detail and reduces distant scenery, traffic and reflections to save power.</p><button id="re" type="button" hidden>Reload to apply</button></div>
+<div class="row wide"><label for="quality">Detail</label><select id="quality" aria-describedby="qualityHelp"><option value="mobile">Mobile</option><option value="low">Lighter</option><option value="high">Full</option></select><p id="qualityHelp">Mobile keeps nearby detail and reduces distant scenery, traffic and reflections to save power.</p></div>
 <div class="row"><label for="adapt">Adapt picture to speed</label><input id="adapt" type="checkbox" role="switch" aria-describedby="adaptHelp"><p id="adaptHelp">When the picture falls behind, it gets a little softer until the ride is even again. Unless you pick a Detail, there are also fewer people and cars then, and more while the ride is even. A device with time to spare gets a finer picture.</p></div>
 <div class="row" id="edgesRow" hidden><label for="edges">Smooth edges</label><input id="edges" type="checkbox" role="switch" aria-describedby="edgesHelp"><p id="edgesHelp">Railings, wires and rooftops look cleaner, but the ride gets a little less fluid.</p></div>
+<div class="acts"><button id="re" type="button" hidden>Reload to apply</button></div>
 </section>
 <section data-page="sound" aria-labelledby="page-sound" hidden><button class="back" type="button">Menu</button><h2 id="page-sound">Sound</h2>
 <div class="row"><label for="mute">Sound</label><input id="mute" type="checkbox" role="switch"></div>
@@ -303,6 +307,19 @@ body.gamepad :focus{outline:3px solid #ffd23f;outline-offset:2px}
 <div class="row"><button id="padReset" type="button">Restore gamepad defaults</button></div>
 <p>D-pad or right stick to move focus. A / Cross to select, B / Circle to go back. Left and right change a focused slider or list.</p>
 <h3>Ride bindings</h3><dl id="padBindings"></dl>
+</section>
+<section data-page="debug" id="debug" aria-labelledby="page-debug" hidden><button class="back" type="button">Menu</button><h2 id="page-debug">Debug</h2>
+<h3>Picture</h3>
+<div id="debugPicture"></div>
+<div class="acts"><button id="debugReset" type="button">Reset picture</button><button type="button" id="graphicsLog" hidden>Download last graphics log</button></div>
+<div class="row"><b>Speed test</b><button id="speedtest" type="button">Start</button><p>Rides the same street for a minute and shows how fast the game runs here.</p></div>
+<h3>Street</h3>
+<div class="row"><label for="debugPeople">Pedestrians</label><input id="debugPeople" type="checkbox" role="switch" checked></div>
+<div class="row"><label for="debugVehicles">Vehicles</label><input id="debugVehicles" type="checkbox" role="switch" checked></div>
+<h3>Sounds</h3>
+<div class="acts"><button id="debugMute" type="button">Silence these</button><button id="debugAll" type="button">Restore all</button></div>
+<p id="debugQuiet"></p>
+<div id="debugSounds"></div>
 </section>
 <section data-page="about" aria-labelledby="page-about" hidden><button class="back" type="button">Menu</button><h2 id="page-about">About</h2>
 <div class="row wide" id="version"><b>Version</b><span></span></div>

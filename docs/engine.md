@@ -85,7 +85,7 @@ High quality uses a 54 m shadow inset aligned to the sun, over a 260 m area. Bot
 
 ## Mobile picture
 
-Devices with a coarse primary pointer start in **Mobile**. Desktop starts in **Full**. A saved choice in **Pause → Picture → Detail** overrides detection. To compare the same street without changing the saved choice, use `?q=mobile`, `?q=low` or `?q=high`. Add `&webgpu=1` to try the other renderer.
+Devices with a coarse primary pointer start in **Mobile**. Desktop starts in **Full**. A saved choice in **Settings → Picture → Detail** overrides detection. To compare the same street without changing the saved choice, use `?q=mobile`, `?q=low` or `?q=high`.
 
 Mobile draws the city at 70% of the output width and height, then enlarges it with a single sharpening pass. The output is capped at 1.3 million pixels and 1.5× device scale. The heads-up display stays at browser resolution. Reflections of the street are renewed every 27 m instead of 9. They leave out lamps, benches and other small things, and small things throw shadows only nearby. On iPhones and iPads, houses are not drawn into the depth buffer first, because their graphics chips skip hidden surfaces by themselves. With WebGL, houses, trees, vehicles and people that stand fully behind nearer houses are not sent to the graphics card (`src/render/behind.js`); each side of a reflection leaves out what is hidden from where it is taken, and shadows still have them all. Hills hide nothing, only houses, so it saves little from above or in open squares. Smaller screens (short side up to 360 CSS pixels), devices reporting up to four CPU threads or up to 4 GB of memory use 66%. The two profiles budget 30 or 16 moving road vehicles and 70 or 35 roaming pedestrians, respectively. Scheduled transit and additional street activity are separate.
 
@@ -95,9 +95,9 @@ A phone can take most of a second to make one large shader, so all of them shoul
 
 Run `npm run check:start -- --mobile` after building to exercise the touch defaults in Chromium. Add `--webgpu` to check the native renderer. These checks simulate touch input and use software rendering. Compare sustained frame rates and heat on real devices before judging battery life.
 
-## WebGPU preview
+## Graphics renderer
 
-WebGL 2 remains the default. On HTTPS or localhost, open **Pause → Picture → WebGPU preview** and select **Reload to apply**, or add `?webgpu=1`. Look for **WebGPU** beside the frame rate to confirm which renderer is running. The choice lives in the URL. Turn the switch off and apply, or remove the parameter, to return to WebGL. Unsupported browsers keep WebGL. If the device is lost, the GPU reports an uncaught error, or a frame throws an exception, the game reloads in WebGL. It saves your position and hour when session storage is available.
+Automatic uses WebGPU on desktop and WebGL 2 on devices with a coarse primary pointer. Choose a renderer under **Settings → Picture → Graphics renderer**, then select **Reload to apply** to remember it in that city. Settings is available from the start screen and while riding. For a test link, use `?webgpu=1` to request WebGPU or `?webgpu=0` for WebGL 2. Unsupported browsers and the 1990s look use WebGL 2. If the device is lost, the GPU reports an uncaught error, or a frame throws an exception, the game reloads in WebGL 2. It saves your position and hour when session storage is available.
 
 WebGPU limits the drawing buffer to 3,686,400 pixels (2560 × 1440 at 16∶9) and the device’s texture dimension limit. The city still uses four samples for edges. The final screen pass uses one. If the browser kills a tab without firing `pagehide`, restoring that tab with its session storage intact starts WebGL. A new WebGPU request can try again.
 
@@ -108,7 +108,7 @@ Both renderers use the same city, simulation and shaders. Effects are written on
 - A picture takes one or four looks at each dot. Railings need four, since their bars come from `alphaToCoverage`.
 - A texture that is `NearestFilter` both ways has no sampler. Read it with `texelFetch`.
 
-Compare `?bench&q=high` and `?bench&q=high&webgpu=1` on the same machine, browser, viewport and power setting. Repeat with `&rain`. For long-session regressions also compare the same extended route with and without zombies. A one-minute speed test can miss memory growth.
+Compare `?bench&q=high&webgpu=0` and `?bench&q=high&webgpu=1` on the same machine, browser, viewport and power setting. Repeat with `&rain`. For long-session regressions also compare the same extended route with and without zombies. A one-minute speed test can miss memory growth.
 
 On desktop WebGPU, the drawing resolution stays steady during a ride. The renderer prepares aerial textures ahead of the rider and spreads street reflection updates across frames. Temporal reprojection uses the projection that actually drew the depth buffer. Wet streets use the full reflection ray budget nearby and fewer steps in the distance. Add `&gpuBaseline` to compare with the previous desktop WebGPU rendering path at the same place and hour.
 

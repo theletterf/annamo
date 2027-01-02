@@ -7,16 +7,17 @@ const THUMBS = [['Hold', 'Throttle'], ['Slide left, right', 'Steer'], ['Slide up
     phone draws less than usual, and `ride()` gives
     what to go on with when the city has to be built again. */
 export function wireSettings({ $, opt, store, native, post, smooth, sound, radio, weather, warmWeather, resize, lighter, ride }, game) {
-  const sky = $('#weather'), adapt = $('#adapt'), edges = $('#edges'), mute = $('#mute');
+  const sky = $('#weather'), quick = $('#hudWeather'), adapt = $('#adapt'), edges = $('#edges'), mute = $('#mute');
+  quick.replaceChildren(...Array.from(sky.options, option => option.cloneNode(true)));
   function chooseWeather(kind) {
     if (weather.kind === kind) return;
     weather.set(kind);
     warmWeather?.(weather.kind);
-    sky.value = weather.kind;
+    quick.value = sky.value = weather.kind;
     if (!game.bench) store.set('weather', weather.kind);
   }
-  sky.value = weather.kind;
-  sky.onchange = e => chooseWeather(e.target.value);
+  quick.value = sky.value = weather.kind;
+  for (const field of [sky, quick]) field.addEventListener('change', () => chooseWeather(field.value));
 
   wirePictureSettings({ $, store, native, lighter, ride });
   adapt.checked = opt.adapt;

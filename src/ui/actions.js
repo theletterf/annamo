@@ -102,6 +102,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
   const act = {
     hop,
     photo() {
+      game.panels?.close();
       if (trip.mode === 'menu') act.menu();
       if (riding() && !game.bench) game.photo.enter();
     },
@@ -123,6 +124,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
       say(VIEWS[trip.view]);
     },
     map() {
+      game.panels?.close();
       if (game.big.on) {
         game.big.close();
         trip.mode = 'ride';
@@ -132,6 +134,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
       }
     },
     hide() {
+      game.panels?.close();
       trip.bare = !trip.bare;
       document.body.classList.toggle('bare', trip.bare);
     },
@@ -160,6 +163,7 @@ export function makeActions({ me, trip, store, flight, drone, aranya, lizard, wa
     stationUp() { game.radio.turn(1); },
     menu() {
       if (game.bench) return;
+      game.panels?.close();
       if (game.big.on) act.map();
       else game.pause.toggle();
     }

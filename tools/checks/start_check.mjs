@@ -148,7 +148,7 @@ async function main() {
     url=server.resolvedUrls.local[0];
   }
   try {
-    try { browser=await openBrowser(flag('webgpu') ? ['--enable-unsafe-webgpu','--enable-features=Vulkan','--use-vulkan=swiftshader'] : []); }
+    try { browser=await openBrowser(flag('webgpu') || flag('mobile') ? ['--enable-unsafe-webgpu','--enable-features=Vulkan','--use-vulkan=swiftshader'] : []); }
     catch(e) {
       const why=`Launch check: no browser would run here, so the game was NOT checked.\n${String(e.message).slice(0,1200)}`;
       // A problem of the build machine should not lock the game out of its own site. GitHub still reports it.
@@ -156,7 +156,8 @@ async function main() {
       throw Error(why);
     }
     console.log('Launch check');
-    const problems=[], report=(g,list)=>problems.push(...[...list,...g.wrong].map(t=>g.label+': '+t)), low=url+'?still&nofly&q=low&t=17';
+    const problems=[], report=(g,list)=>problems.push(...[...list,...g.wrong].map(t=>g.label+': '+t));
+    const startPath=url+'?still&nofly&q=low&t=17', low=startPath+'&webgpu=0';
     if(flag('gamepad')){
       const game = await start(browser, low.replace('q=low', 'q=mobile'), 'Gamepad', true);
       report(game, await checkGamepad(game.page));
@@ -165,14 +166,15 @@ async function main() {
       return 0;
     }
     if(flag('mobile') && !flag('webgpu')){
-      const phone=await start(browser,low.replace('&q=low',''),'Mobile',true);
+      const phone=await start(browser,startPath.replace('&q=low',''),'Mobile',true);
+      if(!await phone.page.evaluate(()=>window.__game.renderer.isWebGLRenderer)) throw Error('Expected mobile to default to WebGL');
       report(phone,await ride(phone.page));
       if(problems.length) throw Error(problems.join('\n'));
       console.log('Mobile ride passed'+at());
       return 0;
     }
     if(flag('fallback')){
-      const fallback=await start(browser,low+'&webgpu=1','No WebGPU adapter',true);
+      const fallback=await start(browser,startPath,'No WebGPU adapter',true);
       const gl=await fallback.page.evaluate(()=>window.__game.renderer.isWebGLRenderer);
       if(!gl) throw Error('Expected WebGL fallback');
       report(fallback,await ride(fallback.page,true));
@@ -182,7 +184,7 @@ async function main() {
     }
     if(flag('webgpu')){
       const full=flag('full');
-      const path=(flag('mobile') ? low.replace('&q=low','') : low.replace('q=low',full?'q=high':'q=low'))+'&webgpu=1'+(flag('slow')?'&slow':'');
+      const path=(flag('mobile') ? startPath.replace('&q=low','')+'&webgpu=1' : startPath.replace('q=low',full?'q=high':'q=low'))+(flag('slow')?'&slow':'');
       const gpu=await start(browser,path,'WebGPU',true);
       const failures=await gpu.page.evaluate(async()=>{
         const g=window.__game, r=g.renderer;
@@ -223,7 +225,7 @@ async function main() {
           g.frame(performance.now()+50);
           return [g.me.x,g.me.z];
         });
-        await page.waitForURL(u=>!u.searchParams.has('webgpu'),{timeout:PATIENCE});
+        await page.waitForURL(u=>u.searchParams.get('webgpu')==='0',{timeout:PATIENCE});
         await page.waitForFunction(()=>window.__game?.renderer.isWebGLRenderer,null,{timeout:PATIENCE});
         const restored=await page.evaluate(()=>[window.__game.me.x,window.__game.me.z]);
         if(restored.some((v,i)=>Math.abs(v-expected[i])>.01)) throw Error('Recovery lost the rider position');
@@ -241,7 +243,7 @@ async function main() {
         console.log('  rode by scooter, on foot, by bicycle and by car'+at()); return g;
       },
       full:async()=>{
-        const g=await start(browser,url+'?still&nofly&q=high&t=17','full picture');
+        const g=await start(browser,low.replace('q=low','q=high'),'full picture');
         report(g,await ride(g.page,true)); report(g,[await tooMany(g.page)].filter(Boolean)); console.log('  rode with the full picture'+at()); await g.page.close();
         const few=await start(browser,low.replace('q=low','q=mobile'),`a phone with ${FEW} textures`,false,FEW);
         report(few,await ride(few.page)); report(few,[await tooMany(few.page,FEW)].filter(Boolean)); console.log(`  rode with ${FEW} textures in a shader`+at()); await few.page.close();

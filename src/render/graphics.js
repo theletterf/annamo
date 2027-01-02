@@ -1,8 +1,16 @@
-// The experimental choice travels with a test URL, never another visit.
+export function rendererChoice(query, saved) {
+  if (query.has('webgpu')) return query.get('webgpu') === '0' ? 'webgl' : 'webgpu';
+  return saved === 'webgl' || saved === 'webgpu' ? saved : 'auto';
+}
+
+export function wantsWebGPU(choice, touch) {
+  return choice === 'webgpu' || choice === 'auto' && !touch;
+}
+
+// Keep explicit links and recovery independent of the device default.
 export function graphicsURL(href,native){
   const u=new URL(href);
-  if(native) u.searchParams.set('webgpu','1');
-  else u.searchParams.delete('webgpu');
+  u.searchParams.set('webgpu', native ? '1' : '0');
   return u;
 }
 

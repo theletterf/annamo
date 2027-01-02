@@ -6,9 +6,11 @@ export const VIEWS = ['First person', 'Chase view', 'From above'];
 
 /** The menu that pauses the ride, and what it says each time it opens. */
 export function makePauseMenu({ $, me, trip, city, flight, store, act, found, seen, hour }, game) {
-  const box = $('#menu'), camera = $('#camera'), display = $('#display');
+  const box = $('#menu'), cover = $('#cover'), camera = $('#camera'), display = $('#display'), resume = $('#on'), map = $('#toMap');
+  let returnTo = 'ride';
   const pages = makeMenu({
     box,
+    changed: page => game.debug?.open(page === 'debug'),
     resume() {
       document.activeElement?.blur();
       act.menu();
@@ -39,16 +41,34 @@ export function makePauseMenu({ $, me, trip, city, flight, store, act, found, se
     display.checked = !trip.bare;
     game.modes.draw();
     pages.open();
-    $('#on').focus({ preventScroll: true });
+    resume.focus({ preventScroll: true });
+  }
+  function show() {
+    returnTo = trip.mode;
+    const before = returnTo === 'cover';
+    trip.coverMenu = before;
+    box.classList.toggle('before', before);
+    map.hidden = before;
+    resume.textContent = before ? 'Back to start' : 'Resume';
+    trip.mode = 'menu';
+    cover.inert = true;
+    box.hidden = false;
+    open();
+  }
+  function close() {
+    trip.mode = returnTo;
+    trip.coverMenu = false;
+    box.hidden = true;
+    cover.inert = false;
+    pages.notify();
+    $(returnTo === 'cover' ? '#coverSettings' : '#view').focus({ preventScroll: true });
   }
   return {
     pages,
-    /** Opens or closes it, where the ride can pause. */
+    /** Opens from the cover or on a ride, and goes back to where it opened. */
     toggle() {
-      if (trip.mode !== 'ride' && trip.mode !== 'menu') return;
-      trip.mode = trip.mode === 'ride' ? 'menu' : 'ride';
-      box.hidden = trip.mode === 'ride';
-      if (!box.hidden) open();
+      if (trip.mode === 'menu') close();
+      else if (trip.mode === 'ride' || trip.mode === 'cover') show();
     }
   };
 }

@@ -12,7 +12,8 @@ export function makeControls({ $, view, trip, me, act, aranya, busy, changeTrave
   const letGo = () => { for (const k in key) key[k] = 0; };
 
   addEventListener('keydown', e => {
-    if (busy() || e.target.matches?.('input,select')) return;
+    if (busy() || e.target.matches?.('input,select') ||
+      e.target.closest?.('#ridePanel, #skyPanel, #tuner, #pickRide, #light, #tune')) return;
     if (trip.mode === 'photo' || trip.mode === 'art') return; // photo mode and the paintings listen for themselves
     const { mode } = trip;
     if (SCROLLS.includes(e.code) && mode !== 'menu' && mode !== 'cover') e.preventDefault();
