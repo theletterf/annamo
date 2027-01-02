@@ -4,7 +4,7 @@ import { moving } from '#city/scenery';
 import { moment } from '../buildings/business.js';
 import { wind } from '../nature/nature.js';
 import { ROUTE } from '../render/bench.js';
-import { guardFrame } from '../render/graphics.js';
+import { gpuFrames, guardFrame } from '../render/graphics.js';
 import { mobileBuildBudget } from '../street/stream.js';
 import { preloader } from '../street/preload.js';
 import { SLOW } from '../shared/detail.js';
@@ -31,7 +31,8 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   const frame = native ? guardFrame(tick, recover) : tick;
   let last = performance.now(), before = null, slower = 9, turns = 0;
   const rides = () => trip.mode === 'ride';
-  const next = () => { requestAnimationFrame(frame); };
+  const schedule = () => { requestAnimationFrame(frame); };
+  const next = native ? gpuFrames(world.renderer.backend.device.queue, schedule, recover) : schedule;
 
   /** A moment below ground: walk, listen, draw. */
   function under(dt) {
@@ -157,6 +158,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     hear(alive);
     if (rides() && !game.bench) {
       hud.ride(dt);
+      game.past?.step(dt, cam.position, ground.height(cam.position.x, cam.position.z));
       if (clock?.held && pace.scale < 1) {
         pace.sharpen();
         viewSize.later();

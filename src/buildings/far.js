@@ -1,6 +1,6 @@
 import { WORLD } from '../shared/place.js';
 import { THREE, REACH, canvas, merge, tint, box, rod, hash, clamp, ball } from '../shared/util.js';
-import { bringTo, oneColor, plain } from '../shared/later.js';
+import { bringPhoto, oneColor, plain } from '../shared/later.js';
 import { MOBILE } from '../shared/detail.js';
 import { H, TILE, land } from '../shared/land.js';
 import { unroll } from '../shared/steps.js';
@@ -54,21 +54,21 @@ function inSquare(r, x0, z0, x1, z1) {
 }
 export function buildFar(scene, city, hi, me) {
   const pics = photoPieces(city), A = new THREE.Vector4(...city.rect);
-  const photos = pics.rects.map((r, n) => { const O = plain(thumb(pics, n)); O.colorSpace = THREE.SRGBColorSpace; O.anisotropy = 4; return { O, R: new THREE.Vector4(...r) }; });
+  const photos = pics.rects.map((r, n) => { const O = plain(thumb(pics, n)); O.colorSpace = THREE.SRGBColorSpace; O.anisotropy = 4; O.name = `Aerial thumbnail ${n}`; return { O: { value: O, materials: [] }, R: new THREE.Vector4(...r) }; });
   /* The nearest pieces come first, and the one under the rider before all else. What lies past FAR waits until one comes closer: so far off the small ones
      do, and a city 30 km long would fill a phone. Where no street is built there is only the small one. */
   const waiting = new Set(pics.rects.keys()); for (const n of pics.bare ?? []) waiting.delete(n);
   function photograph(x, z) {
     for (const n of waiting) {
       const r = pics.rects[n], off = Math.hypot(...[x, z].map((p, k) => Math.max(r[k] - p, 0, p - r[k + 2]))); if (off > FAR) continue;
-      waiting.delete(n); bringTo(photos[n].O, city.ortho ? `${WORLD}ortho-${n % pics.nx}_${Math.floor(n / pics.nx)}.webp` : WORLD + 'ortho.webp', off ? 3 + off / 1e6 : 0, !!city.ortho);
+      waiting.delete(n); bringPhoto(photos[n].O, city.ortho ? `${WORLD}ortho-${n % pics.nx}_${Math.floor(n / pics.nx)}.webp` : WORLD + 'ortho.webp', off ? 3 + off / 1e6 : 0, !!city.ortho);
     }
   }
   photograph(me.x, me.z);
   /* Past the city's photograph lies a coarse one of the whole far country, where there is one; until it is here, and without it, a flat green. */
   const B = city.beyond, green = new THREE.DataTexture(new Uint8Array([78, 87, 60, 255]), 1, 1); green.colorSpace = THREE.SRGBColorSpace; green.needsUpdate = true;
   const country = { uF: { value: green }, uB: { value: new THREE.Vector4(B.x0, B.z0, B.x0 + (B.n - 1) * B.s, B.z0 + (B.m - 1) * B.s) } }, edges = [...city.rect];
-  const dress = (vertexColors, body) => photos.map(({ O, R }) => { const mat = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors }); mat.onBeforeCompile = q => { q.uniforms.uO = { value: O }; q.uniforms.uR = { value: R }; q.uniforms.uA = { value: A }; Object.assign(q.uniforms, country); q.vertexShader = 'varying vec3 vQ; varying vec3 vT;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(position,1.)).xyz; vT=normal;'); q.fragmentShader = 'varying vec3 vQ; varying vec3 vT;\n' + PH + q.fragmentShader.replace('#include <map_fragment>', body); }; mat.customProgramCacheKey = () => body; return mat; });
+  const dress = (vertexColors, body) => photos.map(({ O, R }) => { const mat = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors }); O.materials.push(mat); mat.onBeforeCompile = q => { q.uniforms.uO = O; q.uniforms.uR = { value: R }; q.uniforms.uA = { value: A }; Object.assign(q.uniforms, country); q.vertexShader = 'varying vec3 vQ; varying vec3 vT;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(position,1.)).xyz; vT=normal;'); q.fragmentShader = 'varying vec3 vQ; varying vec3 vT;\n' + PH + q.fragmentShader.replace('#include <map_fragment>', body); }; mat.customProgramCacheKey = () => body; return mat; });
   const soils = dress(false, `{ vec3 a=seen(vQ.xz); float wet=smoothstep(1.04,1.3,a.b/max(a.r,.004))*smoothstep(5.,3.,vQ.y)*smoothstep(.3,.16,a.g); diffuseColor.rgb=mix(a*.8,vec3(.023,.114,.202),wet); snowLess=wet; } // the harbor and the sea in the photograph take the color of the water around them\n`);
   const masses = dress(true, `if(vT.y>.5) diffuseColor.rgb=seen(vQ.xz)*.95; else { float s=dot(vQ.xz,vec2(vT.z,-vT.x)); float far=smoothstep(1500.,500.,distance(vQ,cameraPosition)); if(vColor.a>.5) diffuseColor.rgb=vec3(1.-.2*step(fract(s/1.4),.3)*far); else { float id=floor(s/11.); float r=fract(sin(id*12.9+floor(dot(vQ.xz,vT.xz)*.5)*7.3)*437.5); vec3 a=mix(vec3(.72,.58,.42),vec3(.82,.74,.62),r); a=r>.8?vec3(.55,.36,.27):a; diffuseColor.rgb=a*.86; vec2 f=fract(vec2(s/2.9,vQ.y/3.2)); float w=step(.3,f.x)*step(f.x,.7)*step(.2,f.y)*step(f.y,.85); diffuseColor.rgb*=1.-mix(.2,.62*w,far); } }`);
   soilAt = (x, z) => soils[pieceAt(pics, x, z)];

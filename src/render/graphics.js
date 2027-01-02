@@ -10,13 +10,13 @@ export function graphicsURL(href,native){
 // A replacement navigation also drops the failed device and its resources.
 export function guardDevice(renderer,reload){
   let pending=false;
-  const fail=reason=>{
+  const fail=(reason,source)=>{
     if(pending) return;
     pending=true;
-    reload(reason);
+    reload(reason,source);
   };
-  renderer.onDeviceLost=fail;
-  renderer.backend.device.addEventListener('uncapturederror',event=>fail(event.error));
+  renderer.onDeviceLost=info=>fail(info,'Device lost');
+  renderer.backend.device.addEventListener('uncapturederror',event=>fail(event.error,'GPU error'));
   return fail;
 }
 
@@ -25,6 +25,61 @@ export function guardDevice(renderer,reload){
 export function guardFrame(tick,fail){
   return now=>{
     try { tick(now); }
-    catch(error){ fail(error); }
+    catch(error){ fail(error,'Frame exception'); }
+  };
+}
+
+// Four samples of HDR colour and depth alone cost 48 bytes per pixel,
+// before the resolved images, history and reflections. Budget for 1440p.
+export function gpuRatio(w,h,ratio,limit){
+  return Math.min(ratio,Math.sqrt(2560*1440/(w*h)),limit/Math.max(w,h));
+}
+
+// A killed tab cannot report device loss. Ordinary reloads fire pagehide.
+// Keep this note local to the tab, including while the city is loading.
+export function tryWebGPU(page){
+  const key='annamo-webgpu-open';
+  const mark=active=>{
+    try {
+      if(active) page.sessionStorage.setItem(key,'1');
+      else page.sessionStorage.removeItem(key);
+    } catch { /* Storage may be disabled. */ }
+  };
+  try {
+    if(page.sessionStorage.getItem(key)){
+      mark(false);
+      page.history.replaceState(page.history.state,'',graphicsURL(page.location.href,false));
+      return false;
+    }
+  } catch { /* Storage may be disabled. */ }
+  mark(true);
+  page.addEventListener('pagehide',()=>mark(false));
+  page.addEventListener('pageshow',e=>{ if(e.persisted) mark(true); });
+  return true;
+}
+
+// Let the CPU prepare one picture while the GPU finishes the previous
+// one. Beyond that, wait before asking the browser for another frame.
+export function gpuFrames(queue,schedule,fail){
+  let pending=0, waiting=false, stopped=false;
+  const stop=error=>{
+    if(stopped) return;
+    stopped=true;
+    fail(error,'Queue failure');
+  };
+  function done(){
+    pending--;
+    if(waiting && !stopped){
+      waiting=false;
+      schedule();
+    }
+  }
+  return ()=>{
+    if(stopped || waiting) return;
+    try {
+      queue.onSubmittedWorkDone().then(done,stop);
+      if(++pending===2) waiting=true;
+      else schedule();
+    } catch(error){ stop(error); }
   };
 }

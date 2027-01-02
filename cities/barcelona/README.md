@@ -1,6 +1,6 @@
 # SimBarna
 
-[Explore Barcelona in your browser](https://bike-through-barcelona.algernon.workers.dev/). You start in Plaça de Catalunya. Take the metro to your old neighbourhood, ride a bicycle along the Badalona waterfront, or glide over the rooftops of the Eixample.
+[Explore Barcelona in your browser](https://simbarna.com/). You start in Plaça de Catalunya. Take the metro to your old neighbourhood, ride a bicycle along the Badalona waterfront, or glide over the rooftops of the Eixample.
 
 Press **J** to choose a game mode. In **Courier**, you might find yourself racing across town with a box of costumes from Teatre Goya. In **The last van**, the streets have emptied and somewhere out there a driver is honking. Turn up the sound.
 
