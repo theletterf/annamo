@@ -7,7 +7,7 @@ globalThis.matchMedia = () => ({ matches: false });
 const { makePicture } = await import('../src/render/picture.js');
 
 for (const native of [false,true]) test(`A changed hour prepares the new reflections in ${native ? 'WebGPU' : 'WebGL'}`,async()=>{
-  Object.assign(land,{h:new Int16Array(4),x0:0,z0:0,nx:2,nz:2});
+  land.load({x0:0,z0:0,nx:2,nz:2,d:[0,0,0,0]});
   const faces=[], progress=[], U={lod:{value:0},disc:{value:1}};
   let hour=16, work, draws=0;
   const renderer={
