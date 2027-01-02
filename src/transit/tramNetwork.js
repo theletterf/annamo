@@ -30,3 +30,5 @@ export function tramNetwork(data) {
   }
   return {timetable,cells:[...cells.values()],stops};
 }
+/** Do the trams pass below the roads above them here? `below` is true where no line of the city runs over a viaduct, or a list of such places, [x, z, radius]. */
+export const beneath=(x,z,places)=>places===true || !!places?.some(([u,v,r])=>Math.hypot(x-u,z-v)<r);

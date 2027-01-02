@@ -1,6 +1,6 @@
 import glob,inspect,json,os
 
-from apply_fixes import STEPS,World
+from apply_fixes import STEPS,Median,World
 from repo import ROOT
 
 
@@ -32,3 +32,9 @@ def test_a_new_height_reaches_the_walls_that_begin_over_it():
     class One: square=staticmethod(lambda key:{'units':[low,high,other]})
     for _ in range(2): STEPS['heights'](One,[['0_0',9,17.4,13.7,4]])
     assert low[:2]==[137,4] and high[:2]==[200,6] and other[:2]==[174,5] and high[7]==[0,0,10,0,137,2,9999,5,5,0,10,46,2]
+
+
+def test_a_median_knows_how_high_the_roads_beside_it_lie():
+    road={'v':[0,0,500,2000,0,500,2000,2000,500,0,2000,500],'s':{'m':[0,1,2,0,2,3]},'w':[]}
+    class One: square=staticmethod(lambda key,write=True:{'road':road,'edges':[]} if key=='0_0' else None)
+    assert Median(One,[[5,5],[15,15]]).level(10,8)==('0_0',[500])

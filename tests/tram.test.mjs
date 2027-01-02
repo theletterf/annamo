@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tramNetwork,pose } from '../src/transit/tramNetwork.js';
-import { corners, origin, world } from './support.mjs';
+import { tramNetwork,beneath,pose } from '../src/transit/tramNetwork.js';
+import { corners, origin, squares, world } from './support.mjs';
+import { Decks } from '../src/street/decks.js';
+import { land, H } from '../src/shared/land.js';
+import { TRAM } from '../cities/barcelona/facts.js';
 import { insidePoints } from '../src/shared/ring.js';
 const data=world('tram.json');
 const {stops,timetable}=tramNetwork(data);
@@ -70,4 +73,13 @@ test('standing people can tell the rails from the platform',async()=>{
   const M=await import('../src/transit/stands.js'); M.setRails(timetable.paths); M.setStands(read('world/platforms.json'));
   for(const path of timetable.paths) for(let d=5;d<path.at(-1)[2]-5;d+=50) { const [x,z,yaw]=pose(path,d); assert.ok(M.onRails(x+Math.cos(yaw),z-Math.sin(yaw))); }
   const q=M.stands.flatMap(s=>s.sheds), on=q.filter(q=>M.onRails(q.x,q.z,1)); assert.ok(on.length<=1,JSON.stringify(on));
+});
+test('TRAM passes under the Ronda Litoral and the viaducts, and over the Besòs',()=>{
+  land.load(world('heights.json')); const tiles=new Map();
+  for(const [k,t] of squares()) if(t.road) tiles.set(k,new Decks(t.road));
+  const level=(x,z)=>{ const [i,j]=[x,z].map(v=>Math.floor(v/400)),t=tiles.get(i+'_'+j),g=H(x,z); return t ? t.height(x-i*400,z-j*400,g,beneath(x,z,TRAM.below) ? g : undefined) : g; };
+  for(const path of timetable.paths) for(let s=2,y=level(...pose(path,1));s<path.at(-1)[2];s+=2) {
+    const [x,z]=pose(path,s),h=level(x,z);
+    assert.ok(Math.abs(h-y)<2.5,`the rails jump from ${y} to ${h} at ${x}, ${z}`); y=h;
+  }
 });

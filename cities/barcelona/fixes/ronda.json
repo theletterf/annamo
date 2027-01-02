@@ -1,5 +1,5 @@
 {
-  "about": "The Ronda Litoral along the Besòs as it was photographed from the road: its median of earth with palms and two-armed lamps between low barriers, the smooth wall with its yellow lights, and the round pillars under its roofs.",
+  "about": "The Ronda Litoral along the Besòs as it was photographed from the road: its median of earth with palms and two-armed lamps between low barriers, the smooth wall with its yellow lights, and the round pillars under its roofs. Olives stand by the crossing before the petrol station.",
   "steps": [
     {
       "do": "median",
@@ -10,6 +10,12 @@
       "masts": 28,
       "columns": 8,
       "glow": 10
+    },
+    {
+      "do": "tree_kinds",
+      "squares": ["13_-11", "13_-10"],
+      "otherwise": "keep",
+      "rules": [{"in": [[[5337.0, -4050.0], [5348.0, -4050.0], [5360.0, -4004.0], [5359.0, -3997.0], [5350.0, -3999.0], [5337.0, -4038.0]]], "kind": "i"}]
     }
   ]
 }
