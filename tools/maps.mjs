@@ -11,7 +11,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmS
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {ROOT,worldOf} from './city.mjs';
+import {ROOT,chosen,worldOf} from './city.mjs';
 import {REPO} from '../src/shared/repo.js';
 
 const LIST=join(ROOT,'maps.json');
@@ -131,6 +131,9 @@ function publish(id) {
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const [what,city]=process.argv.slice(2), named=json(LIST) ?? {};
-  if(what==='publish') publish(city);
+  if(what==='publish') {
+    if(!city) throw Error('Which city? node tools/maps.mjs publish <city>');
+    publish(chosen({CITY:city}));
+  }
   else for(const id of what ? [what] : Object.keys(named)) ensureMap(id,named[id]);
 }
