@@ -7,6 +7,7 @@ set -euo pipefail
 
 case "${1:-}" in
   game)
+    if [ -f tools/maps.mjs ]; then node tools/maps.mjs; fi # what `npm test` does by itself
     node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-include='cities/**' \
       --test-coverage-include='tools/**' --test-reporter=lcov --test-reporter-destination=lcov.info \
       --test-reporter=dot --test-reporter-destination=stdout tests/*.test.mjs

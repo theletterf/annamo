@@ -1,0 +1,31 @@
+# Puts a finished map on a release of its own, from the branch this is started on. Only ever by hand: Actions > Publish a map >
+# Run workflow. See "Where the maps are" in the README.
+name: Publish a map
+
+on:
+  workflow_dispatch:
+    inputs:
+      city:
+        description: City
+        type: choice
+        options: [roma, barcelona]
+
+permissions:
+  contents: write # for the release
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/maps.mjs publish "$CITY" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # so that `tee` does not hide a failure
+        env:
+          CITY: ${{ inputs.city }}
+          GH_TOKEN: ${{ github.token }}
