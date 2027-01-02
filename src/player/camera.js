@@ -175,10 +175,11 @@ export function makeCamera({ cam, trip, me, look, back, aranya, lizard, flight, 
   return {
     eye,
     step(dt) {
-      if (trip.mode === 'cover') cover();
+      const onCover = trip.mode === 'cover' || trip.coverMenu;
+      if (onCover) cover();
       else if (trip.mode === 'fly') fly(dt);
       else ride(dt);
-      cam.near = trip.mode === 'cover' || (trip.mode === 'fly' && trip.fly < .7) ? 3 : .2;
+      cam.near = onCover || (trip.mode === 'fly' && trip.fly < .7) ? 3 : .2;
       cam.updateProjectionMatrix();
     },
     /** There at once, without following. */

@@ -1,7 +1,8 @@
+import { gpuQuality } from './gpuQuality.js';
 import { drawCarPeople } from './carPeople.js';
 import { MOBILE } from '../shared/detail.js';
 import { powered } from '../shared/aircraft.js';
-import { THREE } from '../shared/util.js';
+import * as THREE from 'three';
 import { H } from '../shared/land.js';
 
 const JUMP = 8; // metres: after a leap the old shadow map lies somewhere else
@@ -27,10 +28,55 @@ function shadowTurns(shadowMap, native, sun) {
   };
 }
 
-/** Draws what the camera sees, with its shadows and what puddles, glass and paint reflect. `edges` is the rectangle with something to see in it; near the city's `limit` the haze draws back, to show what lies past it. */
-export function makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges, limit, hour, dark }) {
-  const ahead = new THREE.Vector3(), { shadowMap } = renderer, { U, probe } = sky;
+function reflectionWork({ renderer, native, stagger, skyLoading, probe, U, hour, lens, shadows, trip }) {
   let caught = -1; // the hour the reflections were taken at
+  async function relight(at, bar) {
+    const targetHour = hour(), vantage = lens(at), rounds = stagger ? 1 : 2;
+    try {
+      for (let pass = 0; pass < rounds; pass++) {
+        for (const face of probe.capture(...vantage)) {
+          bar.set((6 * pass + face) / (6 * rounds + 1));
+          await bar.painted();
+        }
+      }
+      if (native) await renderer.backend.device.queue.onSubmittedWorkDone();
+      caught = targetHour;
+    } finally {
+      U.lod.value = 0;
+      U.disc.value = 1;
+    }
+  }
+  function draw(at) {
+    shadows();
+    U.lod.value = 4;
+    U.disc.value = 0;
+    if (caught === hour() && (stagger || trip.mode !== 'wait')) {
+      probe.step(...lens(at));
+    } else if (skyLoading && caught >= 0 && caught !== hour()) {
+      skyLoading.run('Preparing the new light', bar => relight(at, bar));
+      return false;
+    } else if (stagger) {
+      caught = hour();
+      probe.refresh();
+      probe.step(...lens(at));
+    } else {
+      caught = hour();
+      probe.now(...lens(at));
+      probe.now(...lens(at));
+    }
+    return true;
+  }
+  return {
+    draw,
+    renew(){ caught = -1; },
+    caught(){ caught = hour(); }
+  };
+}
+
+/** Draws what the camera sees, with its shadows and what puddles, glass and paint reflect. `edges` is the rectangle with something to see in it; near the city's `limit` the haze draws back, to show what lies past it. */
+export function makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, skyLoading, edges, limit, hour, dark }) {
+  const ahead = new THREE.Vector3(), { shadowMap } = renderer, { U, probe } = sky;
+  const stagger = gpuQuality(renderer);
   let open = 1, wait = 0; // how much of the street's haze is left
   let above = 0; // metres between a flyer and the ground, eased so that neither a roof's edge nor a return to it makes the haze jump
 
@@ -48,22 +94,14 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     sky.follow(me, cam.position, low ? [ahead.x / l, ahead.z / l] : [0, 0], above, edge, open);
   }
   const shadows = shadowTurns(shadowMap, native, sky.sun);
-  function reflect(at) {
-    shadows();
-    U.lod.value = 4;
-    U.disc.value = 0;
-    if (caught === hour() && trip.mode !== 'wait') return probe.step(...lens(at));
-    caught = hour();
-    probe.now(...lens(at));
-    probe.now(...lens(at));
-  }
+  const light = reflectionWork({ renderer, native, stagger, skyLoading, probe, U, hour, lens, shadows, trip });
   return {
     lens,
     get above() { return above; },
     /** Takes the reflections anew with the next picture. */
-    renew() { caught = -1; },
+    renew: light.renew,
     /** The reflections were just taken from outside. */
-    caught() { caught = hour(); },
+    caught: light.caught,
     /** `at` is what the sky, the shadows and the reflections are centred on: the rider, or photo mode's camera. */
     draw(dt, height, at = me) {
       // Keep mobile fog and the skyline streaming radius in sync. A full
@@ -72,7 +110,7 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
       above += ((flight.elevated || powered(me.travel) ? altitude : 0) - above) * (1 - Math.exp(-dt * 1.5));
       follow(at);
       sky.waves.step(cam, height);
-      reflect(at);
+      if (!light.draw(at)) return;
       U.lod.value = 0;
       U.disc.value = 1;
       renderer.crowd?.update();

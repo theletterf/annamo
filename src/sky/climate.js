@@ -54,6 +54,13 @@ export function makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffi
   }
   return {
     shine,
+    /** Meshes a forecast can introduce. Rain and thunder share the same drops. */
+    effects(kind) {
+      if (kind === 'snow') return [flakes.mesh];
+      if (kind === 'storm') return [drops.mesh, storm.mesh];
+      if (kind === 'rain' || kind === 'calima') return [drops.mesh];
+      return [];
+    },
     /** How dark it is, from 0 to 1. */
     get dark() { return dark; },
     /** The reflections are taken without drops. */

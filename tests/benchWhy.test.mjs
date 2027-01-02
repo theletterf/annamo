@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {breakdown,worstStretch,lapReport,slowFrom,makeWatch,turnsReport,CUTS,HIDDEN,MIRRORS,LAPS,LAPS_TIME} from '../src/render/benchWhy.js';
+import {breakdown,worstStretch,lapReport,slowFrom,makeWatch,turnsReport,lapsOf,CUTS,HIDDEN,MIRRORS,LAPS,LAPS_TIME} from '../src/render/benchWhy.js';
 import {pictureSize} from '../src/shared/detail.js';
 
 // A minute at 60 a second. Shadows are drawn every third frame and hold up the one after.
@@ -84,4 +84,28 @@ test('With why=reflections, only the reflections change by turns, and their fram
   const text=turnsReport(rows,'reflections').join('\n');
   assert.match(text,/left out of reflections: 61\.7 FPS/); assert.match(text,/drawn whole, as before: 57\.5 FPS/);
   assert.match(text,/30 frames, 18\.0 ms typical, 18\.0 ms on average, 0% slow with it left out; 24 frames, 30\.0 ms typical, 30\.0 ms on average, 100% slow as before/);
+});
+
+test('WebGPU comparison laps use cuts that work through both renderers',async()=>{
+  const {lapsOf,lapReport}=await import('../src/render/benchWhy.js');
+  const order=lapsOf(true,false);
+  assert.deepEqual(order,['all','few','all','mirror','all','logic','all','dots','all']);
+  assert.match(lapReport([],false).join('\n'),/Reflections not renewed/);
+  assert.doesNotMatch(lapReport([],false).join('\n'),/Nothing sent to the graphics card/);
+});
+
+test('the WebGPU reflection comparison freezes and restores probe updates',()=>{
+  let faces=0;
+  const probe={one(){faces++;},step(){this.one(0);}};
+  const watch=makeWatch({renderer:{isWebGPURenderer:true},sky:{probe}},true);
+  watch.begin(0);
+  probe.step();
+  watch.choose('mirror');
+  probe.step();
+  assert.equal(faces,1);
+  watch.choose('all');
+  probe.step();
+  assert.equal(faces,2);
+  watch.begin(1);
+  assert.equal(watch.took(17).mirror,true);
 });

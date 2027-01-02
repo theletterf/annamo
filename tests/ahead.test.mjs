@@ -60,3 +60,18 @@ test('fetching ahead waits while the streets wait for a file of their own',()=>{
   const tiles=city(); tiles.files.set('9_9',{});
   assert.equal(preloader(tiles,{fast:()=>true,get:()=>assert.fail('fetched')}).step(0,0,0),false);
 });
+
+test('the WebGPU lead favours an approaching street without expanding the prefetch radius',()=>{
+  const tiles={
+    files:new Map(),
+    wanted(x,z,reach){
+      assert.deepEqual([x,z,reach],[0,0,800]);
+      return [[300,-1,0],[400,2,0]];
+    },
+    far(i,j,x){ return i===2 ? 400-x : 300+x; }
+  };
+  const got=[];
+  const preload=preloader(tiles,{reach:800,fast:()=>true,get:async url=>got.push(url)});
+  preload.step(0,0,0,[160,0]);
+  assert.deepEqual(got,['./world/1_0.json']);
+});

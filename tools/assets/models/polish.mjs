@@ -157,8 +157,8 @@ export function polish(g, name, level) {
   lamps(g);
   return g;
 }
-/** The farthest level anew from the mended middle one: fewer corners, the same outline. The wheels are taken as they were. */
-async function thin(mid, far, name) {
+/** Use the source body at a lower triangle count and retain the target level's wheels. */
+export async function thin(mid, far) {
   const { MeshoptSimplifier: S } = await import(process.env.MESHOPT ?? 'meshoptimizer'); await S.ready; S.useExperimentalFeatures = true;
   const W = wheels(far), turning = rolls(far, W), goal = far.tris.length - turning.filter(Boolean).length, still = rolls(mid, wheels(mid)), body = mid.tris.filter((_, i) => !still[i]);
   const known = new Map(), at = [], more = [], from = [], ix = []; for (const t of body) for (const k of t) { const c = mid.corners[k], id = c.at + '/' + c.n.map(v => Math.round(v * 6)).join() + c.c.map(v => Math.round(v / 24)).join() + c.m.join(); if (!known.has(id)) { known.set(id, from.length); from.push(k); at.push(...mid.spots[c.at]); more.push(...c.n, ...c.c.map(v => v / 255), c.m[0] / 255, c.m[3] / 6); } ix.push(known.get(id)); }
@@ -170,7 +170,7 @@ async function thin(mid, far, name) {
 if (import.meta.main) {
   const [, , from, to, names = Object.keys(FIXES).join()] = process.argv;
   for (const name of names.split(',')) {
-    const d = JSON.parse(fs.readFileSync(`${from}/${name}.json`)), was = d.lods.map(l => l[0].t), [near, mid] = [0, 1].map(l => polish(open(d.lods[l][0], d.fine), name, l)), far = await thin(mid, open(d.lods[2][0], d.fine), name);
+    const d = JSON.parse(fs.readFileSync(`${from}/${name}.json`)), was = d.lods.map(l => l[0].t), [near, mid] = [0, 1].map(l => polish(open(d.lods[l][0], d.fine), name, l)), far = await thin(mid, open(d.lods[2][0], d.fine));
     [near, mid, far].forEach((g, l) => { d.lods[l][0] = close(g, d.fine); }); fs.writeFileSync(`${to}/${name}.json`, JSON.stringify(d)); console.log(name, was.join(), '->', d.lods.map(l => l[0].t + '/' + l[0].n).join(), (fs.statSync(`${to}/${name}.json`).size / 1000 | 0) + ' KB');
   }
 }

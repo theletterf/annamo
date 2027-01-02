@@ -1,5 +1,5 @@
 import { RETRO } from '../render/retro.js';
-import { graphicsURL } from '../render/graphics.js';
+import { graphicsURL, rendererChoice } from '../render/graphics.js';
 import { DETAIL, MOBILE, SPARED } from '../shared/detail.js';
 import { keepRide } from '../shared/store.js';
 import { leaving } from './wait.js';
@@ -10,12 +10,20 @@ const WHY = {
   card: 'The graphics card of this phone seems to be a slow one, so the game draws fewer people and cars and less of what is far away.'
 };
 
-/** The settings of the picture that need the city built again: detail, WebGPU and the look of the 1990s.
-    `lighter`: why a phone draws less than usual (lighter.js). `ride()` gives what to go on with at the same spot. */
+function engineHelp(retro, native) {
+  if (retro) return 'The 1990s look uses WebGL 2.';
+  if (native) return 'Running WebGPU.';
+  return navigator.gpu ? 'Running WebGL 2.' : 'WebGPU is unavailable here. Running WebGL 2.';
+}
+
+/** The picture settings that need the city built again. `ride()` is what to go on with at the same spot. */
 export function wirePictureSettings({ $, store, native, lighter, ride }) {
-  const engine = $('#webgpu'), quality = $('#quality'), looks = $('#looks'), again = $('#re'), anew = $('#reGpu'); // one in the menu, one beside WebGPU
-  const look = RETRO ? 'retro' : 'today', asked = new URLSearchParams(location.search).has('webgpu');
-  engine.checked = native;
+  const engine = $('#renderer'), quality = $('#quality'), looks = $('#looks'), apply = $('#re');
+  const look = RETRO ? 'retro' : 'today';
+  const preference = rendererChoice(new URLSearchParams(location.search), store.get('renderer'));
+  engine.value = preference;
+  engine.querySelector('[value=webgpu]').disabled = !navigator.gpu;
+  $('#gpuHelp').textContent = engineHelp(RETRO, native);
   if (lighter && !MOBILE) $('#qualityHelp').textContent = `${lighter === 'power' ? 'Your computer seems to be saving power' : 'The graphics card of this computer seems to be a slow one'}, so the game starts with Lighter. Pick Full to see everything anyway.`;
   else if (lighter) {
     quality.prepend(new Option('Mobile, lighter', ''));
@@ -24,24 +32,34 @@ export function wirePictureSettings({ $, store, native, lighter, ride }) {
   if (SPARED) $('#qualityHelp').textContent = 'The browser took the 3D picture away last time, so this ride draws as Lighter. Pick Full to see more anyway.';
   const now = quality.value = !lighter ? DETAIL : MOBILE ? '' : 'low';
   looks.value = look;
-  if (RETRO || !navigator.gpu || (asked && !native)) {
-    engine.disabled = true;
-    $('#gpuHelp').textContent = RETRO ? 'The 1990s look runs on WebGL 2.' : 'WebGPU is unavailable here. Running WebGL 2.';
+  function changed() {
+    engine.disabled = looks.value === 'retro';
+    apply.hidden = quality.value === now && engine.value === preference && looks.value === look;
   }
-  const changed = () => { again.hidden = anew.hidden = quality.value === now && engine.checked === native && looks.value === look; };
-  looks.onchange = () => { store.set('retro', looks.value === 'retro'); changed(); };
-  engine.onchange = changed;
-  quality.onchange = () => { store.set('q', quality.value || null); changed(); };
-  for (const button of [again, anew]) button.addEventListener('click', () => {
+  for (const field of [looks, engine, quality]) field.addEventListener('change', changed);
+  changed();
+  apply.addEventListener('click', () => {
     keepRide(ride());
-    const url = new URL(location);
+    let url = new URL(location);
     for (const k of ['at', 't']) url.searchParams.delete(k);
-    if (quality.value !== now) url.searchParams.delete('q');
-    if (looks.value !== look) url.searchParams.delete('retro');
-    const target = graphicsURL(url, engine.checked);
+    if (quality.value !== now) {
+      store.set('q', quality.value || null);
+      url.searchParams.delete('q');
+    }
+    if (looks.value !== look) {
+      store.set('retro', looks.value === 'retro');
+      url.searchParams.delete('retro');
+    }
+    if (engine.value !== preference) {
+      store.set('renderer', engine.value);
+      url.searchParams.delete('webgpu');
+      if (engine.value !== 'auto' && store.get('renderer') !== engine.value) {
+        url = graphicsURL(url, engine.value === 'webgpu');
+      }
+    }
     leaving($, () => {
-      if (target.href === location.href) location.reload();
-      else location.replace(target);
+      if (url.href === location.href) location.reload();
+      else location.replace(url);
     });
   });
 }

@@ -20,6 +20,8 @@ The tram: The tram is based on [Adelaide Alstom Citadis 302 (original)](https://
 
 ## On the way to the player
 
+Run `node tools/assets/models/lower_lods.mjs FROMDIR TODIR alto coupe` after polishing a fresh conversion of those cars. It rebuilds their two distant bodies from the closest mesh and keeps their wheels and triangle targets.
+
 The JSON files are for the tools and tests. The build, and the development server, turn each into a `.mesh` with [Meshopt](https://github.com/zeux/meshoptimizer) and deflate (`tools/assets/models/pack.mjs`), and the game opens it again (`src/shared/packed.js`). Nothing is rounded: `tests/packed.test.mjs` compares every triangle. A model added to these folders needs nothing else, but the game must ask for `NAME.mesh`.
 
 ## The bicycle
@@ -41,10 +43,12 @@ The Fiat 500 and the Vespa are CC BY, as the table says. Their uploaders listed 
 | `alto` | [Honda Civic](https://www.blenderkit.com/asset-gallery-detail/0586459d-b9c9-490e-8138-e87c45bf5a32/) | Alejandro Arias Zorrilla | BlenderKit |
 | `fiat5` | [1973 Fiat 500](https://blendswap.com/blend/19230), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), recolored, with new wheels | b3dModeling | Blend Swap |
 | `vespa` | [Vespa](https://blendswap.com/blend/5256), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), simplified and recolored | danikreuter | Blend Swap |
-| `sedan` | [Mercedes Benz S-class](https://www.blenderkit.com/asset-gallery-detail/d55ba252-83d6-409d-aca8-b6a3cdbc6485/), painted as the taxi | Jayrenn Reeve | BlenderKit |
+| `sedan` | [Mercedes Benz S-class](https://www.blenderkit.com/asset-gallery-detail/d55ba252-83d6-409d-aca8-b6a3cdbc6485/) | Jayrenn Reeve | BlenderKit |
 | `roadster` | [Aprilia Mana 850](https://blendswap.com/blend/19568) | astrowhiz | Blend Swap |
 
 The buses (`cityBus`, `bendy`), vans (`van`, `highVan`) and everyday cars (`city` hatchback, `saloon`, `wagon`, `mpv`) are our own models, drawn by `node tools/assets/models/bus.mjs`, `node tools/assets/models/vans.mjs` and `node tools/assets/models/cars.mjs`. They copy no downloaded mesh and no maker's design. All are sculpted: `sculpt.mjs` takes a smooth field that says where the body is, paints windows, lamps and trim on it and thins it to each level of detail (needs `meshoptimizer`).
+
+Taxis use the saloon body with the city's taxi paint and a roof sign.
 
 No vehicle uses the BlenderKit Royalty Free license anymore.
 

@@ -108,7 +108,15 @@ function flat(m,bridge){
 /** \`m\` is three.js's WebGPU material for \`material\`, whose own shader it gets here. */
 function fitOut(m,lit,make){
   let now=null;
-  const setup=m.setup, bridge=()=>now;
+  const setup=m.setup, observer=m.setupObserver, bridge=()=>now;
+  m.setupObserver=function(builder){
+    const monitor=observer.call(this,builder);
+    // Render passes and car glass can change which texture is bound while
+    // the material and geometry stay fixed. Refresh bindings on those draws.
+    if(lit ? Object.values(now.shader.uniforms).some(u=>u?.drawn) : builder.material.isShaderMaterial)
+      monitor.hasNode=true;
+    return monitor;
+  };
   place(m,bridge);
   const ready=lit ? surface(m,bridge) : flat(m,bridge);
   m.setup=function(builder){

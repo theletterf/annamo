@@ -1,12 +1,12 @@
 // Compile a small scene and wait for native shader and pipeline validation.
 import {createServer} from 'vite';
-import {chromium} from 'playwright-core';
+import {openBrowser} from './browser.mjs';
 const server=await createServer({server:{port:0,host:'127.0.0.1'},logLevel:'error'});
 await server.listen();
 let browser;
 const errors=[];
 try {
- browser=await chromium.launch({executablePath:process.env.CHROMIUM,args:['--enable-unsafe-webgpu','--enable-features=Vulkan','--use-vulkan=swiftshader','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ browser=await openBrowser(['--enable-unsafe-webgpu','--enable-features=Vulkan','--use-vulkan=swiftshader']);
  const t=await browser.newPage({hasTouch:process.argv.includes('--mobile')});
  t.on('pageerror',e=>errors.push(e.message));
  t.on('console',m=>{
@@ -79,9 +79,21 @@ try {
 
   const {checkAerial}=await import('/tools/checks/webgpu_aerial.mjs');
   await checkAerial(r,T,cam,g);
+  const {checkWeather}=await import('/tools/checks/webgpu_weather.mjs');
+  await checkWeather(r,T);
+  const {checkCarAppearance,checkCarPeople}=await import('/tools/checks/webgpu_car_people.mjs');
+  await checkCarPeople(r,T);
+  await checkCarAppearance(r,T);
+  const gl=new T.WebGLRenderer({alpha:true});
+  await checkWeather(gl,T);
+  await checkCarPeople(gl,T);
+  await checkCarAppearance(gl,T);
+  gl.dispose();
+  const {checkQuality}=await import('/tools/checks/webgpu_quality.mjs');
+  if(!matchMedia('(pointer: coarse)').matches) await checkQuality(r,T);
 
  });
  await t.waitForTimeout(500);
  if(errors.length) throw Error(errors.join('\n'));
- console.log('WebGPU material checks passed');
+ console.log('WebGPU materials and renderer parity checks passed');
 } finally {await browser?.close();await server.close()}

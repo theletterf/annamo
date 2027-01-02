@@ -8,6 +8,16 @@ const GO = { foot: 'on foot', bike: 'by bicycle', scooter: 'by scooter', car: 'b
 export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, lizard, way, say, post }, game) {
   const selector = $('#travel'), lines = $('#lines'), label = $('#travelLabel');
   const takeoff = $('#takeoff'), lift = $('#lift'), instruments = $('#flightInfo');
+  const quick = Array.from(selector.options, option => {
+    const button = Object.assign(document.createElement('button'), {
+      type: 'button', textContent: option.text, value: option.value
+    });
+    button.addEventListener('click', event => {
+      if (change(option.value) || me.travel === option.value) game.panels.close(event.detail === 0);
+    });
+    $('#rideChoices').append(button);
+    return button;
+  });
 
   /** Off the roof or out of the air, unless one stays on the roof on foot or with the glider. */
   function comeDown(staysUp) {
@@ -39,6 +49,7 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, li
       drone.launch();
     }
     selector.value = id;
+    for (const button of quick) button.setAttribute('aria-pressed', button.value === id);
     lines.hidden = !swings;
     if (swings) aranya.start();
     else tiles.aloft(!!me.roof);
@@ -60,10 +71,9 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, li
   function change(id) {
     const why = obstacle(id);
     if (why) {
-      if (!why.length) return;
       selector.value = me.travel;
-      say(...why);
-      return;
+      if (why.length) say(...why);
+      return false;
     }
     choose(id);
     game.riding.forgetTrick();
@@ -72,6 +82,7 @@ export function makeTravelChoice({ $, me, trip, tiles, flight, drone, aranya, li
     post?.cut();
     game.hints.hush();
     say(travel[id].label);
+    return true;
   }
   selector.onchange = () => {
     change(selector.value);

@@ -1,5 +1,5 @@
 /* The game drawn with WebGPU. Every shader is the one of WebGL, translated (wgsl/bridge.js), so an effect is written once. Loaded
-   only on request. three.js must never fall back to its own WebGL: there the game has a renderer of its own. */
+   when selected. three.js must never fall back to its own WebGL: there the game has a renderer of its own. */
 import {WebGPURenderer,Camera} from 'three/webgpu';
 import {positionWorld,lightShadowMatrix,shadow,mix,smoothstep,vec4} from 'three/tsl';
 import {MOBILE} from '../shared/detail.js';

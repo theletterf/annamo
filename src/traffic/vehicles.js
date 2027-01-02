@@ -95,9 +95,16 @@ const PAINT = ['#e9e9e6', '#e9e9e6', '#1b1c1f', '#8d9296', '#5b6066', '#27405e',
 /* our own shapes stand in far off, and where no good model was to be had: the delivery van */
 const plain = c => join([c.glass && dress(c.glass, { rough: GLASS }), c.paint && dress(c.paint, { paint: 1, rough: .3, metal: .1 }), dress(c.fix, { rough: .32 })].filter(Boolean));
 const plainer = g => PLAIN ? cut(g) : g; // whoever sits on one, with fewer faces
+const TAXI_MODEL = 'saloon';
+function taxiSign(roof) {
+  const z = .05, top = roof + .055, bottom = roof - .035;
+  const profile = [[z - .082, bottom], [z + .082, bottom], [z + .064, top - .017],
+    [z + .04, top], [z - .04, top], [z - .064, top - .017]];
+  return dress(side(profile, .34, '#38d66b', .012), { rough: .4 });
+}
 /** All kinds of vehicles: length, width, materials and shapes, the finest first. And what lights their lamps. */
 export function kinds(hi) {
-  const mat = carPaint({ hi }), go = carPaint({ hi, rolling:true }), cab = carPaint({ hi, taxi: true }), K = {}, sign = dress(merge([box(.34, .12, .15, 0, MODELS.sedan.h - .015, .05, '#38d66b')]), { rough: .4 });
+  const mat = carPaint({ hi }), go = carPaint({ hi, rolling:true }), cab = carPaint({ hi, taxi: true }), K = {}, sign = taxiSign(MODELS[TAXI_MODEL].h);
   const real = (n, far) => { const m = MODELS[n], g = m.lods.map((l, i) => { if (n === 'sedan') sedanGlass(l[0]); const p = i < 2 && plates(n); return seat(p ? join([l[0], p]) : sharing(l[0]), ['kombi','deux','q3'].includes(n)); }); K[n] = { l: m.l, w: Math.min(m.w, 1.95), mat, go, geos: [g[0], g[1], g[2], plain(farCar({ l: m.l, w: Math.min(m.w, 1.85), h: m.h, ...far }))] }; };
   real('sedan',{hood:1.1,belt:.93,tail:.55});
   real('quatre',{hood:.7,tail:.45,belt:.89});
@@ -115,7 +122,8 @@ export function kinds(hi) {
   for(const [key,file,material] of [['bus','cityBus',glazing],['bendy','bendy',articulated]]){
     K[key]={l:12,w:2.55,mat:material,go:material,geos:coachMeshes(MODELS[file],key==='bendy')};
   }
-  K.taxi = { ...K.sedan, mat: cab, go: cab, geos: K.sedan.geos.map(g => join([g, sign])) };
+  const donor = K[TAXI_MODEL];
+  K.taxi = { ...donor, base: TAXI_MODEL, mat: cab, go: cab, geos: donor.geos.map(g => join([g, sign])) };
   const v=MODELS.vespa,man=plainer(sitting()),counts=[];
   const scooters=[1,2].map(level=>{
     const [,,fork,stand,body]=v.lods[level];
@@ -145,7 +153,7 @@ export function kinds(hi) {
   const taxi=variants(K,hi);
   for(const [name,k] of Object.entries(K)){
     if(name==='parked'||name.endsWith('Parked')) continue;
-    const base=k.base??(name==='taxi'?'sedan':name);
+    const base=k.base??name;
     k.radius=radiusOf(base);
     // Keep distinct instance attributes even where LODs share a source mesh.
     k.moving={articulated:name==='bendy',roll:true,mat:k.go,geos:k.geos.map((g,i)=>
@@ -153,7 +161,7 @@ export function kinds(hi) {
   }
   return { K, lights(v) { dusk.value = clamp(v); for (const m of [go, cab, taxi, glazing, articulated, K.guardia.go, K.ambulance.go]) m.userData.uOn.value.set(v * 5, .12 + v * 1.6); } };
 }
-const AXLE_MODELS = { parked: 'moto', vrxParked: 'vrx', roadsterParked: 'roadster', taxi: 'sedan' };
+const AXLE_MODELS = { parked: 'moto', vrxParked: 'vrx', roadsterParked: 'roadster', taxi: TAXI_MODEL };
 /** The model whose axles a vehicle has. */
 export const axles = name => AXLE_MODELS[name] ?? name;
 const RETRO = ['#93bcc0','#bd4338','#e3b954','#9bb9a2','#f1e8d4','#517591'], WORK = ['#e9e9e6', '#dfe0dd', '#e9e9e6', '#a9adb0'];

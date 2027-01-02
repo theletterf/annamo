@@ -14,10 +14,12 @@ test('The button goes between the last hour of the day and the last of the night
   const { clock, parts, kept } = setup();
   clock.set(9.5);
   assert.equal(clock.text, '09:30');
+  assert.equal(parts['#hudHourText'].textContent, '09:30');
   assert.equal(parts['#switchTime'].textContent, 'Switch to night');
   assert.equal(kept.hour, undefined); // only what is chosen is kept
   clock.swap(false);
   assert.equal(clock.text, '22:00');
+  assert.equal(parts['#hudSwitchTime'].textContent, 'Switch to day');
   clock.swap(true);
   assert.equal(clock.text, '09:30');
   assert.deepEqual(kept, { hour: 9.5, daytime: 9.5, nighttime: 22 });
@@ -28,5 +30,8 @@ test('Moving the clock by hand tells from which hour to which', () => {
   clock.set(11);
   parts['#hour'].value = '12.5';
   parts['#hour'].input();
-  assert.deepEqual(moves, [[11, 12.5]]);
+  parts['#hudHour'].value = '13.5';
+  parts['#hudHour'].input();
+  assert.equal(parts['#hourt'].textContent, '13:30');
+  assert.deepEqual(moves, [[11, 12.5], [12.5, 13.5]]);
 });

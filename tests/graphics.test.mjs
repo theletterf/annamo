@@ -1,13 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {graphicsURL,guardDevice,guardFrame,gpuFrames,gpuRatio,tryWebGPU} from '../src/render/graphics.js';
+import {graphicsURL,guardDevice,guardFrame,gpuFrames,gpuRatio,rendererChoice,tryWebGPU,wantsWebGPU} from '../src/render/graphics.js';
 
-test('WebGPU opt-in and recovery preserve the route, hour, benchmark and hash',()=>{
+test('Explicit renderer links preserve the route, hour, benchmark and hash',()=>{
   const base='https://simbarna.com/?at=50%2C75&t=22&bench=1#where';
   const native=graphicsURL(base,true);
   assert.equal(native.searchParams.get('webgpu'),'1');
-  assert.equal(graphicsURL(native,false).href,base);
-  assert.equal(graphicsURL(base,false).href,base);
+  const fallback=graphicsURL(native,false);
+  assert.equal(fallback.searchParams.get('webgpu'),'0');
+  fallback.searchParams.delete('webgpu');
+  assert.equal(fallback.href,base);
+});
+
+test('Desktop defaults to WebGPU, touch defaults to WebGL and a recovery URL overrides both',()=>{
+  const choice=(search,saved,touch)=>wantsWebGPU(rendererChoice(new URLSearchParams(search),saved),touch);
+  assert.equal(choice('',null,false),true);
+  assert.equal(choice('',null,true),false);
+  assert.equal(choice('','webgl',false),false);
+  assert.equal(choice('','webgpu',true),true);
+  assert.equal(choice('webgpu=0','webgpu',false),false);
+  assert.equal(choice('webgpu=1','webgl',true),true);
 });
 
 test('one recovery navigation even if device loss follows a shader error',()=>{
@@ -57,7 +69,7 @@ test('WebGPU survives ordinary navigation and escapes a killed tab on restore',(
   first.dispatchEvent(Object.assign(new Event('pageshow'),{persisted:true}));
   const restored=page();
   assert.equal(tryWebGPU(restored),false);
-  assert.equal(restored.history.url,'https://example.org/?t=22#here');
+  assert.equal(restored.history.url,'https://example.org/?webgpu=0&t=22#here');
   assert.ok(tryWebGPU(page()));
 });
 

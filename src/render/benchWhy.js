@@ -40,7 +40,10 @@ export function worstStretch(rows,seconds,back=25) {
 export const CUTS=[
   ['few','A fifth fewer dots'],['shadow','Shadows not renewed'],['mirror','Reflections not renewed'],['logic','Traffic and people stand still'],
   ['copies','No trees, people, cars or furniture'],['dots','A quarter of the dots'],['card','Nothing sent to the graphics card']];
-export const LAPS=['all',...CUTS.flatMap(([k])=>[k,'all'])];
+const WEBGPU_CUTS=CUTS.filter(([k])=>['few','mirror','logic','dots'].includes(k));
+const lapsFor=cuts=>['all',...cuts.flatMap(([k])=>[k,'all'])];
+export const LAPS=lapsFor(CUTS);
+const WEBGPU_LAPS=lapsFor(WEBGPU_CUTS);
 const SHARE={few:.9,dots:.5}; // of the width and of the height
 export const LAP=5;
 const SETTLE=.8; // seconds; the first moments after a switch are not counted
@@ -49,13 +52,13 @@ export const LAPS_TIME=LAPS.length*(LAP+SETTLE);
 export const HIDDEN=['all','every','all','every','all','every','all','every','all'];
 /** ?bench&why=reflections: the same for what is left out of the reflections alone. */
 export const MIRRORS=HIDDEN.map(k=>k==='every' ? 'mirrors' : k);
-export const lapsOf=why=>why==='hidden' ? HIDDEN : why==='reflections' ? MIRRORS : LAPS;
+export const lapsOf=(why,webgl=true)=>!webgl ? WEBGPU_LAPS : why==='hidden' ? HIDDEN : why==='reflections' ? MIRRORS : LAPS;
 
 /** rows: frames with the number of their lap. */
-export function lapReport(rows) {
-  const laps=LAPS.map((_,i)=>rows.filter(r=>r.lap===i).map(r=>r.ms)), fps=i=>laps[i].length ? ms(1000/mean(laps[i])) : '0';
+export function lapReport(rows,webgl=true) {
+  const laps=lapsFor(webgl ? CUTS : WEBGPU_CUTS).map((_,i)=>rows.filter(r=>r.lap===i).map(r=>r.ms)), fps=i=>laps[i].length ? ms(1000/mean(laps[i])) : '0';
   return [`Laps of ${LAP} s with one thing left out, and with everything on before and after:`,
-    ...CUTS.map(([,name],i)=>`- ${name}: ${fps(2*i+1)} FPS, ${ms(at(laps[2*i+1],.95))} ms at 95% (before ${fps(2*i)}, after ${fps(2*i+2)})`)];
+    ...(webgl ? CUTS : WEBGPU_CUTS).map(([,name],i)=>`- ${name}: ${fps(2*i+1)} FPS, ${ms(at(laps[2*i+1],.95))} ms at 95% (before ${fps(2*i)}, after ${fps(2*i+2)})`)];
 }
 
 /** Laps by turns: each one, and then all of a kind together. Frames that renew a reflection also stand alone: they are few, and an average hides them. */
@@ -73,20 +76,21 @@ export function turnsReport(rows,why='hidden') {
 
 /** Watches the frames of a game that draws with WebGL or WebGPU. */
 export function makeWatch(game,laps=false) {
-  const order=lapsOf(laps);
   const R=game.renderer, probe=game.sky.probe, webgl=!R.isWebGPURenderer;
+  const order=lapsOf(laps,webgl);
   let now=null, last=null, part='', since=0, off='all';
   const close=t=>{ if(part) now[part]+=t-since; since=t; };
+  const one=probe.one, step=probe.step;
+  let inProbe=false;
+  probe.one=function(i) { if(now) now.mirror=true; inProbe=true; try { return one.call(this,i); } finally { inProbe=false; } };
+  probe.step=function(...a) { if(off!=='mirror') return step.apply(this,a); };
   if(webgl) {
-    const map=R.shadowMap, shadows=map.render, one=probe.one, step=probe.step;
-    let inProbe=false;
+    const map=R.shadowMap, shadows=map.render;
     map.render=function(lights,...rest) {
       if(off==='shadow' && !inProbe) return;
       if(now && !inProbe && lights.length && (map.autoUpdate || map.needsUpdate)) now.shadow=true;
       return shadows.call(this,lights,...rest);
     };
-    probe.one=function(i) { if(now) now.mirror=true; inProbe=true; try { return one.call(this,i); } finally { inProbe=false; } };
-    probe.step=function(...a) { if(off!=='mirror') return step.apply(this,a); };
   }
   if(webgl && laps) {
     const direct=R.renderBufferDirect;
@@ -100,7 +104,7 @@ export function makeWatch(game,laps=false) {
     get dots() { return SHARE[off] ?? 1; },
     get still() { return off==='logic'; },
     /** A frame begins; the one before is complete. */
-    begin(second) { last=now; now={ms:0,script:0,logic:0,streets:0,draw:0,shadow:false,mirror:false,second}; part=''; since=performance.now(); },
+    begin(second) { last=now; now={ms:0,script:0,logic:0,streets:0,draw:0,shadow:!webgl,mirror:false,second}; part=''; since=performance.now(); },
     at(name) { if(!now) return; close(performance.now()); part=name; },
     end() { if(!now) return; close(performance.now()); part=''; now.script=now.logic+now.streets+now.draw; },
     /** What the frame before did, now that one knows how long it took. */

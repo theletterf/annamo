@@ -2,10 +2,11 @@ import { ROUTE } from '../render/bench.js';
 import { graphicsURL } from '../render/graphics.js';
 import { leaving } from './wait.js';
 
-/** The cover: its button starts the opening flight, or the speed test at once. */
+/** The cover starts the opening flight, or the speed test at once. */
 export function makeCover({ $, trip, view, camera, sound, native, quality, benched, skipFlight }) {
-  const go = $('#go'), show = (...names) => document.body.classList.add(...names);
+  const go = $('#go'), settings = $('#coverSettings'), show = (...names) => document.body.classList.add(...names);
   go.addEventListener('click', () => {
+    if (trip.mode !== 'cover') return;
     sound.start();
     show('gone');
     view.focus({ preventScroll: true });
@@ -36,6 +37,8 @@ export function makeCover({ $, trip, view, camera, sound, native, quality, bench
         go.textContent = 'Start the test';
       }
       go.disabled = false;
+      settings.disabled = benched;
+      settings.hidden = benched;
     }
   };
 }

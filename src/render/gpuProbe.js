@@ -6,6 +6,7 @@ import {MOBILE} from '../shared/detail.js';
 import {reflecting} from '../shared/visibility.js';
 import {H} from '../shared/land.js';
 import {behind} from './behind.js';
+import {gpuQuality,probeBlend} from './gpuQuality.js';
 import {OWN} from './gpuCrowd.js';
 
 function softened(n){
@@ -29,6 +30,7 @@ export class StreetProbe{
   stride=MOBILE?27:9;
   constructor(renderer,scene,hi){
     this.r=renderer; this.scene=scene; this.n=hi?128:64;
+    this.improved=gpuQuality(renderer);
     if(!hi && !MOBILE) this.every=6;
     this.rt=new CubeRenderTarget(this.n,{type:HalfFloatType,generateMipmaps:false});
     this.cc=this.#camera(5200,this.rt);
@@ -52,7 +54,9 @@ export class StreetProbe{
   }
   one(i){
     const {r,scene}=this, before=r.getRenderTarget(), strength=scene.environmentIntensity;
-    scene.environmentIntensity=Math.min(strength,.85);
+    // The local environment contributes a secondary bounce in its own
+    // capture. Limit the feedback so another lap cannot wash out shade.
+    scene.environmentIntensity=Math.min(strength,this.improved ? .45 : .85);
     this.hide?.(true);
     try{
       if(this.shadows) quietly(this.suns,()=>this.#face(i)); else this.#face(i);
@@ -81,12 +85,12 @@ export class StreetProbe{
     this.eyes.updateMatrixWorld(true);
   }
   /** Brings the picture in use nearer to the fresh one, on every level of softness or on each second one. */
-  blend(k,turn=-1){
+  blend(k,turn=-1,level=-1){
     const {r,live}=this, before=r.getRenderTarget(), clears=r.autoClear;
     this.share.value=k;
     r.autoClear=false;
     live.texture.mipmaps.forEach((_,lod)=>{
-      if(lod%2===turn) return;
+      if(lod%2===turn || level>=0 && lod!==level) return;
       this.level.value=lod;
       for(let i=0;i<6;i++){ r.setRenderTarget(live,i,lod); r.render(this.stage,this.eyes.children[i]); }
     });
@@ -116,9 +120,24 @@ export class StreetProbe{
     this.seen=[x,z];
   }
   now(x,y,z){ this.prime(x,y,z); for(const _ of this.capture(x,y,z)){} }
+  refresh(){
+    this.shadows=false;
+    this.side=this.wait=0;
+    this.seen=null;
+  }
+  #fade(){
+    const frame=40-this.left--;
+    if(!this.improved) return this.blend(.17,this.left%2);
+    const { level, share }=probeBlend(this.live.texture.mipmaps.length,frame);
+    this.blend(share,-1,level);
+  }
   step(x,y,z){
-    if(Math.abs(this.cc.position.y-y)>35) return this.now(x,y,z);
-    if(this.left>0){ this.left--; this.blend(.17,this.left%2); }
+    if(Math.abs(this.cc.position.y-y)>35){
+      if(!this.improved) return this.now(x,y,z);
+      this.refresh();
+      this.#stand(x,y,z);
+    }
+    if(this.left>0) this.#fade();
     const near=!this.side && this.seen && Math.hypot(x-this.seen[0],z-this.seen[1])<this.stride;
     if(near || ++this.wait<this.every) return;
     this.wait=0;

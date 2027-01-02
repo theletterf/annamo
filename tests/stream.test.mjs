@@ -85,3 +85,11 @@ test('Vortex restores street detail at 138 m when slowing to cruise or hovering'
   }
   assert.equal(streamingHeight({...me,v:MAX_VORTEX,clearance:30}),30);
 });
+
+test('Full keeps detailed building tiles below the Vortex at boost speed',()=>{
+  const t=street();
+  t.world={hi:true};
+  planTiles(t,350,0,[668,0],false,10,138);
+  assert.deepEqual(t.queue.map(row=>row[1]),[0,1]);
+  assert.ok(t.files.has('1_0'),'prefetch still reaches ahead of the detail corridor');
+});

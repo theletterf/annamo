@@ -29,6 +29,12 @@ export async function checkGamepad(page) {
     const tap = i => { set(i, 1); frame(); set(i, 0); frame(); };
 
     try {
+      $('#go').focus();
+      tap(13); tap(0);
+      check(g.mode === 'menu' && $('#on').textContent === 'Back to start', 'Settings cannot open with the gamepad before the ride');
+      tap(1);
+      check(g.mode === 'cover' && document.activeElement.id === 'coverSettings', 'The gamepad does not return to the start screen');
+      $('#go').focus();
       tap(0);
       check(g.mode === 'ride', 'A does not start the ride from the cover');
       set(7, .6); frame(14); set(7, 0); frame();
@@ -49,7 +55,7 @@ export async function checkGamepad(page) {
       tap(1); tap(1);
       check(g.mode === 'ride', 'B does not return to the game');
       tap(9);
-      tap(12); tap(12); // Wrap from Resume past About to Gamepad.
+      tap(12); tap(12); tap(12); // Wrap from Resume past About and Debug to Gamepad.
       tap(0);
       check(document.activeElement.id === 'padDead', 'Gamepad settings are not reachable');
       tap(15);
@@ -88,6 +94,11 @@ export async function checkGamepad(page) {
     return issues;
   });
 
+  await checkMouse(page, issues);
+  return issues;
+}
+
+async function checkMouse(page, issues) {
   // Real pointer events expose capture and context-menu behavior that synthetic events miss.
   const camera = () => page.evaluate(() => {
     const g = window.__game;
@@ -119,5 +130,4 @@ export async function checkGamepad(page) {
   const stuck = await page.evaluate(() => !!window.__game.key.KeyD);
   await page.keyboard.up('d');
   if (stuck) issues.push('Right-click leaves a steering key held');
-  return issues;
 }

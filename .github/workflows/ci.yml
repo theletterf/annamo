@@ -39,6 +39,9 @@ jobs:
         run: npm run build
       - if: matrix.part != 'other cities'
         run: npm run check:start -- --part=${{ matrix.part }}
+      - name: WebGPU and WebGL parity
+        if: matrix.part == 'ride'
+        run: node tools/checks/check_gpu.mjs
       - if: matrix.part == 'other cities'
         run: npm run check:others
 

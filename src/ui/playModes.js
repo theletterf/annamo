@@ -89,5 +89,5 @@ export function makePlayModes({ $, me, trip, store, traffic, people, flight, way
     draw();
     if (mode === 'courier' && !game.courier) openOffice();
   }
-  return { choose, draw, delivery, hunt, race, past };
+  return { get selected() { return mode; }, choose, draw, delivery, hunt, race, past };
 }

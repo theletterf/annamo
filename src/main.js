@@ -6,7 +6,7 @@ import { makeFlight } from './player/flight.js';
 import { makeDrone } from './player/drone.js';
 import { makeControls } from './player/controls.js';
 import { makeGamepadPlay } from './ui/gamepadPlay.js';
-import { graphicsURL } from './render/graphics.js';
+import { graphicsURL, rendererChoice, wantsWebGPU } from './render/graphics.js';
 import { aerial } from './buildings/aerial.js';
 import { behind } from './render/behind.js';
 import { cityHour, homeActivity, restDay } from './buildings/business.js';
@@ -18,7 +18,7 @@ import { makeLizard } from './player/lizard.js';
 import { playerModels } from './player/player.js';
 import { Autopilot } from './player/autopilot.js';
 import { Weather, wet } from './sky/weather.js';
-import { THREE, REACH, clamp, loadImages, NIMG } from './shared/util.js';
+import { THREE, REACH, PHONE, clamp, loadImages, NIMG } from './shared/util.js';
 import { listed } from './buildings/places.js';
 import { CITY, CLOCK, START as CITY_START } from '#city/facts';
 import { PLACE } from './shared/place.js';
@@ -64,6 +64,7 @@ import { cityFile, loadCity } from './street/cityFiles.js';
 import { makeHistory } from './history/index.js';
 import { Walls } from './street/walls.js';
 import { makeNoonGun } from './sound/noonGun.js';
+import { makeSkyLoading, weatherWarmup } from './ui/skyLoading.js';
 import { makeDayClock } from './ui/dayClock.js';
 import { makeCamera } from './player/camera.js';
 import { makeRiding } from './player/riding.js';
@@ -136,7 +137,7 @@ async function judgeCard(held) {
   if (Q.has('weak')) return { by: 'time', value: 0, slow: true, settled: true };
   if (Q.has('still')) return null;
   if (BENCH || Q.has('gpu')) return lookAtCard(!!MOBILE); // to be told, not to be kept
-  return held || CHOSEN || FAULT || RETRO || Q.has('webgpu') ? null : knownCard(!!MOBILE);
+  return held || CHOSEN || FAULT || RETRO || rendererChoice(Q, store.get('renderer')) === 'webgpu' ? null : knownCard(!!MOBILE);
 }
 /** Whether the browser holds the page to 30 pictures a second, what is known of the card, and why this ride is drawn lighter, if it is. */
 async function spareTheDevice() {
@@ -157,7 +158,8 @@ async function boot(saved = {}) {
     mute: store.get('mute', false)
   };
   const hi = opt.q === 'high', still = Q.has('still');
-  const drawing = await makeRenderer($('#view'), hi, (reason, source) => {
+  const useGPU = wantsWebGPU(rendererChoice(Q, store.get('renderer')), PHONE);
+  const drawing = await makeRenderer($('#view'), hi, useGPU, (reason, source) => {
     log.fail(source, reason, true);
     withoutWebGPU(reason, window.__game?.restart ?? saved.me, opt.hour);
   }, log);
@@ -251,6 +253,7 @@ async function boot(saved = {}) {
   // Where the ride stands. The parts of the game share this.
   const trip = {
     mode: 'cover', // cover, fly, ride, menu, map, or wait while the city around is changed
+    coverMenu: false,
     view: +(Q.get('cam') ?? store.get('cam', 0)), // 0 first person, 1 chase, 2 from above
     time: 0, // seconds played
     fly: 0, // how far the opening flight is, from 0 to 1
@@ -319,8 +322,8 @@ async function boot(saved = {}) {
   const art = makeArtViewer({ $, view, trip, museum, letGo: controls.letGo });
   const trips = makeMetroTrips({ $, me, trip, cam, below, info, art, tiles, sound, say, way, travel: travelBy, journeys }, game);
   const viewSize = makeViewSize({ renderer, view, cam, post, pace, finer, opt, dots: () => game.bench?.watch.dots });
-  const debug = wireDebugPanel({ $, post, sky, viewSize, radio, muted: () => store.get('mute', false), me, people, traffic, onboard, say });
-  wireHudPanels({ $, panels: [['#tune', '#tuner', yes => { $('#tuner').hidden = !yes; $('#tune').setAttribute('aria-expanded', yes); }], ['#bug', '#debug', debug.open]] });
+  game.debug = wireDebugPanel({ $, post, sky, viewSize, radio, muted: () => store.get('mute', false), me, people, traffic, onboard, say });
+  game.panels = wireHudPanels({ $, panels: [['#pickRide', '#ridePanel'], ['#light', '#skyPanel'], ['#tune', '#tuner']] });
   const climate = makeClimate({ scene, cam, hi, weather, sky, sound, rider, traffic, ground, temple: temple?.lights, hour: () => opt.hour });
   const askedDay = Q.get('day');
   const day = BENCH ? 'weekday' : ['weekday', 'saturday', 'sunday'].includes(askedDay) ? askedDay : localDay(CLOCK, new Date());
@@ -344,22 +347,30 @@ async function boot(saved = {}) {
   const marathon = !!FACTS.MARATHON && !PLACE;
   if (!marathon) $('#marathonMode').remove();
   Object.assign(game, { hunt: modes.hunt, race: modes.race, past: modes.past, journeys });
-  if (jobs && Q.has('courier') && !BENCH && !people.zombies) modes.choose('courier');
+  if (!city.sites.length) $('#underMode').remove();
+  if (!city.museums.length) $('#museumMode').remove();
+  const savedMode = [...document.querySelectorAll('#modes input')].find(input => input.value === saved.mode)?.value;
+  if (savedMode && !BENCH) modes.choose(savedMode);
+  else if (jobs && Q.has('courier') && !BENCH && !people.zombies) modes.choose('courier');
   else if (marathon && Q.has('marathon') && !BENCH && !people.zombies) modes.choose('marathon');
   else if (jobs && Q.has('van') && !BENCH && !people.zombies) modes.choose('van');
   else if (past && Q.has('past') && !BENCH && !people.zombies) modes.choose('past', Q.get('past'));
   else modes.draw();
-  if (!city.sites.length) $('#underMode').remove();
-  if (!city.museums.length) $('#museumMode').remove();
   let lastThud = -1;
   people.impact = () => {
     if(trip.time-lastThud>.09) { sound.thud(1); trip.shake=Math.max(trip.shake,.08); lastThud=trip.time; }
   };
   /** Where the rider is to be found again: not up in the air. */
   const standing = () => drone.home ?? (flight.elevated ? flight.exit : me);
-  const settings = wireSettings({ $, opt, store, native, post, smooth, sound, radio, weather, lighter, resize: viewSize.later, ride() {
+  const skyLoading = still ? null : makeSkyLoading($, error => {
+    if (recover) return recover(error, 'Preparing the sky');
+    console.warn('Preparing the sky failed', error);
+  });
+  const warmWeather = skyLoading && weatherWarmup(skyLoading, climate.effects,
+    mesh => post ? post.warm(mesh) : renderer.compileAsync(mesh, cam, scene));
+  const settings = wireSettings({ $, opt, store, native, post, smooth, sound, radio, weather, warmWeather, lighter, resize: viewSize.later, ride() {
     const { x, z, yaw, gy } = standing();
-    return { me: { x, z, yaw, gy }, hour: opt.hour };
+    return { me: { x, z, yaw, gy }, hour: opt.hour, mode: modes.selected };
   } }, game);
   const pad = makeGamepadPlay({ $, store, trip, me, act, pages: pause.pages, big, onboard, photo: () => game.photo, art, here: whereabouts, busy: () => !!game.bench, say, sounds() {
     const audio = sound.level.c;
@@ -373,9 +384,9 @@ async function boot(saved = {}) {
   const hints = makeHints({ trip, me, pad, say, launches: () => city.launches.length > 0 });
   const hud = makeHud({ $, drone, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, hunt: modes.hunt, race: modes.race, pilot, found, seen, trail, liftSite: lift.site,
     way, doors: trips, past: () => history.plans });
-  const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
+  const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, skyLoading, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
   const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
-  Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
+  Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, skyLoading, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
   sky.probe.hide = on => { player.hide(on || photo.riderHidden); climate.hide(on); };
   const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), held, benched: BENCH, opt, pace, full, doubts, finer, viewSize, world, tiles, ground, far, forest, port,
     sky, traffic, people, rider, player, parcelAt, sound, steer }, game);
