@@ -1,6 +1,7 @@
 # What Rome has and does its own way: uv run --project tools python tools/rebuild.py roma
 # The steps and their order are in tools/rebuild.toml. Run it from a clean branch: they write into cities/roma/
 # (with --build NEW_DIRECTORY, into a copy there). About four hours on four cores, and 24 GB of memory and swap.
+# The map is not in git. Publish the new one at the end: npm run map -- publish roma
 # `needs` names what has to be fetched by hand, `outputs` what a step has to leave behind.
 data = ["beaches", "tours", "furniture", "ground", "twins", "stops", "roads", "traffic", "water", "strolls", "clear", "pigeons", "levels", "bins", "marathon", "underground"]
 

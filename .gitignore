@@ -7,6 +7,8 @@ __pycache__
 .cloudflare
 .rondas
 .venv
+# the maps that maps.json names: releases hold them (tools/maps.mjs)
+/cities/roma/public/world/
 # left by tools/maps.mjs: a map half unpacked, and the notes of what was fetched
 /cities/*/public/world.new/
 /cities/*/.map.json

@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { changes, ensureMap, freeName, listing, pack, state, summary } from '../tools/maps.mjs';
+import { changes, ensureMap, listing, nameOf, pack, state, summary } from '../tools/maps.mjs';
 
 /** A town with two published maps, and an empty place to fetch them to. */
 function town(t) {
@@ -56,7 +56,7 @@ test('what a new map changes is said in a few lines', t => {
   assert.equal(summary({}, after), '2 files, 0 MB.');
 });
 
-test('two maps of one day get two names', () => {
-  assert.equal(freeName('roma', [], '2027-01-02'), 'map-roma-2027-01-02');
-  assert.equal(freeName('roma', ['map-roma-2027-01-02', 'map-roma-2027-01-02-2'], '2027-01-02'), 'map-roma-2027-01-02-3');
+test('maps of one day are told apart by the time in their names', () => {
+  assert.equal(nameOf('roma', Date.parse('2027-01-02T11:18:05Z')), 'map-roma-2027.01.02.1218');
+  assert.equal(nameOf('roma', Date.parse('2027-07-02T22:05:00Z')), 'map-roma-2027.07.03.0005');
 });
