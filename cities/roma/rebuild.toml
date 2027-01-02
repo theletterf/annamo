@@ -1,6 +1,7 @@
 # What Rome has and does its own way: uv run --project tools python tools/rebuild.py roma
 # The steps and their order are in tools/rebuild.toml. Run it from a clean branch: they write into cities/roma/
-# (with --build NEW_DIRECTORY, into a copy there). About an hour on four cores.
+# (with --build NEW_DIRECTORY, into a copy there). About four hours on four cores, and 24 GB of memory and swap.
+# The map is not in git. Offer the new one at the end: npm run map -- offer roma
 # `needs` names what has to be fetched by hand, `outputs` what a step has to leave behind.
 data = ["beaches", "tours", "furniture", "ground", "twins", "stops", "roads", "traffic", "water", "strolls", "clear", "pigeons", "levels", "bins", "marathon", "underground"]
 
@@ -13,9 +14,9 @@ counts = "{work}/ov"                    # the traffic is estimated from the stre
 squares = "{work}/b/sq"
 plan = "{work}/b/plan.json"
 world = "cities/roma/public/world"
-box = "12.225 41.690 12.685 42.002"     # west south east north: the map and a margin
-far = "12.20 41.67 12.78 42.02"         # the transit lines run far out of the map
-hills = "12.10 41.60 12.74 42.07"       # the ground around, for what is seen from afar
+box = "12.205 41.630 12.885 42.165"     # west south east north: the map and a margin
+far = "12.18 41.60 12.93 42.18"         # the transit lines run far out of the map
+hills = "12.02 41.52 13.05 42.28"       # the ground around, for what is seen from afar
 
 [env]
 OVERTURE_RELEASE = "2026-12-16.0"       # a newer one gives the houses other numbers
@@ -38,26 +39,25 @@ curl -fsSL -o {work}/ov/special.json 'https://geoportale.comune.roma.it/geoserve
 curl -fsSL -o {work}/ov/nidi.csv https://dati.comune.roma.it/catalog/dataset/b5ec3077-f30a-4c98-9330-68c92595fd03/resource/844f44e3-9e13-453a-b6c6-e7799363de47/download/opendata_2022_23_nido.csv
 curl -fsSL -o {work}/ov/infanzia.csv https://dati.comune.roma.it/catalog/dataset/62e38170-7a60-44ea-98cd-0c903e6fdbab/resource/f3bc9076-908f-45db-bc24-92eacc584dd6/download/opendata_2022_23_infanzia.csv
 python tools/fetch/fetch_relief.py {work}/relief.npz 13 {hills}
+# the region's map: of 2020 Rome and all towns on its border, of 2014 the sheet with the Vatican and some ruins
+python cities/roma/tools/towns.py {work}/DBT_towns Roma Ciampino Frascati Grottaferrata Fiumicino 'Anguillara Sabazia' Pomezia Formello Marino Tivoli 'Campagnano di Roma' 'Trevignano Romano' Sacrofano Riano Monterotondo 'Fonte Nuova' 'Guidonia Montecelio' 'Monte Compatri' 'Gallicano nel Lazio' 'San Gregorio da Sassola' Poli Palestrina Zagarolo 'Albano Laziale' 'Castel Gandolfo' 'Monte Porzio Catone' 'San Cesareo' Colonna 'Castel San Pietro Romano' Mentana Ardea Bracciano
+python cities/roma/tools/towns.py {work} 2014_DBGT_5K_SHP/strati-informativi/Roma/DBT_Lazio_RM374
 # the sea, as far as one sees
 python tools/fetch/fetch_overture.py {work}/ovsea {hills} water
 # the plan of Ostia Antica, by Katherine A. Crawford (CC BY 4.0); Zenodo serves only a few files a minute
 mkdir -p {work}/ostia
 curl -fsSL --retry 9 --retry-delay 30 -o {work}/ostia/Ostia_excavated.shp 'https://zenodo.org/records/7880869/files/Ostia_excavated.shp?download=1'
 """
-outputs = ["{work}/gtfs.zip", "{work}/ov/special.json", "{work}/ov/nidi.csv", "{work}/ov/infanzia.csv", "{work}/relief.npz", "{work}/ovsea/water.json", "{work}/ostia/Ostia_excavated.shp"]
+outputs = ["{work}/gtfs.zip", "{work}/ov/special.json", "{work}/ov/nidi.csv", "{work}/ov/infanzia.csv", "{work}/relief.npz", "{work}/ovsea/water.json", "{work}/ostia/Ostia_excavated.shp", "{work}/DBT_towns/Roma", "{work}/DBT_Lazio_RM374"]
 
 [step.survey]
 about = "the regional 1:5000 map in the game's frame"
-# From the file browser of geoportale.regione.lazio.it/cartografia (CC BY 4.0), unpacked: of 2020_DBGT_5K_SHP the towns
-# Roma (1.2 GB, 9.5 unpacked), Ciampino, Frascati, Grottaferrata and Fiumicino into DBT_towns, and for the Vatican and some ruins sheet RM374
-# of 2014, 2014_DBGT_5K_SHP/strati-informativi/Roma/DBT_Lazio_RM374.zip
-needs = ["{work}/DBT_towns/Roma", "{work}/DBT_Lazio_RM374"]
 run = """
-python cities/roma/tools/region.py {work}/DBT_Lazio_RM374 {work}/ov {region} {work}/DBT_towns/Roma {work}/DBT_towns/Ciampino {work}/DBT_towns/Frascati {work}/DBT_towns/Grottaferrata {work}/DBT_towns/Fiumicino
+python cities/roma/tools/region.py {work}/DBT_Lazio_RM374 {work}/ov {region} {work}/DBT_towns/Roma {work}/DBT_towns/*
 python cities/roma/tools/survey.py {region} {work}/ov {work}/relief.npz {work}/b
 cp {work}/b/river.json cities/roma/river.json
 """
-outputs = ["{work}/b/plan.json", "{work}/b/heights.npz", "{work}/b/survey.pkl", "cities/roma/river.json"]
+outputs = ["{work}/b/plan.json", "{work}/b/heights.npz", "{work}/b/survey.pkl", "{work}/b/survey", "cities/roma/river.json"]
 
 [step.cut]
 about = "viaducts, the picture from above, the data of each square"
@@ -69,20 +69,20 @@ if [ -d '{work}/agea' ]; then python cities/roma/tools/photo.py work {work}/agea
 mkdir -p {work}/nocity
 python tools/world/cut_city.py {work}/ov {work}/nocity {work}/b/plan.json {work}/b/cut
 """
-outputs = ["{work}/b/cut", "{work}/b/ortho.webp"]
+outputs = ["{work}/b/cut", "{work}/b/ortho.jpg"]
 
 [step.squares]
 about = "builds every square, four at a time"
 run = """
 rm -rf '{squares}'
-bash tools/world/build_all.sh python {work}/b {squares} {work}/b/survey.pkl
+bash tools/world/build_all.sh python {work}/b {squares} {work}/b/survey
 """
 
 [step.map]
 about = "the whole from the squares, and into cities/roma/public/world"
 run = """
 rm -rf '{work}/world'
-python tools/world/build_far.py {plan} {work}/b/heights.npz {work}/relief.npz {work}/b/ortho.webp {squares} {work}/world
+python tools/world/build_far.py {plan} {work}/b/heights.npz {work}/relief.npz {work}/b/ortho.jpg {squares} {work}/world
 python cities/roma/tools/decks.py {region} {work}/ov {work}/b {work}/world
 # off with the squares and pictures of the last build; the rest of the folder is written anew or kept
 find {world} -maxdepth 1 -type f \\( -name '[-0-9]*_*.json' -o -name 'far-*.json' -o -name 'ortho*.webp' -o -name 'map-*.webp' -o -name 'paper*.webp' \\) -delete

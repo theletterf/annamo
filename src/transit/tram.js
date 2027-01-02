@@ -5,7 +5,7 @@ import { TRAM } from '#city/facts';
 import { H } from '../shared/land.js';
 import { applyCabin } from './cabin.js';
 import { THREE, box, canvas, merge, shapeFrom, tint } from '../shared/util.js';
-import { tramNetwork, pose } from './tramNetwork.js';
+import { tramNetwork, beneath, pose } from './tramNetwork.js';
 import { stands, setRails } from './stands.js';
 import { buildStand } from './tramStop.js';
 import { transitNow } from './transitClock.js';
@@ -83,8 +83,8 @@ function bellows() {
   for(let k=0;k+1<rings;k++) for(let i=0;i<N;i++) { const a=k*N+i,b=k*N+(i+1)%N; ix.push(a,b,a+N,b,b+N,a+N); }
   return shapeFrom(p,{colors:c,index:ix});
 }
-/** How high the rails lie: on the uppermost road, or on the ground below the viaducts where no line of the city runs over one (`below`). */
-const level=(ground,x,z)=>ground.height(x,z,TRAM.below ? H(x,z) : undefined);
+/** How high the rails lie: on the uppermost road, or on the ground. */
+const level=(ground,x,z)=>ground.height(x,z,beneath(x,z,TRAM.below) ? H(x,z) : undefined);
 /** The lit line number and destination over the windshield. */
 function sign(number,to) {
   const c=canvas(512,72),g=c.getContext('2d'); g.fillStyle='#0b0f0f'; g.fillRect(0,0,512,72); g.fillStyle='#ffb43c'; g.textBaseline='middle'; g.font='bold 58px monospace'; g.fillText(number,10,38); g.font='bold 44px monospace'; g.fillText(to.replace('|',' · '),110,38,392);
@@ -95,7 +95,7 @@ function sign(number,to) {
 function rails(segments,ground) {
   const p=[],idx=[];
   for(const [x,z,u,v,l] of segments) {
-    const nx=(z-v)/l,nz=(u-x)/l,n=Math.ceil(l/3); // in pieces of 3 m, or they would cut through the hump of a bridge
+    const nx=(z-v)/l,nz=(u-x)/l,n=Math.ceil(l); // metre by metre, or they would cut through the hump of a bridge
     for(const offset of [-.7175,.7175]) {
       const start=p.length/3;
       for(let i=0;i<=n;i++) {

@@ -19,7 +19,7 @@ The [MIT license](LICENSE) covers the code of Annamo and the models, drawings an
 | `cities/barcelona/kiosks.json` | Overture Maps places, OpenStreetMap and the municipal map | CDLA-Permissive-2.0, ODbL and CC BY 4.0 |
 | `data/seen-*.txt` and `data/index-*.json` | Notes made from Mapillary photographs, and the walls they belong to | CC BY-SA 4.0 and ODbL |
 | bus and tram timetables, routes and stops in `public/world/` | TMB, AMB, FGC and TRAM Barcelona GTFS feeds | The terms of each publisher |
-| `cities/roma/public/world/` | OpenStreetMap contributors and Overture Maps | ODbL |
+| `cities/roma/public/world/`, which the `map-roma-…` releases hold | OpenStreetMap contributors and Overture Maps | ODbL |
 | `cities/*/pitches.js` | OpenStreetMap contributors and Overture Maps | ODbL |
 | the same | Regione Lazio, Carta Tecnica Regionale | CC BY 4.0 |
 | `places.json` and `uses.json` in the same folder: churches, schools and other special buildings | Roma Capitale, [GeoRoma](https://geoportale.comune.roma.it/), Carta per la Qualità, layer of special buildings | The layer names no license. Used as open data under art. 52 of Italy's Codice dell'amministrazione digitale, naming the source; the city website's [legal notes](https://www.comune.roma.it/web/it/note-legali.page) keep the rights to its own contents |

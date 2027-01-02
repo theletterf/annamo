@@ -162,8 +162,10 @@ export const METRO = {
     tickets: 'Bitllets', buy: 'Compra de bitllets', machines: 'Tiquets', control: 'Centre de control', snacks: 'Begudes i snacks',
   },
 };
-/** Trams: the name on their side, the colors of roof edge and body (linear), and their mark and writing on the map, their seats. */
-export const TRAM = { name: 'Tram', band: [.004, .262, .187], body: [.70, .72, .71], mark: '#007b79', ink: '#005854', seat: '#1f6f55' };
+/** Trams: the name on their side, the colors of roof edge and body (linear), and their mark and writing on the map, their seats.
+    `below`: where they pass under the Ronda Litoral and the other viaducts; elsewhere they run on top, as over the Besòs. */
+export const TRAM = { name: 'Tram', band: [.004, .262, .187], body: [.70, .72, .71], mark: '#007b79', ink: '#005854', seat: '#1f6f55',
+  below: [[5376, -3989, 30], [5175, -5409, 170]] };
 /** Buses by operator (as in world/buses.json; `*` would be all others): their color, that of single `lines`, the color behind the line's number (`mark`), which
     lines have long ones with a joint, and `closed` where nobody can board. And the color of the seats. */
 export const BUSES = {

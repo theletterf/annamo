@@ -14,6 +14,8 @@
     "build": "vite build",
     "postbuild": "node tools/checks/start_check.mjs --ci",
     "preview": "vite preview",
+    "map": "node tools/maps.mjs",
+    "pretest": "node tools/maps.mjs",
     "test": "node --test tests/*.test.mjs",
     "check:start": "node tools/checks/start_check.mjs",
     "check:imports": "depcruise src cities",

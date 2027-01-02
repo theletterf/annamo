@@ -133,11 +133,11 @@ class Tile {
 }
 function startWorker() {
   const worker=new Worker(new URL('./pavement.worker.js',import.meta.url),{type:'module'});
-  worker.postMessage({terrain:{h:land.h,nx:land.nx,nz:land.nz,x0:land.x0,z0:land.z0,under:land.under,zone:land.zone,rings:land.rings,wall:land.wall}});
+  worker.postMessage({rings:land.rings});
   return worker;
 }
 /** What the worker needs of a tile. */
-const request = (raw,i,j) => ({ox:i*TILE,oz:j*TILE,raised:raw.raised,
+const request = (raw,i,j) => ({ox:i*TILE,oz:j*TILE,raised:raw.raised,ground:land.piece(i*TILE,j*TILE),
   units:raw.units,setbacks:raw.setbacks,hoods:raw.hoods,
   land:hasWoods(i,j) ? {edges:raw.edges,pond:raw.pond,green:raw.green,floor:raw.floor,slabs:plan.slabs[i+'_'+j]} : null,
   edges:(raw.edges??[]).filter(e=>!e[8]),lamps:(raw.lamps??[]).concat((raw.road?.lamps??[]).map(([x,z,,a])=>[x*.1,z*.1,a,0])),border:borders(i,j)});
@@ -227,7 +227,7 @@ export class Tiles {
       const want=this.queue;
       for (const [, i, j] of want) { const f = this.file(i, j), k = i + ',' + j; if (this.at.has(k) || !f.d) continue; const t = new Tile(i, j, this.world.solid); this.at.set(k, t); const raw=f.d[i + '_' + j] ?? {};
         this.job=t.build(raw,this.world,this.prepare(raw,i,j));
-        // Posting terrain to the worker can spend the whole frame allowance.
+        // Posting a tile to the worker can spend the whole frame allowance.
         // Defer only on creation. An existing job always gets its next slice.
         if (MOBILE && !this.world.hurry && performance.now()-start >= ms) return true;
         break;

@@ -1,6 +1,6 @@
 """Lays AGEA's aerial photographs over the drawn picture of Rome from above, and measures the color of its roofs.
 usage: CITY=roma python cities/roma/tools/photo.py shrink STORE FILE...   each sheet (a GeoTIFF, or a zip with one) to a small picture in STORE; the large file can go then
-       CITY=roma python cities/roma/tools/photo.py work STORE WORK        in a rebuild: over WORK/ortho.webp, which town.py picture drew
+       CITY=roma python cities/roma/tools/photo.py work STORE WORK        in a rebuild: over WORK/ortho.jpg, which town.py picture drew
        CITY=roma python cities/roma/tools/photo.py world STORE WORLD      on the finished pieces of the picture in WORLD; then tools/assets/ktx2.py
        CITY=roma python cities/roma/tools/photo.py tone STORE WORLD       the mean color of sunlit clay roofs, for TONE in surfaces.py
        CITY=roma python cities/roma/tools/photo.py sheets LIST WORLD      which sheets the city needs. LIST is the answer of the layer Lazio of
@@ -42,7 +42,7 @@ def lay(STORE,im,rect):
     photo,part=whole(STORE,rect,im.shape); m=(rect[2]-rect[0])/im.shape[1]; on=np.pad((part>.5).astype(np.uint8),1,constant_values=1)
     a=np.clip(cv2.distanceTransform(on,cv2.DIST_L2,5)[1:-1,1:-1]*m/FADE,0,1)[...,None]; a[part<=.5]=0; print('photographed',round(float((part>.5).mean()),3)); return np.clip(im*(1-a)+photo*a,0,255).round().astype(np.uint8)
 def work(STORE,W):
-    im=lay(STORE,cv2.imread(f'{W}/ortho.webp'),json.load(open(f'{W}/ortho.webp.json'))); assert cv2.imwrite(f'{W}/ortho.webp',im,[cv2.IMWRITE_WEBP_QUALITY,90])
+    im=lay(STORE,cv2.imread(f'{W}/ortho.jpg'),json.load(open(f'{W}/ortho.jpg.json'))); assert cv2.imwrite(f'{W}/ortho.jpg',im,[cv2.IMWRITE_JPEG_QUALITY,95])
 def world(STORE,OUT):
     path=f'{OUT}/city.json'; city=json.load(open(path)); R,o=city['rect'],city['ortho']; bare=o.get('bare',()); k=min(n for n in range(len(o['rects'])) if n not in bare); first=cv2.imread(f"{OUT}/ortho-{k%o['nx']}_{k//o['nx']}.webp"); r=o['rects'][k]; m=(r[2]-r[0])/first.shape[1]; im=np.zeros((round((R[3]-R[1])/m),round((R[2]-R[0])/m),3),np.uint8)
     for k,r in enumerate(o['rects']):

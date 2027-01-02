@@ -17,14 +17,15 @@ concurrency:
 
 jobs:
   # The launch check: the built game has to start and ride in a browser. It takes most of the time, so its three parts
-  # (tools/checks/start_check.mjs) run side by side. The other cities go with a shorter one, the tests have a job of their own.
+  # (tools/checks/start_check.mjs) run side by side. The other cities are built and started in a fourth, but not on main,
+  # where another city must not hold up this one's release. The tests have a job of their own.
   # Hosted runners cost nothing for a public repository. While it is private, run this by hand.
   check:
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
     name: ${{ matrix.part }}
     strategy:
       matrix:
-        part: [ride, squares, full]
+        part: ${{ fromJSON(github.event_name == 'push' && '["ride", "squares", "full"]' || '["ride", "squares", "full", "other cities"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -34,24 +35,29 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run build
-      - run: npm run check:start -- --part=${{ matrix.part }}
+      - if: matrix.part != 'other cities'
+        run: npm run build
+      - if: matrix.part != 'other cities'
+        run: npm run check:start -- --part=${{ matrix.part }}
       - name: WebGPU and WebGL parity
         if: matrix.part == 'ride'
         run: node tools/checks/check_gpu.mjs
-      # Not on main, where another city must not hold up this one's release.
-      - if: matrix.part == 'squares' && github.event_name != 'push'
+      - if: matrix.part == 'other cities'
         run: npm run check:others
 
-  # The unit tests. On a pull request they also measure how much of the code they run, here and on the commit it starts
-  # from, for a report on the pull request. Of what it finds, two things fail the checks: a new function that is too complex,
-  # and an import that goes the wrong way.
+  # The unit tests. On a pull request they also measure how much of the code they run, and a second machine does the same for
+  # the commit of main it starts from. The quality report below compares the two.
   tests:
     if: github.event_name == 'workflow_dispatch' || !github.event.repository.private
+    name: ${{ matrix.side == 'before' && 'tests (main, to compare)' || 'tests' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        side: ${{ fromJSON(github.event_name == 'pull_request' && '["after", "before"]' || '["after"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      report: ${{ steps.report.outputs.report }}
+    env:
+      SIDE: ${{ matrix.side }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -63,47 +69,87 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - if: github.event_name != 'pull_request'
         run: npm test
-      # Both at once, with the packages of the pull request. Failing tests on main leave only its figures out.
+      - if: ${{ github.event_name != 'pull_request' && !cancelled() }}
+        run: npm run check:imports
+      # Main is measured with the packages and the script of the pull request. Failing tests there leave only its figures out.
       - name: Tests with coverage
         if: github.event_name == 'pull_request'
         run: |
-          base="$RUNNER_TEMP/base"
-          git worktree add --detach "$base" HEAD^1
-          ln -s "$PWD/node_modules" "$base/node_modules"
-          git -c core.quotePath=false diff --no-color HEAD^1 HEAD -- src cities tools > changes.diff
-          measure() {
-            node --test --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-include='cities/**' \
-              --test-coverage-include='tools/**' --test-reporter=lcov --test-reporter-destination=lcov.info \
-              --test-reporter=dot --test-reporter-destination=stdout tests/*.test.mjs &&
-              awk 'BEGIN { RS = ORS = "end_of_record\n" } NF { print > (/SF:(cities\/[^\/\n]+\/)?tools\// ? "node-tools.info" : "game.info") }' lcov.info
-          }
-          (cd "$base" && measure > base.log 2>&1 && cp game.info "$GITHUB_WORKSPACE/base.info") &
-          measure
-          wait $! || echo "::warning::No coverage of main to compare with."
+          if ! git diff --quiet HEAD^1 HEAD -- tools 'cities/*/tools'; then echo "TOOLS=true" >> "$GITHUB_ENV"; fi
+          cp tools/checks/coverage.sh "$RUNNER_TEMP/coverage.sh"
+          if [ "$SIDE" = after ]; then bash "$RUNNER_TEMP/coverage.sh" game; exit; fi
+          git checkout --quiet --detach HEAD^1
+          bash "$RUNNER_TEMP/coverage.sh" game || { rm -f game.info; echo "::warning::No coverage of main to compare with."; }
       # The Python tests, measured the same way, when a tool changed: other pull requests cannot move these figures. Together with
       # the Node tools that the tests above load. Whether these tests pass is for the workflow Tools to say.
       - name: Coverage of the tools
-        if: github.event_name == 'pull_request'
+        if: env.TOOLS == 'true'
         continue-on-error: true
         env:
           UV_PYTHON: '3.13' # as in tools.yml
-          COVERAGE_RCFILE: ${{ github.workspace }}/tools/pyproject.toml
-          COVERAGE_PROCESS_START: ${{ github.workspace }}/tools/pyproject.toml
         run: |
-          if git diff --quiet HEAD^1 HEAD -- tools 'cities/*/tools'; then exit; fi
           pipx install uv==0.11.32
-          measure() {
-            coverage() { uv run --project tools --locked --group lidar --with coverage==7.18.1 coverage "$@"; }
-            export COVERAGE_FILE="$PWD/.coverage"
-            coverage run -m pytest -q -c tools/pyproject.toml tools && coverage combine -q &&
-              coverage lcov -q -o python-tools.info && cat python-tools.info node-tools.info > "$GITHUB_WORKSPACE/$1"
-          }
-          (cd "$RUNNER_TEMP/base" && measure base-tools.info > base-tools.log 2>&1) &
-          (measure tools.info)
-          wait $! || echo "::warning::No coverage of the tools on main to compare with."
+          bash "$RUNNER_TEMP/coverage.sh" tools
+      - if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.side }}
+          path: |
+            game.info
+            tools.info
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # What the tests and the scans say about the code of a pull request. Two things fail the checks: a new function that is too
+  # complex, and an import that goes the wrong way. It needs only the code, so the cities' data stay behind.
+  quality:
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && !github.event.repository.private }}
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      report: ${{ steps.report.outputs.report }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: |
+            /*
+            !/public/
+            !/cities/*/public/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # None when the tests failed: then there is no report.
+      - name: Coverage
+        if: needs.tests.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-after
+      - name: Coverage of main
+        if: needs.tests.result == 'success'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-before
+          path: before
+      - name: What changed, and the code before it
+        run: |
+          base="$RUNNER_TEMP/base"
+          git worktree add --no-checkout --detach "$base" HEAD^1
+          sparse="$(git -C "$base" rev-parse --path-format=absolute --git-path info/sparse-checkout)"
+          mkdir -p "$(dirname "$sparse")"
+          cp .git/info/sparse-checkout "$sparse"
+          git -C "$base" checkout --quiet
+          git -c core.quotePath=false diff --no-color HEAD^1 HEAD -- src cities tools ':!cities/*/public/**' > changes.diff
+          for of in game tools; do if [ -f "before/$of.info" ]; then mv "before/$of.info" "$([ $of = game ] && echo base || echo base-tools).info"; fi; done
       - name: Complexity
         id: scans
-        if: github.event_name == 'pull_request'
+        if: hashFiles('game.info') != ''
         continue-on-error: true
         uses: 8beets/quality-report-action/kimun@63a074d1614ce77d5a85d45608f62eb9d39f7630 # v1.6.0
         with:
@@ -117,14 +163,14 @@ jobs:
             ${{ hashFiles('tools.info') != '' && hashFiles('base-tools.info') != '' && ', "base-coverage": "base-tools.info"' || '' }}}]
       - name: Imports
         id: imports
-        if: github.event_name == 'pull_request' && steps.scans.outputs.components != ''
+        if: steps.scans.outputs.components != ''
         continue-on-error: true
         uses: 8beets/quality-report-action/dependency-cruiser@63a074d1614ce77d5a85d45608f62eb9d39f7630 # v1.6.0
         with:
           components: ${{ steps.scans.outputs.components }}
       - name: Quality report
         id: report
-        if: github.event_name == 'pull_request' && steps.scans.outputs.components != ''
+        if: steps.scans.outputs.components != ''
         continue-on-error: true
         uses: 8beets/quality-report-action@63a074d1614ce77d5a85d45608f62eb9d39f7630 # v1.6.0
         with:
@@ -147,8 +193,8 @@ jobs:
   # Apart from the tests, so that no code of a pull request runs with the right to write. Forks get only the job summary.
   # It also runs after a failed check, to show what failed.
   report:
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.tests.outputs.report != '' }}
-    needs: tests
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.quality.outputs.report != '' }}
+    needs: quality
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -157,7 +203,7 @@ jobs:
       - uses: 8beets/quality-report-action@63a074d1614ce77d5a85d45608f62eb9d39f7630 # v1.6.0
         with:
           artifact: 'true'
-          markdown: ${{ needs.tests.outputs.report }}
+          markdown: ${{ needs.quality.outputs.report }}
 
   # How fast the game is before and after a pull request, side by side on one machine (tools/checks/speed_check.mjs). It only
   # informs: whatever it finds, and even if it breaks, the checks pass and nothing waits for it.
@@ -184,7 +230,7 @@ jobs:
         name: Is the game touched?
         id: game
         run: |
-          git diff --quiet HEAD^1 HEAD -- src cities public index.html vite.config.js package.json package-lock.json \
+          git diff --quiet HEAD^1 HEAD -- src cities maps.json public index.html vite.config.js package.json package-lock.json \
             tools/city.mjs tools/assets/models tools/checks/browser.mjs tools/checks/speed_check.mjs tools/checks/speed_table.mjs \
             tools/checks/fps_check.mjs tools/checks/ride_along.mjs ||
             echo "touched=true" >> "$GITHUB_OUTPUT"

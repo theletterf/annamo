@@ -1,0 +1,40 @@
+# Every map that maps.json names on main gets a release of its own. A map waits in a public bucket while its pull request is open, and
+# merging that makes the release here. By hand (Actions > Publish a map > Run workflow) it takes the map from the files of the branch
+# instead. See "Where the maps are" in the README.
+name: Publish a map
+
+on:
+  push:
+    branches: [main]
+    paths: [maps.json]
+  workflow_dispatch:
+    inputs:
+      city:
+        description: City
+        type: choice
+        options: [roma, barcelona]
+        # without these GitHub may start it with no city at all
+        required: true
+        default: roma
+
+permissions:
+  contents: write # for the release
+
+concurrency: maps # one after the other, so that none is released twice
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: node tools/maps.mjs $WHAT | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash # so that `tee` does not hide a failure
+        env:
+          WHAT: ${{ github.event_name == 'push' && 'release' || format('publish {0}', inputs.city) }}
+          GH_TOKEN: ${{ github.token }}

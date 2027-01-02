@@ -251,7 +251,7 @@ async function main() {
       squares:async ready=>{
         const g=ready ?? await start(browser,low,'lighter picture',true);
         const all=await g.page.evaluate(()=>[...window.__game.tiles.has].map(k=>k.split(',').map(Number)));
-        const step=flag('all') ? 1 : Math.max(1,Math.floor(all.length/SAMPLE)), squares=all.filter((_,i)=>i%step===turn()%step);
+        const step=flag('all') ? 1 : Math.max(1,Math.floor(all.length/SAMPLE)), first=turn()%step, squares=all.filter((_,i)=>i%step===first);
         report(g,await raise(g.page,squares));
         console.log(`  raised ${squares.length} of ${all.length} squares`+at());
       }

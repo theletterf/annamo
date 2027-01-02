@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { cities, HOME, load, worldOf } from '../tools/city.mjs';
-import { clip, spoken, spokenStop, LEAD } from '../src/subway/voice.js';
+import { clip, inWords, spoken, spokenStop, LEAD } from '../src/subway/voice.js';
 import { namer, stopIndex, tidy } from '../src/transit/rideLogic.js';
 import { stopNames } from '../tools/transit/stop_names.mjs';
 import { Transit, point } from '../src/transit/transit.js';
@@ -46,3 +46,9 @@ for (const id of cities()) {
     }
   });
 }
+
+test('roma: numbers in the names of stops are read as words', async () => {
+  const { facts } = await load('roma');
+  assert.deepEqual([8, 21, 38, 93, 101, 874, 1036, 2300].map(n => inWords(n, facts.WORDS.counting)), ['otto', 'ventuno', 'trentotto', 'novantatré', 'centouno', 'ottocentosettantaquattro', 'milletrentasei', 'duemilatrecento']);
+  assert.equal(spokenStop('Storta / Civico86', facts), 'Storta, civico ottantasei.');
+});

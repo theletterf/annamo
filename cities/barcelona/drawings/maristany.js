@@ -1,4 +1,4 @@
-import { Work, Sheet, GLASS, front, hash } from '../../../src/landmarks/kit.js';
+import { Work, Sheet, flat, drum, box, GLASS, front, hash } from '../../../src/landmarks/kit.js';
 import { once } from '../../../src/landmarks/shapes.js';
 import { kit, plain } from './badalonaKit.js';
 /* Avinguda d'Eduard Maristany before the Besòs, after photographs taken from the road: the petrol station by the ramp of the Ronda Litoral, the
@@ -48,11 +48,40 @@ function fence(w, a, b, ground, solid) {
   for (let k = 0; k < n; k++) { const p = at(k), q = at(k + 1), y = Math.min(ground(...p), ground(...q)); for (const [c, d] of [[p, q], [q, p]]) { const F = front(...c, ...d); w.hang(F, slats(), -F.w / 2, F.w / 2, y - .2, y + TALL, .04); } }
   solid.push([...a, ...b]);
 }
+/** The low wall with a railing of dark slats that runs along the avenue under the Ronda. */
+function railing(w, at, solid) {
+  const A = { x: 5372.3, z: -3966, yaw: .983 }, step = 2.4, n = 18, c = Math.cos(A.yaw), s = Math.sin(A.yaw), K = kit(w, { ...A, y: 0 }), DARK = '#33373b';
+  for (let i = 0; i < n; i++) {
+    const x = i * step, y = at(A.x + x * c, A.z - x * s);
+    K.box('#a8a59b', x, x + step, y - .4, y + .9, 0, .3); K.box(DARK, x, x + .16, y + .9, y + 1.95, .04, .26);
+    for (let k = 0; k < 5; k++) K.box(DARK, x, x + step, y + 1.05 + k * .2, y + 1.12 + k * .2, .1, .2);
+  }
+  solid.push([A.x, A.z, A.x + n * step * c, A.z - n * step * s]);
+}
+/** Tall masts with two small floodlights each, and the plain flags of the petrol station. */
+const MASTS = [[5350, -3955.6], [5344.2, -3983], [5399.6, -4044], [5407.8, -4052], [5429.4, -4033.6]];
+function masts(w, at) { for (const [x, z] of MASTS) { const y = at(x, z); w.add(drum(.14, .09, 14, x, y, z, '#7d8285', 8)); for (const h of [10.5, 12.5]) w.add(box(.5, .18, .22, x, y + h, z, '#55595c')); } }
+function pennants(w, at) { const K = kit(w, { ...STATION, y: 0 }); for (let i = 0; i < 4; i++) { const x = 13 + i * 7, y = at(...K.at([x, 1.2])); K.pole('#d5d7d6', x, 1.2, y, y + 9.5, .04, .04, 6); K.box(i % 2 ? '#c8202b' : '#eceae4', x, x + 1.1, y + 8.6, y + 9.4, 1.19, 1.21); } }
+
+/** The bed of pale concrete between two kerbs on which the trams cross the bridge over the Besòs, as far as the bridge goes. */
+function trackBed(w, at) {
+  const u = [.5316, -.847], p = (s, o, h) => { const x = 5652.5 + u[0] * s - u[1] * o, z = -4408.1 + u[1] * s + u[0] * o; return [x, at.height(x, z) + h, z]; }, UP = [0, 1, 0];
+  for (let s = 0; s < 180; s++) {
+    const [x, y, z] = p(s + .5, 0, 0); if (y - at.street(x, z) < .3) continue;
+    for (let o = -3.3; o < 3.2; o += .6) w.add(flat([p(s, o, .008), p(s, o + .6, .008), p(s + 1, o + .6, .008), p(s + 1, o, .008)], UP, '#a09b92'));
+    for (const d of [-1, 1]) for (const [a, b, h, k, n] of [[3.3, 3.6, .12, .12, UP], [3.6, 3.6, .12, 0, [-u[1] * d, 0, u[0] * d]], [3.3, 3.3, 0, .12, [u[1] * d, 0, -u[0] * d]]]) {
+      const q = [p(s, a * d, h), p(s, b * d, k), p(s + 1, b * d, k), p(s + 1, a * d, h)]; w.add(flat(d > 0 ? q : q.reverse(), n, '#c3c0b7'));
+    }
+  }
+}
 /** Where it goes: see src/landmarks/pieces.js. */
 export const PIECE = {
-  tiles: new Set(['13_-11', '13_-10']),
+  tiles: new Set(['13_-11', '13_-10', '14_-12']),
   street(g, t, at) {
-    const w = new Work([], 0); if (t.i === 13 && t.j === -11) FENCE.slice(1).forEach((b, i) => fence(w, FENCE[i], b, at.street, t.solid));
-    else prices(w, [5343.5, -3988, .6], at.street(5343.5, -3988)); w.done(g);
+    const w = new Work([], 0);
+    if (t.i === 14) trackBed(w, at);
+    else if (t.j === -11) { FENCE.slice(1).forEach((b, i) => fence(w, FENCE[i], b, at.street, t.solid)); railing(w, at.street, t.solid); }
+    else { prices(w, [5343.5, -3988, .6], at.street(5343.5, -3988)); masts(w, at.street); pennants(w, at.street); }
+    w.done(g);
   },
 };

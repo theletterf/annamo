@@ -2,6 +2,7 @@
 from paths import *
 from shapes import *
 import os,glob,re
+from relief import steps
 V,E=pickle.load(open(S+'c.pkl','rb')); B0=BEFORE; OUT=AFTER; T1=time.time()
 X=b['X']; near_street=b['near_street']; h=b['h']; R=collections.defaultdict(lambda:dict(v=[],k={},s=collections.defaultdict(list),c=[],h=[],w=[],p=[],lamps=[],pillars=[],lights=[],signs=[],edges=[]))
 tk=lambda x,z:(math.floor(x/400),math.floor(z/400)); cm=lambda v:int(round(v*100))
@@ -313,5 +314,5 @@ if BOTANY: json.dump(BOTANY,open(OUT+'botany.json','w'),separators=(',',':'))
 print('taken out of the way',dict(lost),round(time.time()-T1,1))
 os.makedirs(OUT,exist_ok=True)
 for f,d_ in files.items(): open(OUT+os.path.basename(f),'w').write(json.dumps(d_,separators=(',',':'),ensure_ascii=False))
-HJ=json.load(open(B0+'heights.json')); A=np.round(GR*10).astype(int); q=A.copy(); q[:,1:]=np.diff(A,axis=1); q[1:,0]=np.diff(A[:,0]); HJ['d']=q.ravel().tolist(); wet=[GEO[i].buffer(2.5,join_style=2) for i,v,y,c_,sh,t_ in V if y.min()<.6]; wet=polys(unary_union(wet).buffer(6,join_style=2).buffer(-6,join_style=2).simplify(.5)); HJ['dry']=[np.round(np.array(p.exterior.coords)[:-1],1).ravel().tolist() for p in wet if p.area>20]; print('below the sea',len(HJ['dry']),sum(map(len,HJ['dry']))); open(OUT+'heights.json','w').write(json.dumps(HJ,separators=(',',':')))
+HJ=json.load(open(B0+'heights.json')); HJ['d']=steps(np.round(GR*10).astype(int),HJ['d']); wet=[GEO[i].buffer(2.5,join_style=2) for i,v,y,c_,sh,t_ in V if y.min()<.6]; wet=polys(unary_union(wet).buffer(6,join_style=2).buffer(-6,join_style=2).simplify(.5)); HJ['dry']=[np.round(np.array(p.exterior.coords)[:-1],1).ravel().tolist() for p in wet if p.area>20]; print('below the sea',len(HJ['dry']),sum(map(len,HJ['dry']))); open(OUT+'heights.json','w').write(json.dumps(HJ,separators=(',',':')))
 n0=sum(os.path.getsize(f) for f in files); n1=sum(os.path.getsize(OUT+os.path.basename(f)) for f in files); print('MB',round(n0/1e6,1),'->',round(n1/1e6,1),'largest',sorted((os.path.getsize(OUT+os.path.basename(f)),os.path.basename(f)) for f in files)[-3:],round(time.time()-T1,1))

@@ -10,6 +10,7 @@ public/ancient/city.json   what the game needs of ancient.json, and {heights: {x
                            heights, houses and trees in decimetres; each height is counted from the one before it, and the first of a row from the one above
                            kind: 0 a block of flats, 1 a town house round a court, 2 a flat roof
 public/ancient/ground.webp what lies on the ground, one dot a metre: red is basalt, green is pale stone, blue is grass, and black is earth"""
+import relief
 import json,math,random,sys
 from pathlib import Path
 import numpy as np,shapely
@@ -147,8 +148,7 @@ def level(plan,today):
 
 def ground(told):
     """The heights of today as a function of two arrays."""
-    d=json.loads((world(told)/'heights.json').read_text()); rows=np.array(d['d']).reshape(d['nz'],d['nx'])
-    rows[:,0]=np.cumsum(rows[:,0]); h=np.cumsum(rows,axis=1)/10
+    h,d=relief.ground(world(told))
     return lambda x,z: ndimage.map_coordinates(h,[z/LAND-d['z0'],x/LAND-d['x0']],order=1)
 def world(_): return Path(ROOT)/'cities'/G.CITY/'public'/'world'
 
