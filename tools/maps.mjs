@@ -13,6 +13,7 @@ import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {ROOT,chosen,worldOf} from './city.mjs';
 import {REPO} from '../src/shared/repo.js';
+import {versionAt} from './version.mjs';
 
 const LIST=join(ROOT,'maps.json');
 const json=file=>existsSync(file) ? JSON.parse(readFileSync(file,'utf8')) : null;
@@ -97,12 +98,8 @@ export function summary(before,after) {
 }
 
 const gh=(...args)=>execFileSync('gh',args,{stdio:['ignore','pipe','inherit']}).toString();
-/** map-roma-2027-01-02, or with -2 behind it if that is taken. */
-export function freeName(id,taken,day=new Date().toISOString().slice(0,10)) {
-  const name=`map-${id}-${day}`;
-  let n=1; while(taken.includes(n>1 ? `${name}-${n}` : name)) n++;
-  return n>1 ? `${name}-${n}` : name;
-}
+/** map-roma-2027.01.02.1218: the moment it was published, written as in the versions of the game (tools/version.mjs). */
+export const nameOf=(id,when=Date.now())=>`map-${id}-${versionAt(when/1000)}`;
 
 /** The files of the map that maps.json names now, to compare a new one with. None for a city whose first archive this is. */
 function published(id,work,{note}) {
@@ -121,8 +118,7 @@ function publish(id) {
   try {
     const before=published(id,work,place), files=listing(place.folder,before), text=summary(before,files);
     pack(place.folder,archive);
-    const taken=JSON.parse(gh('api',`repos/${repo}/git/matching-refs/tags/map-${id}-`)).map(r=>r.ref.replace('refs/tags/',''));
-    const release=freeName(id,taken), sha256=sum(archive,'sha256');
+    const release=nameOf(id), sha256=sum(archive,'sha256');
     const about=`The finished map of ${id}, which the build fetches (\`maps.json\`, \`tools/maps.mjs\`). This is no version of the game.\n\n${text}\n\nWhere the data come from and under which terms: \`ASSETS.md\` and \`cities/${id}/credits.html\`.`;
     gh('release','create',release,archive,'--repo',repo,'--title',`Map of ${id}, ${release.replace(`map-${id}-`,'')}`,'--notes',about,'--latest=false');
     save(LIST,{...json(LIST),[id]:{release,sha256}});

@@ -25,7 +25,7 @@ Annamo is an independent project, not affiliated with any transport operator, ve
 
 ### Where the maps are
 
-A finished map is heavy and every rebuild writes most of it anew, so it lives outside git: as an archive on a [release](../../releases) of its own, such as `map-roma-2027-01-02`. `maps.json` says for each city which one belongs to the code, with its checksum, so that an old commit still gets the map it was made with. Rome's map is kept this way. Barcelona's is still in git, in `public/world/`, as is that of any city `maps.json` does not name. The plan is in [ADR 3](docs/adr/0003-maps-outside-git.md).
+A finished map is heavy and every rebuild writes most of it anew, so it lives outside git: as an archive on a [release](../../releases) of its own, such as `map-roma-2027.01.02.1218`, named after the moment it was published as the versions of the game are after theirs. `maps.json` says for each city which one belongs to the code, with its checksum, so that an old commit still gets the map it was made with. Rome's map is kept this way. Barcelona's is still in git, in `public/world/`, as is that of any city `maps.json` does not name. The plan is in [ADR 3](docs/adr/0003-maps-outside-git.md).
 
 `npm run dev`, `npm run build` and `npm test` fetch a map that is missing by themselves, and `npm run map` does only that (`tools/maps.mjs`). A map that you have changed is never replaced; delete the folder to get the one of `maps.json`.
 

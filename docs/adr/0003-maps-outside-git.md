@@ -21,7 +21,7 @@ GitHub [recommends staying under 10 GB](https://docs.github.com/en/enterprise-se
 
 Keep the code in git, and publish each finished map as an archive on a GitHub Release of its own.
 
-1. After a rebuild, a city's `world` folder is packed into one archive, 156 MB for Rome, and attached to a release such as `map-roma-2027-01-02`.
+1. After a rebuild, a city's `world` folder is packed into one archive, 156 MB for Rome, and attached to a release such as `map-roma-2027.01.02.1218`, named after the day and time. (The first one, `map-roma-2027-01-02`, has no time yet.)
 2. Git keeps one small file, `maps.json`, with the release and the checksum for each city. An old commit still builds, because its `maps.json` names the map it was made with.
 3. The build fetches that archive, checks it and unpacks it where the files are today. The game and its web addresses stay the same.
 
