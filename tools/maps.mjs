@@ -2,12 +2,17 @@
 // has now. Before a build, `npm test` or `npm run dev` the map is fetched from there, if it is not there yet.
 //
 //   node tools/maps.mjs [city]            fetches the maps that maps.json names, or that of one city
-//   node tools/maps.mjs publish <city>    makes a release of the map as it is in the folder, and names it in maps.json
+//   node tools/maps.mjs offer <city>      packs the map as it is in the folder for the waiting room, and names it in maps.json
+//   node tools/maps.mjs release           makes the releases that maps.json names and that are not there yet, from the waiting room
+//   node tools/maps.mjs publish <city>    makes a release of the map in the folder at once, and names it in maps.json
+//
+// The waiting room is a public bucket on Cloudflare. A map stays there while its pull request is open; merging makes the release
+// (.github/workflows/maps.yml), and the bucket drops its copy by itself after a while.
 //
 // A map with changes of one's own, as after a rebuild, is never replaced. A city that maps.json does not name has its map in git.
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from 'node:fs';
+import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
@@ -23,7 +28,10 @@ const run=(command,args)=>execFileSync(command,args,{stdio:['ignore','inherit','
 
 /** Where a city keeps its map, and the note of what was fetched into it. */
 export const placeOf=id=>({folder:fileURLToPath(worldOf(id)),note:join(ROOT,'cities',id,'.map.json')});
-const address=({release},id)=>`${REPO}/releases/download/${release}/${id}.tar.gz`;
+const BUCKET='annamo-maps', WAITING='https://pub-3fb24186741543e7a60a35a4e7b16134.r2.dev';
+const waiting=({release},id)=>`${WAITING}/${release}/${id}.tar.gz`;
+/** Where a map may be: on its release or, until its pull request is merged, in the waiting room. */
+const addresses=(named,id)=>[`${REPO}/releases/download/${named.release}/${id}.tar.gz`,waiting(named,id)];
 
 /** Every file of a map: [size, time of its last change, checksum]. A file as it was in `before` is not read again. */
 export function listing(folder,before={}) {
@@ -49,19 +57,29 @@ const same=c=>!c.added.length && !c.gone.length && !c.changed.length;
 
 export const pack=(folder,archive)=>run('tar',['-czf',archive,'-C',folder,'.']);
 
+const curl=(url,to,...more)=>run('curl',['-fsSL','--retry','5',...more,'--connect-timeout','20','-o',to,url]);
+/** Downloads from the first address that has it. If none does, the first is tried once more, patiently. Says which it was. */
+function download(urls,to) {
+  for(const url of urls.length>1 ? urls : []) try { curl(url,to); return url; } catch { console.log(`Not at ${url}`); }
+  curl(urls[0],to,'--retry-all-errors');
+  return urls[0];
+}
+function checkedDownload({sha256},urls,to) {
+  const url=download(urls,to), got=sum(to,'sha256');
+  if(got!==sha256) throw Error(`${url} is not the map that maps.json names: its checksum is ${got}, not ${sha256}`);
+}
+
 /** Fetches an archive, checks it and puts it in the place of `folder`, which stays as it is if anything goes wrong. */
-export function fetchMap({sha256},url,{folder,note}) {
+export function fetchMap(named,urls,{folder,note}) {
   const whole=folder.replace(/[\\/]+$/,''), fresh=whole+'.new';
   mkdirSync(dirname(whole),{recursive:true});
   const work=mkdtempSync(join(tmpdir(),'map-')), archive=join(work,'map.tar.gz');
   try {
-    run('curl',['-fsSL','--retry','5','--retry-all-errors','--connect-timeout','20','-o',archive,url]);
-    const got=sum(archive,'sha256');
-    if(got!==sha256) throw Error(`${url} is not the map that maps.json names: its checksum is ${got}, not ${sha256}`);
+    checkedDownload(named,urls,archive);
     rmSync(fresh,{recursive:true,force:true}); mkdirSync(fresh);
     run('tar',['-xzf',archive,'-C',fresh]);
     rmSync(whole,{recursive:true,force:true}); renameSync(fresh,whole);
-    save(note,{sha256,files:listing(whole)});
+    save(note,{sha256:named.sha256,files:listing(whole)});
   } finally { rmSync(work,{recursive:true,force:true}); rmSync(fresh,{recursive:true,force:true}); }
 }
 
@@ -73,7 +91,7 @@ export function state({folder,note}) {
 }
 
 /** Sees to it that a city's map is there, in the version that `named` asks for. Says what it did. */
-export function ensureMap(id,named=json(LIST)?.[id],place=placeOf(id),url=named && address(named,id)) {
+export function ensureMap(id,named=json(LIST)?.[id],place=placeOf(id),urls=named && addresses(named,id)) {
   if(!named) return 'in git';
   const now=state(place), right=json(place.note)?.sha256===named.sha256;
   if(now==='fetched' && right) return 'there';
@@ -82,7 +100,7 @@ export function ensureMap(id,named=json(LIST)?.[id],place=placeOf(id),url=named 
     return 'own';
   }
   console.log(`Fetching the map of ${id}: ${named.release}`);
-  fetchMap(named,url,place);
+  fetchMap(named,urls,place);
   return 'fetched';
 }
 
@@ -107,31 +125,61 @@ function published(id,work,{note}) {
   if(!named) return {};
   if(was?.sha256===named.sha256) return was.files;
   const old={folder:join(work,'old'),note:join(work,'old.json')};
-  fetchMap(named,address(named,id),old);
+  fetchMap(named,addresses(named,id),old);
   return json(old.note).files;
 }
 
-function publish(id) {
+const inWork=what=>{ const work=mkdtempSync(join(tmpdir(),'map-')); try { return what(work); } finally { rmSync(work,{recursive:true,force:true}); } };
+
+/** Packs the map in a city's folder, hands it to `send` and names it in maps.json. Prints what changed, for the pull request. */
+function name(id,send) {
   const place=placeOf(id);
   if(state(place)==='missing') throw Error(`There is no map to publish in ${place.folder}`);
-  const repo=new URL(REPO).pathname.slice(1), work=mkdtempSync(join(tmpdir(),'map-')), archive=join(work,id+'.tar.gz');
-  try {
-    const before=published(id,work,place), files=listing(place.folder,before), text=summary(before,files);
+  inWork(work=>{
+    const archive=join(work,id+'.tar.gz'), before=published(id,work,place), files=listing(place.folder,before), text=summary(before,files);
     pack(place.folder,archive);
-    const release=nameOf(id), sha256=sum(archive,'sha256');
-    const about=`The finished map of ${id}, which the build fetches (\`maps.json\`, \`tools/maps.mjs\`). This is no version of the game.\n\n${text}\n\nWhere the data come from and under which terms: \`ASSETS.md\` and \`cities/${id}/credits.html\`.`;
-    gh('release','create',release,archive,'--repo',repo,'--title',`Map of ${id}, ${release.replace(`map-${id}-`,'')}`,'--notes',about,'--latest=false');
-    save(LIST,{...json(LIST),[id]:{release,sha256}});
-    save(place.note,{sha256,files});
-    console.log(`${REPO}/releases/tag/${release}\n\n${text}\n\nmaps.json for the commit:\n${readFileSync(LIST,'utf8')}`);
-  } finally { rmSync(work,{recursive:true,force:true}); }
+    const named={release:nameOf(id),sha256:sum(archive,'sha256')}, at=send(named,id,archive,text);
+    save(LIST,{...json(LIST),[id]:named});
+    save(place.note,{sha256:named.sha256,files});
+    console.log(`${at}\n\n${text}\n\nmaps.json for the commit:\n${readFileSync(LIST,'utf8')}`);
+  });
+}
+
+const OURS=new URL(REPO).pathname.slice(1);
+function makeRelease({release},id,archive,text) {
+  const about=`The finished map of ${id}, which the build fetches (\`maps.json\`, \`tools/maps.mjs\`). This is no version of the game.\n\n${text}\n\nWhere the data come from and under which terms: \`ASSETS.md\` and \`cities/${id}/credits.html\`.`;
+  gh('release','create',release,archive,'--repo',OURS,'--title',`Map of ${id}, ${release.replace(`map-${id}-`,'')}`,'--notes',about,'--latest=false');
+  return `${REPO}/releases/tag/${release}`;
+}
+
+/** Leaves the archive on this computer, to be put in the bucket: that takes a key, which this script does not need to know. */
+function keep(named,id,archive) {
+  const here=join(tmpdir(),`${named.release}.tar.gz`);
+  copyFileSync(archive,here);
+  return `Put ${here} in the bucket ${BUCKET} as ${named.release}/${id}.tar.gz, before the pull request.`;
+}
+
+/** The maps of `list` that have no release yet, by what `tags` says there is. */
+export const unreleased=(list,tags)=>Object.entries(list).filter(([,{release}])=>!tags.includes(release));
+
+function releaseAll() {
+  const tags=gh('api',`repos/${OURS}/releases?per_page=100`,'--paginate','--jq','.[].tag_name').split('\n');
+  const todo=unreleased(json(LIST) ?? {},tags);
+  if(!todo.length) console.log('Every map that maps.json names has its release.');
+  for(const [id,named] of todo) inWork(work=>{
+    const archive=join(work,id+'.tar.gz'), folder=join(work,'map'); mkdirSync(folder);
+    checkedDownload(named,[waiting(named,id)],archive);
+    run('tar',['-xzf',archive,'-C',folder]);
+    console.log(makeRelease(named,id,archive,summary({},listing(folder))));
+  });
 }
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
-  const [what,city]=process.argv.slice(2), named=json(LIST) ?? {};
-  if(what==='publish') {
-    if(!city) throw Error('Which city? node tools/maps.mjs publish <city>');
-    publish(chosen({CITY:city}));
+  const [what,city]=process.argv.slice(2), named=json(LIST) ?? {}, send={publish:makeRelease,offer:keep}[what];
+  if(send) {
+    if(!city) throw Error(`Which city? node tools/maps.mjs ${what} <city>`);
+    name(chosen({CITY:city}),send);
   }
+  else if(what==='release') releaseAll();
   else for(const id of what ? [what] : Object.keys(named)) ensureMap(id,named[id]);
 }

@@ -1,8 +1,12 @@
-# Puts a finished map on a release of its own, from the branch this is started on. Only ever by hand: Actions > Publish a map >
-# Run workflow. See "Where the maps are" in the README.
+# Every map that maps.json names on main gets a release of its own. A map waits in a public bucket while its pull request is open, and
+# merging that makes the release here. By hand (Actions > Publish a map > Run workflow) it takes the map from the files of the branch
+# instead. See "Where the maps are" in the README.
 name: Publish a map
 
 on:
+  push:
+    branches: [main]
+    paths: [maps.json]
   workflow_dispatch:
     inputs:
       city:
@@ -16,6 +20,8 @@ on:
 permissions:
   contents: write # for the release
 
+concurrency: maps # one after the other, so that none is released twice
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -27,8 +33,8 @@ jobs:
           node-version-file: .node-version
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: node tools/maps.mjs publish "$CITY" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: node tools/maps.mjs $WHAT | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash # so that `tee` does not hide a failure
         env:
-          CITY: ${{ inputs.city }}
+          WHAT: ${{ github.event_name == 'push' && 'release' || format('publish {0}', inputs.city) }}
           GH_TOKEN: ${{ github.token }}

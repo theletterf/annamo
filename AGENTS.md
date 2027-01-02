@@ -2,7 +2,7 @@
 
 ## Versions
 
-Versions and releases are automatic. Every push to `main` that passes the checks becomes a release named after its commit's time in Barcelona, such as `2026.12.24.1953`; `tools/version.mjs` works it out and the pause menu shows it. Do not add a version number to any file, and do not create tags or releases yourself. The one exception is a finished map: `npm run map -- publish <city>` makes a release for it and names it in `maps.json` ("Where the maps are" in the README). Never commit the files of a map that `maps.json` names. The first line of each commit becomes a line of the release notes, so say there what changed for the player.
+Versions and releases are automatic. Every push to `main` that passes the checks becomes a release named after its commit's time in Barcelona, such as `2026.12.24.1953`; `tools/version.mjs` works it out and the pause menu shows it. Do not add a version number to any file, and do not create tags or releases yourself. The one exception is a finished map: `npm run map -- offer <city>` names it in `maps.json`, and merging that makes its release ("Where the maps are" in the README). Never commit the files of a map that `maps.json` names. The first line of each commit becomes a line of the release notes, so say there what changed for the player.
 
 ## Cities
 
