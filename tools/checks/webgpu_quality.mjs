@@ -34,4 +34,11 @@ export async function checkQuality(renderer, T) {
     post.draw(rider,1/60,.8);
   }
   await renderer.backend.device.queue.onSubmittedWorkDone();
+
+  const lighter=makePost(renderer,scene,camera,false,sky,wet);
+  const device=renderer.backend.device;
+  device.pushErrorScope('validation');
+  lighter.draw(rider,1/60,.8);
+  const error=await device.popErrorScope();
+  if(error) throw Error(`The Lighter picture failed: ${error.message}`);
 }
