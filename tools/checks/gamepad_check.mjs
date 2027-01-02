@@ -94,6 +94,11 @@ export async function checkGamepad(page) {
     return issues;
   });
 
+  await checkMouse(page, issues);
+  return issues;
+}
+
+async function checkMouse(page, issues) {
   // Real pointer events expose capture and context-menu behavior that synthetic events miss.
   const camera = () => page.evaluate(() => {
     const g = window.__game;
@@ -125,5 +130,4 @@ export async function checkGamepad(page) {
   const stuck = await page.evaluate(() => !!window.__game.key.KeyD);
   await page.keyboard.up('d');
   if (stuck) issues.push('Right-click leaves a steering key held');
-  return issues;
 }
