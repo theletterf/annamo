@@ -79,6 +79,8 @@ try {
 
   const {checkAerial}=await import('/tools/checks/webgpu_aerial.mjs');
   await checkAerial(r,T,cam,g);
+  const {checkQuality}=await import('/tools/checks/webgpu_quality.mjs');
+  if(!matchMedia('(pointer: coarse)').matches) await checkQuality(r,T);
 
  });
  await t.waitForTimeout(500);

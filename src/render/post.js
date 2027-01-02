@@ -1,3 +1,4 @@
+import { gpuQuality, historyCut } from './gpuQuality.js';
 import { drawCarPeople } from './carPeople.js';
 import {MOBILE} from '../shared/detail.js';
 import { THREE, clamp } from '../shared/util.js';
@@ -13,6 +14,7 @@ const DEEP = 'uniform highp sampler2D tD; uniform mat4 uInv; vec3 at(vec2 p,floa
 
 export function makePost(renderer, scene, cam, hi, sky, wet) {
   const native = !!renderer.isWebGPURenderer, can = name => native || !!renderer.getContext().getExtension(name);
+  const improved = gpuQuality(renderer);
   if (!can('EXT_color_buffer_float') && !can('EXT_color_buffer_half_float')) return null;
   /** Shaders are made for the picture they will draw into: for the screen they would be others. For the whole scene, or for one thing. */
   const shadersFor = (picture, what = scene) => { renderer.setRenderTarget(picture); try { return renderer.compileAsync(what, cam, scene); } finally { renderer.setRenderTarget(null); } };
@@ -54,7 +56,9 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
     vec3 mirror(vec3 c,vec3 P,float w,mat3 cam,vec3 eye){ vec3 V=normalize(P), up=vec3(cam[0].y,cam[1].y,cam[2].y); float s=-dot(V,up); if(s<=.004) return c;
       vec3 G=cam*P+eye; float z=-P.z, rough=(1.-w)*(1.-smoothstep(14.,60.,z));
       // Perturb reflections mostly along the view plane using non-periodic noise so tall lights stretch vertically without zigzagging sideways.
-      vec3 fwd=normalize(V+up*s), side=normalize(cross(fwd,up));
+      vec3 along=V+up*s;
+      ${improved ? 'if(dot(along,along)<.00001) return c;' : ''}
+      vec3 fwd=normalize(along), side=normalize(cross(fwd,up));
       float near=1.-smoothstep(4.,24.,z);
       float nL=(vns(G.xz*2.7+vec2(3.1,7.4))-.5)*.65+(vns(G.xz*9.3+vec2(11.7,2.3))-.5)*.35;
       float nS=(vns(G.xz*3.3+vec2(17.2,5.9))-.5)*.65+(vns(G.xz*10.7+vec2(1.9,13.1))-.5)*.35;
@@ -63,14 +67,18 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
       // Ponds and the harbor mirror too, and their ripples move.
       if(w>=1.){ vec2 g=G.xz*1.4+vec2(.5,.35)*uTime; float far=1.-smoothstep(10.,90.,z); N=normalize(up+(fwd*(vns(g)-.5)+side*(vns(g.yx*1.3+7.)-.5)*.3)*.05*far*min(1.,s*3.)); }
       vec3 R=reflect(V,N); float F=.03+.97*pow(1.-clamp(dot(-V,N),0.,1.),4.2); float t=.12+z*.012, last=0., j=${hi ? 'hsh(gl_FragCoord.xy+5.588238*mod(floor(uTime*60.),8.))' : '.5'}; vec3 glow=vec3(0.); t*=${hi ? '1.+.18*j' : '1.'}; bool hit=false; vec2 q=vec2(0.);
-      for(int i=0;i<STEPS;i++){ vec3 Q=P+R*t; vec4 h=uProj*vec4(Q,1.); if(h.w<=.05) break; q=h.xy/h.w*.5+.5; if(q.x<0.||q.x>1.||q.y>1.||q.y<0.) break; float g=deep(q)-Q.z; /* lamps and signs: small, bright, and drawn out by the rough ground */ vec3 b=textureLod(tB,q,0.).rgb; glow+=max(b-.75,0.)*exp(-abs(g)/(.3*t+.4)); if(g>0.&&g<.35+t*.55){ hit=true; break; } last=t; t*=${hi ? '1.235' : '1.8'}; }
+      ${improved ? 'bool inFront=false;' : ''}
+      ${improved && hi ? 'int raySteps=int(mix(26.,16.,smoothstep(20.,100.,z))); float rayGrowth=pow(1.235,26./float(raySteps));' : ''}
+      for(int i=0;i<STEPS;i++){ ${improved && hi ? 'if(i>=raySteps) break;' : ''} vec3 Q=P+R*t; vec4 h=uProj*vec4(Q,1.); if(h.w<=.05) break; q=h.xy/h.w*.5+.5; if(q.x<0.||q.x>1.||q.y>1.||q.y<0.) break; float g=deep(q)-Q.z; /* lamps and signs: small, bright, and drawn out by the rough ground */ vec3 b=textureLod(tB,q,0.).rgb; glow+=max(b-.75,0.)*exp(-abs(g)/(.3*t+.4)); if(g>0.&&g<.35+t*.55${improved ? '&&inFront' : ''}){ hit=true; break; }
+        ${improved ? 'inFront=g<=0.;' : ''} last=t; t*=${improved && hi ? 'rayGrowth' : hi ? '1.235' : '1.8'}; }
       c+=min(glow*${hi ? '.55' : '1.15'},vec3(3.))*F*(.5+.5*w); if(!hit) return c; float a=last,b=t; for(int i=0;i<${hi ? 5 : 4};i++){ float m=(a+b)*.5; vec3 Q=P+R*m; vec4 h=uProj*vec4(Q,1.); q=h.xy/h.w*.5+.5; if(deep(q)>Q.z) b=m; else a=m; }
       // Rough asphalt draws lights out into upright streaks.
       float y=(.003+.022*rough)*min(1.,8./z)*(b/(b+3.));
       vec3 r=${hi
         ? '(min(textureLod(tC,q,0.).rgb,vec3(14.))*2.+min(textureLod(tC,vec2(q.x,clamp(q.y+y*.5,0.,1.)),0.).rgb,vec3(14.))*1.5+min(textureLod(tC,vec2(q.x,clamp(q.y-y*.5,0.,1.)),0.).rgb,vec3(14.))*1.5+min(textureLod(tC,vec2(q.x,clamp(q.y+y,0.,1.)),0.).rgb,vec3(14.))+min(textureLod(tC,vec2(q.x,clamp(q.y-y,0.,1.)),0.).rgb,vec3(14.)))/7.'
         : '(min(textureLod(tC,q,0.).rgb,vec3(14.))*2.+min(textureLod(tC,vec2(q.x,clamp(q.y+y,0.,1.)),0.).rgb,vec3(14.))+min(textureLod(tC,vec2(q.x,clamp(q.y-y,0.,1.)),0.).rgb,vec3(14.)))*.25'};
-      float edge=smoothstep(0.,.06,q.x)*smoothstep(0.,.06,1.-q.x)*smoothstep(0.,.1,1.-q.y); return mix(c,r,clamp(F*edge*(.62+.38*w)*1.1,0.,.94)); }`;
+      float edge=smoothstep(0.,.06,q.x)*smoothstep(0.,.06,1.-q.x)*smoothstep(0.,.1,1.-q.y)
+        ${improved ? '*smoothstep(0.,.06,q.y)' : ''}; return mix(c,r,clamp(F*edge*(.62+.38*w)*1.1,0.,.94)); }`;
   const lay = pass(L + DEEP + MIRROR + `uniform sampler2D tA; uniform vec3 uSun,uAir; uniform mat4 uCam; uniform float uAO; void main(){ vec4 c4=textureLod(tC,uv,0.); vec3 c=min(c4.rgb,vec3(60.)); float d=textureLod(tD,uv,0.).r; if(uAO>0.&&d<1.){ // Reject half-resolution occlusion that belongs to a different surface.
         vec2 occ=textureLod(tA,uv,0.).rg;
         float depth=-at(uv,d).z;
@@ -101,9 +109,25 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
       c=mix(c,textureLod(tB,uv,0.).rgb,uGlare); vec2 q=uv-.5; c*=1.-dot(q,q)*.31; c*=texelFetch(tE,ivec2(0),0).r*uGain; c=agx(c); float g=lum(c); c=pow(max(c,0.),vec3(1.3))*1.1; g=lum(c); c=g+(c-g)*1.11; c=agxOut(c); c=mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c)); float k=n(gl_FragCoord.xy+fract(uT*.618)*vec2(311.,173.))-.5; o=vec4(c+k*(.014*(1.-c)+.004),1.); }`, { tC: T(), tB: T(), tE: T(), uPx: v2(), uGlare: F(.05), uT: F(), uSharp: F(hi ? .55 : 0), uGain: F(1) });
 
   let w = 0, h = 0, main, laid, past = [], shade = [], chain = [], back = [], eyes = [rt(1, 1), rt(1, 1)], n = 0, k = 0, still = 0; const V = new THREE.Vector2(), VP = new THREE.Matrix4(), was = new THREE.Matrix4(), me0 = { x: 0, y: 0, z: 0, yaw: 0 }, A = new THREE.Matrix4(), B = new THREE.Matrix4(), seen = new THREE.Vector3(); let fov = 0;
+  const direction = new THREE.Vector3(), previousDirection = new THREE.Vector3(), projection = new THREE.Matrix4();
+
+  function cameraHistory(dt) {
+    cam.getWorldDirection(direction);
+    const turn = improved && historyCut(previousDirection, direction);
+    if (turn || seen.distanceTo(cam.position) > 9 + 60 * dt || Math.abs(cam.fov - fov) > 9) n = 0;
+    previousDirection.copy(direction);
+    seen.copy(cam.position);
+    fov = cam.fov;
+  }
+
+  function projectionForDepth() {
+    projection.copy(cam.projectionMatrix);
+    A.copy(cam.projectionMatrixInverse);
+    VP.multiplyMatrices(projection, cam.matrixWorldInverse);
+  }
   const drop = () => { for (const r of [main, laid, ...past, ...shade, ...chain, ...back]) r?.dispose(); };
   // WebGPU knows one look to a dot or four, nothing in between. With one alone the railings would be solid: their bars are a matter of how many looks they take.
-  const fit = () => { renderer.getDrawingBufferSize(V); if (V.x === w && V.y === h) return; drop(); w = V.x; h = V.y; const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); main = rt(w, h, { samples: native ? 4 : 2, depthBuffer: true, depthTexture }); laid = rt(w, h); past = hi ? [rt(w, h), rt(w, h)] : []; shade = hi ? [occlusion(w, h), occlusion(w, h)] : []; chain = []; back = []; for (let a = w / 2, b = h / 2, i = 0; i < 6 && b > 6; i++, a /= 2, b /= 2) { chain.push(rt(a, b)); back.push(rt(a, b)); } n = 0; };
+  const fit = () => { renderer.getDrawingBufferSize(V); if (V.x === w && V.y === h) return; drop(); w = V.x; h = V.y; const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); main = rt(w, h, { samples: native ? 4 : 2, depthBuffer: true, depthTexture }); laid = rt(w, h); past = hi ? [rt(w, h), rt(w, h)] : []; shade = hi ? [occlusion(w, h), occlusion(w, h)] : []; chain = []; back = []; for (let a = w / 2, b = h / 2, i = 0; i < 6 && (i === 0 || a > 6 && b > 6); i++, a /= 2, b /= 2) { chain.push(rt(a, b)); back.push(rt(a, b)); } n = 0; };
   return {
     /** Photo mode puts its lens here (depthOfField.js), and how much brighter or darker it wants the picture. */
     lens: null, gain: 1,
@@ -113,13 +137,20 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
     /** The next picture starts afresh: after a jump, nothing is left of the one before. */
     cut() { n = 0; still = 0; },
     draw(me, dt, night) {
-      fit(); const u = m => m.uniforms, jump = seen.distanceTo(cam.position) > 9 + 60 * dt || Math.abs(cam.fov - fov) > 9; if (jump) n = 0; seen.copy(cam.position); fov = cam.fov; k++;
-      cam.updateMatrixWorld(); VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const inv = A.copy(cam.projectionMatrixInverse);
+      fit(); const u = m => m.uniforms;
+      cameraHistory(dt); k++;
+      cam.updateMatrixWorld();
+      if (!improved) projectionForDepth();
+      const inv = A;
       if (hi) { const i = k % 8 + 1; cam.setViewOffset(w, h, halton(i, 2) - .5, halton(i, 3) - .5, w, h); }
-      renderer.setRenderTarget(main); drawCarPeople(renderer, scene, cam); renderer.clear(); renderer.render(scene, cam); if (hi) cam.clearViewOffset();
+      renderer.setRenderTarget(main); drawCarPeople(renderer, scene, cam); renderer.clear(); renderer.render(scene, cam);
+      // Depth and color were drawn with this exact projection, including the
+      // subpixel jitter. Retain it for ray marching and history reprojection.
+      if (improved) projectionForDepth();
+      if (hi) cam.clearViewOffset();
       const D = main.depthTexture;
       if (hi) { const q = u(ao); q.tD.value = D; q.uInv.value.copy(inv); q.uPx.value.set(1 / w, 1 / h); q.uT.value = k % 16; q.uK.value = .5 / Math.tan(cam.fov * Math.PI / 360); run(ao, shade[0]); const b = u(blur); b.tA.value = shade[0].texture; b.uD.value.set(2 / w, 0); run(blur, shade[1]); b.tA.value = shade[1].texture; b.uD.value.set(0, 2 / h); run(blur, shade[0]); }
-      { const q = u(lay); q.uProj.value.copy(cam.projectionMatrix); q.tB.value = chain[Math.min(1, chain.length - 1)].texture; q.tC.value = main.texture; q.tD.value = D; q.tA.value = hi ? shade[0].texture : null; q.uAO.value = hi ? this.tune.shade : 0; q.uInv.value.copy(inv); q.uCam.value.copy(cam.matrixWorld); q.uSun.value.copy(sky.dir); q.uAir.value.copy(sky.air); run(lay, laid); }
+      { const q = u(lay); q.uProj.value.copy(projection); q.tB.value = chain[Math.min(1, chain.length - 1)].texture; q.tC.value = main.texture; q.tD.value = D; q.tA.value = hi ? shade[0].texture : null; q.uAO.value = hi ? this.tune.shade : 0; q.uInv.value.copy(inv); q.uCam.value.copy(cam.matrixWorld); q.uSun.value.copy(sky.dir); q.uAir.value.copy(sky.air); run(lay, laid); }
       let out = laid;
       if (hi) { const [a, b] = past, q = u(mix); q.tC.value = laid.texture; q.tH.value = a.texture; q.tM.value = main.texture; q.tD.value = D; q.uInv.value.copy(inv); q.uPx.value.set(1 / w, 1 / h); q.uCam.value.copy(cam.matrixWorld); q.uWas.value.copy(was); q.uMe.value.set(me.x, me.y, me.z); // what rides along moves with the rider, not with the street
         const t = q.uTurn.value.makeTranslation(me0.x, me0.y, me0.z); t.multiply(B.makeRotationY(me.yaw - me0.yaw)).multiply(B.makeTranslation(-me.x, -me.y, -me.z)); q.uNew.value = n ? Math.max(.07, 1 / (n + 1)) : 1; run(mix, b); past = [b, a]; out = b; }

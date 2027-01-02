@@ -4,6 +4,7 @@ import { moving } from '#city/scenery';
 import { moment } from '../buildings/business.js';
 import { wind } from '../nature/nature.js';
 import { ROUTE } from '../render/bench.js';
+import { gpuQuality } from '../render/gpuQuality.js';
 import { gpuFrames, guardFrame } from '../render/graphics.js';
 import { mobileBuildBudget } from '../street/stream.js';
 import { preloader } from '../street/preload.js';
@@ -26,6 +27,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
   sky, traffic, people, rider, player, parcelAt, sound, steer }, game) {
   const { below, climate, onboard, camera, controls, flight, hud, metro, pad, picture, riding } = game;
   const { heard, listen } = makeHearing(me, tiles, people), count = makeFrameCount($('#fps'), native ? ' FPS · WebGPU' : ' FPS');
+  const steady = gpuQuality(world.renderer);
   const preload = preloader(tiles, { enabled: !benched && !still && !SLOW });
   const clock = MOBILE && !benched && !still ? new MobileClock(held) : null;
   const frame = native ? guardFrame(tick, recover) : tick;
@@ -82,18 +84,18 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     const height = at === me ? streamingHeight(me) : 0;
     const lead = [Math.sin(me.yaw) * ahead, -Math.cos(me.yaw) * ahead];
     const working = tiles.step(at.x, at.z, budget, lead, height);
-    preload.step(at.x, at.z, undefined, native ? lead : undefined);
+    preload.step(at.x, at.z, undefined, steady ? lead : undefined);
     if (game.bench && rides()) {
       game.bench.sample(interval, working);
       hud.test(game.bench.left, ROUTE.speed);
     }
     // At 30 Hz the simulation advances by two 60 Hz ticks per frame.
     // Alternate on rendered frames so neither background job gets starved.
-    if ((native || MOBILE || at !== me ? ++turns : trip.time * 60) % 2 | 0) forest.step(at.x, at.z);
+    if ((steady || MOBILE || at !== me ? ++turns : trip.time * 60) % 2 | 0) forest.step(at.x, at.z);
     else {
       // Direction can change at an intersection. Give the aerial photos
       // room in every direction based on ten seconds at the current speed.
-      const photoLead = native && !MOBILE ? Math.min(320, speed * 10) : 0;
+      const photoLead = steady ? Math.min(320, speed * 10) : 0;
       far.step(at.x, at.z, picture.above, photoLead);
     }
   }
@@ -174,7 +176,7 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
         if (finer && (eased ? finer.drop() : finer.step(raw, pace.scale === 1))) viewSize.later();
         // while the finer picture is on, it is what gives way first
         if (!finer?.level) {
-          if (!eased && pace.step(raw)) viewSize.later();
+          if (!steady && !eased && pace.step(raw)) viewSize.later();
           full?.step(raw, pace.scale === 1, pace.scale < 1 || pace.wait > 0 || eased);
         }
         doubts?.step(raw, pace.scale === 1 && full.level === TOP, pace.scale <= pace.min || eased);

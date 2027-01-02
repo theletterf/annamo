@@ -1,3 +1,4 @@
+import { gpuQuality } from './gpuQuality.js';
 import { drawCarPeople } from './carPeople.js';
 import { MOBILE } from '../shared/detail.js';
 import { powered } from '../shared/aircraft.js';
@@ -30,6 +31,7 @@ function shadowTurns(shadowMap, native, sun) {
 /** Draws what the camera sees, with its shadows and what puddles, glass and paint reflect. `edges` is the rectangle with something to see in it; near the city's `limit` the haze draws back, to show what lies past it. */
 export function makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges, limit, hour, dark }) {
   const ahead = new THREE.Vector3(), { shadowMap } = renderer, { U, probe } = sky;
+  const stagger = gpuQuality(renderer);
   let caught = -1; // the hour the reflections were taken at
   let open = 1, wait = 0; // how much of the street's haze is left
   let above = 0; // metres between a flyer and the ground, eased so that neither a roof's edge nor a return to it makes the haze jump
@@ -52,8 +54,12 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     shadows();
     U.lod.value = 4;
     U.disc.value = 0;
-    if (caught === hour() && trip.mode !== 'wait') return probe.step(...lens(at));
+    if (caught === hour() && (stagger || trip.mode !== 'wait')) return probe.step(...lens(at));
     caught = hour();
+    if (stagger) {
+      probe.refresh();
+      return probe.step(...lens(at));
+    }
     probe.now(...lens(at));
     probe.now(...lens(at));
   }
