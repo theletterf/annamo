@@ -7,7 +7,7 @@ from overture import name,rows,tags
 
 def linemerge(g): return g if getattr(g,'is_empty',False) or getattr(g,'geom_type','')=='LineString' else _lm(g if not hasattr(g,'geom_type') else MultiLineString([l for l in parts(g,'LineString') if l.length>0]))   # one line needs no joining
 CI,CJ=int(sys.argv[1]),int(sys.argv[2]); OV=CITY=f'{sys.argv[3]}/{CI}_{CJ}'; MTM,HTS,PLAN,OUT=sys.argv[4:8]
-SV=pickle.load(open(MTM,'rb')) if MTM.endswith('.pkl') else None; NAME=G0.CITY; CORE=400; R=CORE+130.; CX,CZ=CI*800+400,CJ*800+400   # the middle of the square; all is worked out round it, and handed over from the tiles' corners
+_s=MTM if MTM.endswith('.pkl') else f'{MTM}/{CI}_{CJ}.pkl'; SV=pickle.load(open(_s,'rb')) if os.path.exists(_s) else None; NAME=G0.CITY; CORE=400; R=CORE+130.; CX,CZ=CI*800+400,CJ*800+400   # the middle of the square; all is worked out round it, and handed over from the tiles' corners
 t0=time.time(); log=lambda *a:print(f'{time.time()-t0:5.0f}s',*a,flush=True)
 plan=json.load(open(PLAN)); MINE=[(i,j) for i,j in plan['tiles'] if i//2==CI and j//2==CJ]; LAND=shapely.transform(Polygon(plan['land']).buffer(35),lambda c:c-(CX,CZ)); RELIEF=heights.Ground(HTS); ground=lambda x,z:RELIEF(np.asarray(x)+CX,np.asarray(z)+CZ)
 loc=lambda a:G0.loc(a)-(CX,CZ)

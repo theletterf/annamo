@@ -9,6 +9,7 @@ from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter,distance_transform_edt
 import scipy.sparse as sp, scipy.sparse.linalg as sl
 import frame as G
+from relief import grid
 S=WORK; R=BEFORE; t0=time.time()
 W=json.load(open(S+'ways.json'))
 for w in W: w['g']=LineString(w['p']) if len(w['p'])>1 else None
@@ -132,7 +133,7 @@ inside=owner>=0
 if KNOWN:   # those spots all lie on the ground, but a ramp is none, nor is the wall beside it: they count only where they agree with what lies around
     ramp=[w['g'].buffer(w['hw']+3,cap_style=2) for w in X if w['k']=='lead' or not under(w['t'])]; inside=np.zeros(len(xy),bool); inside[np.unique(STRtree(ramp).query(SP,predicate='within')[0])]=True; best[:]=0
 # ground without the expressways, then with those of their heights that agree with it
-L=json.loads(open(R+'heights.json').read()); nx,nz,x0,z0=L['nx'],L['nz'],L['x0'],L['z0']; D=np.array(L['d'][:nx*nz],float).reshape(nz,nx); D[:,0]=np.cumsum(D[:,0]); OLD=np.cumsum(D,1)/10
+L=json.loads(open(R+'heights.json').read()); nx,nz,x0,z0=L['nx'],L['nz'],L['x0'],L['z0']; OLD=grid(L['d'],nx,nz)/10
 free=~inside&~onb
 ix=xy[free]; iv=v[free]
 for k in range(2):

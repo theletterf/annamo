@@ -1,5 +1,5 @@
 """What the game wants of Rome besides the squares: the picture from above, shop names, what buildings are for, and empty lists for what nobody has surveyed.
-usage: CITY=roma python cities/roma/tools/town.py picture DBT_DIR WORK        before tools/world/build_far.py: WORK/ortho.webp, drawn from the regional map
+usage: CITY=roma python cities/roma/tools/town.py picture DBT_DIR WORK        before tools/world/build_far.py: WORK/ortho.jpg, drawn from the regional map
        CITY=roma python cities/roma/tools/town.py lists overture_dir WORK OUT  after it: trades.json, places.json, uses.json ... beside the squares
        CITY=roma python cities/roma/tools/town.py places overture_dir OUT      only the first three of these, on finished squares
        CITY=roma python cities/roma/tools/town.py special special.json OUT     after either: churches, schools and more where the city's own map has them.
@@ -32,7 +32,8 @@ def picture(D,W):   # there is no aerial photograph with a clear licence: roofs,
     country(im,m)
     for r in json.load(open(W+'/plan.json'))['sea']: cv2.fillPoly(im,[px(r)],(98,80,52),lineType=cv2.LINE_AA,shift=4)   # what build_far.py and the game take for the sea
     n=cv2.resize(rng.normal(0,7,(H//3,Wd//3,1)).astype(np.float32),(Wd,H))[...,None]; im=np.clip(im+n,0,255).astype(np.uint8)
-    cv2.imwrite(W+'/ortho.webp',im,[cv2.IMWRITE_WEBP_QUALITY,70]); json.dump([x0,z0,x1,z1],open(W+'/ortho.webp.json','w')); print('picture',im.shape,os.path.getsize(W+'/ortho.webp')//1000,'kB')
+    # a JPEG: a picture this large and this speckled is more than WebP can hold
+    assert cv2.imwrite(W+'/ortho.jpg',im,[cv2.IMWRITE_JPEG_QUALITY,92]); json.dump([x0,z0,x1,z1],open(W+'/ortho.jpg.json','w')); print('picture',im.shape,os.path.getsize(W+'/ortho.jpg')//1000,'kB')
 def country(im,m):   # past the last town the region drew nothing is known: fields, as on the horizon
     import cv2
     k=round(300/m); bare=cv2.erode(cv2.inRange(im,(142,160,172),(142,160,172)),np.ones((k,k),np.uint8),borderValue=255); n,part,stats,_=cv2.connectedComponentsWithStats(bare)

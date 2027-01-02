@@ -9,8 +9,18 @@ export const clip = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, ''
 /* The same for the stops of buses and trams, in its stops/. There are many, so "Next stop…" is recorded once and each name
    alone: LEAD is the recording played before a name. */
 export const LEAD = 'lead';
+/** A number below ten thousand in words written as one, as Italian has them: 1036 is milletrentasei. After a ten, the numbers in `shortened`
+    take its last letter away and those in `stressed` get an accent. */
+export function inWords(n, w) {
+  if (n < 20) return w.ones[n];
+  const size = n < 100 ? 10 : n < 1000 ? 100 : 1000, many = Math.floor(n / size), rest = n % size, tail = rest ? inWords(rest, w) : '';
+  if (size === 10) return (w.shortened.includes(rest) ? w.tens[many].slice(0, -1) : w.tens[many]) + (w.stressed[rest] ?? tail);
+  if (size === 100) return (many > 1 ? w.ones[many] : '') + w.hundred + tail;
+  return (many > 1 ? w.ones[many] + w.thousands : w.thousand) + tail;
+}
+const count = (name, { counting }) => counting ? name.replace(/(?<=^|\s)\d{1,4}(?=$|\s)/g, n => inWords(+n, counting)) : name;
 /** `city` is a city's facts.js; without it, the one the game is built for. In SHORT, strings are whole words and patterns apply as they are. */
-export const spokenStop = (name, city = { SPOKEN, SHORT, WORDS }) => name === LEAD ? `${city.WORDS.nextStop}…` : `${city.SPOKEN[name] ?? city.SHORT.reduce((n, [from, to]) => n.replace(from instanceof RegExp ? from : new RegExp(`(?<![\\p{L}])${from}(?![\\p{L}])`, 'gu'), to), name).replace(/ \| | - |\//g, ', ').replace(/ +,/g, ',').replace(/\s+/g, ' ')}.`;
+export const spokenStop = (name, city = { SPOKEN, SHORT, WORDS }) => name === LEAD ? `${city.WORDS.nextStop}…` : `${city.SPOKEN[name] ?? count(city.SHORT.reduce((n, [from, to]) => n.replace(from instanceof RegExp ? from : new RegExp(`(?<![\\p{L}])${from}(?![\\p{L}])`, 'gu'), to), name), city.WORDS).replace(/ \| | - |\//g, ', ').replace(/ +,/g, ',').replace(/\s+/g, ' ')}.`;
 const LATE = 5; // seconds after which a recording that loads slowly is left out
 /** A basic loudspeaker in the ceiling of a train: no lows or highs, a nasal ring, an amplifier turned up too far, and the bare car
     throwing it back. Loud enough for a rolling train. Returns where to put the sound in. */

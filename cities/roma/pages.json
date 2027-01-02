@@ -2,7 +2,7 @@
  "en": {
   "path": "about",
   "title": "SimRoma: a free 3D game set in the real Rome",
-  "description": "What is in SimRoma: the real streets of Rome in 3D, 16 guided tours, scooters, metro, trams and a hang glider. Free, in your browser.",
+  "description": "What is in SimRoma: the real streets of Rome in 3D, 18 guided tours, scooters, metro, trams and a hang glider. Free, in your browser.",
   "picture": "The bridge with its statues and Castel Sant’Angelo from the seat of a scooter in SimRoma",
   "heading": "SimRoma, a free 3D game set in the real Rome",
   "intro": "SimRoma is a browser game in which you explore Rome in 3D, from the Colosseum and St Peter’s to the Appian Way, the EUR and the sea at Ostia. Streets, buildings and hills come from open maps and surveys of the city, so you can look for your own street, or ride one you walked on holiday. There is nothing to install and nothing to pay.",
@@ -29,7 +29,7 @@
  "it": {
   "path": "it",
   "title": "SimRoma: il gioco 3D gratis nella vera Roma",
-  "description": "Esplora Roma in 3D gratis nel browser: strade vere, 16 giri guidati, motorino, metro, tram e deltaplano, dal Colosseo al mare di Ostia.",
+  "description": "Esplora Roma in 3D gratis nel browser: strade vere, 18 giri guidati, motorino, metro, tram e deltaplano, dal Colosseo al mare di Ostia.",
   "picture": "Ponte Sant’Angelo con le sue statue e Castel Sant’Angelo visti dalla sella di un motorino in SimRoma",
   "heading": "SimRoma, il gioco 3D gratuito ambientato nella vera Roma",
   "intro": "SimRoma è un gioco per browser in cui esplori Roma in 3D, dal Colosseo e San Pietro all’Appia Antica, all’EUR e al mare di Ostia. Strade, palazzi e colli vengono da mappe e rilievi aperti della città: puoi cercare la tua via, o tornare in quella dove sei cresciuto. Non c’è niente da installare e niente da pagare.",
@@ -116,13 +116,21 @@
    "mare": [
     "Ostia, antica e nuova",
     "Dal castello e dagli scavi di Ostia Antica al porto, al pontile e alle spiagge"
+   ],
+   "veio": [
+    "Veio e la città fantasma",
+    "A nord lungo la Cassia, fino a una città etrusca, a un borgo senza abitanti e alle mura di Cesano"
+   ],
+   "dune": [
+    "Pini e dune",
+    "Lungo il mare, dalla fine della Colombo alle spiagge selvagge di Castel Porziano e Capocotta"
    ]
   }
  },
  "es": {
   "path": "es",
   "title": "SimRoma: el juego 3D gratis en la Roma real",
-  "description": "Explora Roma en 3D gratis en el navegador: calles reales, 16 rutas guiadas, moto, metro, tranvía y ala delta, del Coliseo al mar de Ostia.",
+  "description": "Explora Roma en 3D gratis en el navegador: calles reales, 18 rutas guiadas, moto, metro, tranvía y ala delta, del Coliseo al mar de Ostia.",
   "picture": "El puente con sus estatuas y el castillo de Sant’Angelo desde el asiento de una moto en SimRoma",
   "heading": "SimRoma, un juego 3D gratuito ambientado en la Roma real",
   "intro": "SimRoma es un juego de navegador en el que exploras Roma en 3D, desde el Coliseo y San Pedro hasta la Via Apia, el EUR y el mar de Ostia. Las calles, los edificios y las colinas proceden de mapas y levantamientos abiertos de la ciudad: puedes buscar una calle que conoces o volver a la que recorriste en vacaciones. No hay que instalar nada ni pagar nada.",
@@ -209,13 +217,21 @@
    "mare": [
     "Ostia, antigua y nueva",
     "Del castillo y las ruinas de Ostia Antica al puerto, el muelle y las playas"
+   ],
+   "veio": [
+    "Veyes y el pueblo fantasma",
+    "Al norte por la Cassia, hasta una ciudad etrusca, un pueblo sin habitantes y las murallas de Cesano"
+   ],
+   "dune": [
+    "Pinos y dunas",
+    "Junto al mar, desde el final de la Colombo hasta las playas salvajes de Castel Porziano y Capocotta"
    ]
   }
  },
  "ca": {
   "path": "ca",
   "title": "SimRoma: el joc 3D gratuït a la Roma real",
-  "description": "Explora Roma en 3D gratis al navegador: carrers reals, 16 rutes guiades, moto, metro, tramvia i ala delta, del Colosseu al mar d’Òstia.",
+  "description": "Explora Roma en 3D gratis al navegador: carrers reals, 18 rutes guiades, moto, metro, tramvia i ala delta, del Colosseu al mar d’Òstia.",
   "picture": "El pont amb les estàtues i el castell de Sant’Angelo des del seient d’una moto a SimRoma",
   "heading": "SimRoma, un joc 3D gratuït ambientat a la Roma real",
   "intro": "SimRoma és un joc de navegador en què explores Roma en 3D, des del Colosseu i Sant Pere fins a la Via Àpia, l’EUR i el mar d’Òstia. Els carrers, els edificis i els turons provenen de mapes i aixecaments oberts de la ciutat: pots buscar un carrer que coneixes o tornar al que vas recórrer de vacances. No cal instal·lar res ni pagar res.",
@@ -302,6 +318,14 @@
    "mare": [
     "Òstia, antiga i nova",
     "Del castell i les ruïnes d’Ostia Antica al port, el moll i les platges"
+   ],
+   "veio": [
+    "Veis i el poble fantasma",
+    "Cap al nord per la Cassia, fins a una ciutat etrusca, un poble sense habitants i les muralles de Cesano"
+   ],
+   "dune": [
+    "Pins i dunes",
+    "Vora el mar, des del final de la Colombo fins a les platges salvatges de Castel Porziano i Capocotta"
    ]
   }
  }

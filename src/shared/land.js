@@ -1,39 +1,99 @@
 import * as THREE from 'three';
 import { inside, bounds, crossings } from './ring.js';
 import { listAt } from './lists.js';
+import { reader } from './steps.js';
 /* The lie of the land. Heights stand on a grid 16 m apart, and between them the ground is flat triangles, cut along x-z. Whatever lies on
    the ground is cut along the same lines, so that street, pavement and paint always share one surface.
    Along the sea and in the bed of a river the ground lies on two levels (tools/passes/seafront.py, tools/passes/river.py): below the wall counts a grid of its own, `under`. The squares the wall
    runs through are cut along it, and each piece belongs to one side.
-   Both are kept in whole decimetres, as the files have them, and `under` only where the two grounds differ: they cover the whole city, and the worker has a copy. */
+   Both are kept in whole decimetres, as the files have them, and `under` only where the two grounds differ: they cover the whole city. */
 export const G = 16, TILE = 400;
 /** Whether anything of tile t lies within `reach` of a place, measured along the axes. */
 export const reaches = (t, { x, z }, reach) => Math.abs(t.ox + TILE / 2 - x) <= TILE / 2 + reach && Math.abs(t.oz + TILE / 2 - z) <= TILE / 2 + reach;
-export const land = { rings: [], h: null, nx: 0, nz: 0, x0: 0, z0: 0, load(d) { this.nx = d.nx; this.nz = d.nz; this.x0 = d.x0; this.z0 = d.z0; this.dry = d.dry ?? []; const h = this.h = new Int16Array(d.nx * d.nz); let i = 0; for (let j = 0; j < d.nz; j++) { let v = j ? h[(j - 1) * d.nx] : 0; for (let k = 0; k < d.nx; k++) { v += d.d[i]; h[i++] = v; } } },
+/* The grid is kept in blocks of 16 x 16, and only those a square of the map lies on or near: a city is no rectangle, and a phone should not
+   carry the country round it. `blocks` says where each begins in `h`, or -1. `zone` has a block of its own only where the ground has two levels. */
+const SIDE = 16, NEAR = 8; // points along a block, and round a square
+export const land = {
+  rings: [], h: null, nx: 0, nz: 0, x0: 0, z0: 0, wide: 0, blocks: null, zone: null, past: null,
+  /** `tiles`: the squares of the map, where the file has the ground only round those. */
+  load({ nx, nz, x0, z0, dry = [], d }, tiles = null) {
+    const wide = Math.ceil(nx / SIDE), blocks = new Int32Array(wide * Math.ceil(nz / SIDE));
+    Object.assign(this, { nx, nz, x0, z0, dry, wide, blocks });
+    const n = mark(this, tiles), h = this.h = new Int16Array(n * SIDE * SIDE), next = reader(d, nx);
+    for (let j = 0, first = 0; j < nz; j++) for (let i = 0, v = first; i < nx; i++) {
+      v += next(); if (!i) first = v;
+      const b = blocks[(j >> 4) * wide + (i >> 4)];
+      if (b >= 0) h[b + (j & 15) * SIDE + (i & 15)] = v;
+    }
+  },
+  /** A point of the grid by its number, in decimetres. */
+  at(k) { const i = k % this.nx, j = (k - i) / this.nx, b = this.blocks[(j >> 4) * this.wide + (i >> 4)]; return b < 0 ? 0 : this.h[b + (j & 15) * SIDE + (i & 15)]; },
+  put(k, v) { const i = k % this.nx, j = (k - i) / this.nx, b = this.blocks[(j >> 4) * this.wide + (i >> 4)]; if (b >= 0) this.h[b + (j & 15) * SIDE + (i & 15)] = v; },
+  /** On which level the cell with that number lies: 0 above, 1 below, 2 on the wall between. */
+  level(k) { const i = k % this.nx, j = (k - i) / this.nx, z = this.zone[(j >> 4) * this.wide + (i >> 4)]; return z ? z[(j & 15) * SIDE + (i & 15)] : 0; },
+  mark(k, v) { const i = k % this.nx, j = (k - i) / this.nx; (this.zone[(j >> 4) * this.wide + (i >> 4)] ??= new Uint8Array(SIDE * SIDE))[(j & 15) * SIDE + (i & 15)] = v; },
   /** The two grounds there, one call for each place: `line` is the wall, `ring` holds what lies below it, `up` and `low` the heights that differ. */
   split({ line, ring, up, low }) {
-    const h = this.h, u = this.under ??= new Map(), at = this.nx, zone = this.zone ??= new Uint8Array(h.length); for (const [k, v] of up) { if (!u.has(k)) u.set(k, h[k]); h[k] = v; } for (const [k, v] of low) u.set(k, v);
+    const u = this.under ??= new Map(), at = this.nx; this.zone ??= Array(this.blocks.length).fill(null);
+    for (const [k, v] of up) { if (!u.has(k)) u.set(k, this.at(k)); this.put(k, v); } for (const [k, v] of low) u.set(k, v);
     this.rings.push(ring); this.wall ??= new Map(); const cell = (i, j) => (j - this.z0) * at + i - this.x0;
     const [a, c, b, d] = bounds(ring);
     // a row of squares at a time: a long river has thousands of corners, too many to go through for each square
     for (let j = Math.floor(c / G); j * G < d; j++) {
       const past = crossings(ring, (j + .5) * G);
-      for (let i = Math.floor(a / G), k = 0; i * G < b; i++) { while (k < past.length && past[k] <= (i + .5) * G) k++; if ((past.length - k) % 2) zone[cell(i, j)] = 1; }
+      for (let n = 0; n + 1 < past.length; n += 2) for (let i = Math.max(Math.floor(a / G), Math.ceil(past[n] / G - .5)); (i + .5) * G < past[n + 1]; i++) this.mark(cell(i, j), 1);
     }
     // where the outline passes, a point has to be looked at by itself; only the wall itself is a fold of the ground
-    for (let i = 0, n = ring.length; i < n; i += 2) { const x0 = ring[i], z0 = ring[i + 1], x1 = ring[(i + 2) % n], z1 = ring[(i + 3) % n], m = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 4); for (let k = 0; k <= m; k++) zone[cell(Math.floor((x0 + (x1 - x0) * k / m) / G), Math.floor((z0 + (z1 - z0) * k / m) / G))] = 2; }
+    for (let i = 0, n = ring.length; i < n; i += 2) { const x0 = ring[i], z0 = ring[i + 1], x1 = ring[(i + 2) % n], z1 = ring[(i + 3) % n], m = Math.ceil(Math.hypot(x1 - x0, z1 - z0) * 4); for (let k = 0; k <= m; k++) this.mark(cell(Math.floor((x0 + (x1 - x0) * k / m) / G), Math.floor((z0 + (z1 - z0) * k / m) / G)), 2); }
     for (let i = 0; i + 1 < line.length; i++) { if (!line[i] || !line[i + 1]) continue; /* null: the wall ends, and another begins */ const [x0, z0] = line[i], [x1, z1] = line[i + 1], l = Math.hypot(x1 - x0, z1 - z0), s = [(z1 - z0) / l, -(x1 - x0) / l]; s.push(x0 * s[0] + z0 * s[1], x0, z0, x1, z1); const m = Math.ceil(l * 4); for (let k = 0; k <= m; k++) { const q = cell(Math.floor((x0 + (x1 - x0) * k / m) / G), Math.floor((z0 + (z1 - z0) * k / m) / G)), r = listAt(this.wall, q); if (!r.includes(s)) r.push(s); } }
-  } };
+  },
+  /** The ground of one square and a little round it, for the worker: what `take` makes a land of again. The rings go there by themselves. */
+  piece(ox, oz, margin = 2) {
+    const i0 = Math.floor(ox / G) - margin, j0 = Math.floor(oz / G) - margin, n = TILE / G + 2 * margin + 1, h = new Int16Array(n * n), out = { h, n, x0: i0, z0: j0 };
+    const own = (i, j) => (j + j0 - this.z0) * this.nx + i + i0 - this.x0, inside = (i, j) => i + i0 >= this.x0 && j + j0 >= this.z0 && i + i0 - this.x0 < this.nx && j + j0 - this.z0 < this.nz;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      if (!inside(i, j)) continue;
+      const k = own(i, j), q = j * n + i; h[q] = this.at(k);
+      const level = this.zone ? this.level(k) : 0, low = this.under?.get(k), wall = level === 2 && this.wall.get(k);
+      if (level) (out.zone ??= new Uint8Array(n * n))[q] = level;
+      if (low !== undefined) (out.under ??= new Map()).set(q, low);
+      if (wall) (out.wall ??= new Map()).set(q, wall);
+    }
+    return out;
+  },
+  take({ h, n, x0, z0, zone, under, wall }) {
+    this.load({ nx: n, nz: n, x0, z0, d: new Uint8Array(n * n) });
+    for (let k = 0; k < h.length; k++) this.put(k, h[k]);
+    this.zone = zone ? Array(this.blocks.length).fill(null) : null; zone?.forEach((v, k) => { if (v) this.mark(k, v); });
+    this.under = under ?? new Map(); this.wall = wall ?? new Map();
+  }
+};
+/** Gives a place in `h` to every block that is needed, and says how many there are. */
+function mark({ nx, nz, x0, z0, wide, blocks }, tiles) {
+  blocks.fill(tiles ? -1 : 0);
+  for (const [a, b] of tiles ?? []) {
+    const from = (t, o) => Math.max(0, Math.floor(t * TILE / G) - o - NEAR) >> 4, to = (t, o, n) => Math.min(n - 1, Math.ceil((t + 1) * TILE / G) - o + NEAR) >> 4;
+    for (let j = from(b, z0); j <= to(b, z0, nz); j++) for (let i = from(a, x0); i <= to(a, x0, nx); i++) blocks[j * wide + i] = 0;
+  }
+  let n = 0;
+  for (let k = 0; k < blocks.length; k++) if (blocks[k] === 0) blocks[k] = n++ * SIDE * SIDE;
+  return n;
+}
 const below = (x, z) => land.rings.some(r => inside(r, x, z));
 const cellOf = (x, z) => (Math.floor(z / G) - land.z0) * land.nx + Math.floor(x / G) - land.x0;
+/** 0 off the grid as well: nothing is known of two levels there. */
+const levelAt = (x, z) => { const i = Math.floor(x / G) - land.x0, j = Math.floor(z / G) - land.z0; return i < 0 || j < 0 || i >= land.nx || j >= land.nz ? 0 : land.level(j * land.nx + i); };
 /** Does this place lie below the wall along the sea? */
-export function lower(x, z) { const k = land.zone?.[cellOf(x, z)]; return k === 1 || k === 2 && below(x, z); }
+export function lower(x, z) { const k = land.zone ? levelAt(x, z) : 0; return k === 1 || k === 2 && below(x, z); }
 /** Height of the bare ground. `side` says which of the two grounds is meant, for a point on the wall between them. */
 export function H(x, z, side) {
   const X = x, Z = z;
-  x = x / G - land.x0; z = z / G - land.z0; const i = x < 0 ? 0 : x > land.nx - 2 ? land.nx - 2 : x | 0, j = z < 0 ? 0 : z > land.nz - 2 ? land.nz - 2 : z | 0, a = Math.min(1, Math.max(0, x - i)), b = Math.min(1, Math.max(0, z - j)), k = j * land.nx + i, h = land.h, corner = a >= b ? k + 1 : k + land.nx;
-  let p = h[k], q = h[corner], t = h[k + land.nx + 1];
-  if (land.zone && (side ?? (land.zone[k] === 1 || land.zone[k] === 2 && below(X, Z)))) { const u = land.under; p = u.get(k) ?? p; q = u.get(corner) ?? q; t = u.get(k + land.nx + 1) ?? t; }
+  x = x / G - land.x0; z = z / G - land.z0; const i = x < 0 ? 0 : x > land.nx - 2 ? land.nx - 2 : x | 0, j = z < 0 ? 0 : z > land.nz - 2 ? land.nz - 2 : z | 0, a = Math.min(1, Math.max(0, x - i)), b = Math.min(1, Math.max(0, z - j)), k = j * land.nx + i, corner = a >= b ? k + 1 : k + land.nx;
+  const from = land.blocks[(j >> 4) * land.wide + (i >> 4)]; if (from < 0) return land.past ? land.past(X, Z) : 0;
+  let p, q, t;
+  if ((i & 15) < 15 && (j & 15) < 15) { const h = land.h, o = from + (j & 15) * SIDE + (i & 15); p = h[o]; q = h[a >= b ? o + 1 : o + SIDE]; t = h[o + SIDE + 1]; }
+  else { p = land.at(k); q = land.at(corner); t = land.at(k + land.nx + 1); }
+  if (land.zone && (side ?? lower(X, Z))) { const u = land.under; p = u.get(k) ?? p; q = u.get(corner) ?? q; t = u.get(k + land.nx + 1) ?? t; }
   return (a >= b ? p + a * (q - p) + b * (t - q) : p + b * (q - p) + a * (t - q)) / 10;
 }
 /** What is left and right of the line a·x + b·z = c, both in the order they came. */
@@ -49,7 +109,7 @@ export class Drape {
   /** A piece of one square; where the wall along the sea passes, it falls apart along it. */
   emit(P, off) {
     if (P.length < 6) return; let x = 0, z = 0; const n = P.length / 2; for (let i = 0; i < P.length; i += 2) { x += P[i] / n; z += P[i + 1] / n; } x += this.ox; z += this.oz;
-    const q = land.zone ? cellOf(x, z) : 0, walls = land.zone?.[q] === 2 && land.wall.get(q); if (!walls) return this.lay(P, off, lower(x, z));
+    const walls = land.zone && levelAt(x, z) === 2 && land.wall.get(cellOf(x, z)); if (!walls) return this.lay(P, off, lower(x, z));
     let l = [P]; for (const [a, b, c] of walls) l = l.flatMap(r => r.length < 6 ? [] : cut(r, a, b, c - a * this.ox - b * this.oz));
     for (const r of l) if (r.length > 5) { let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; } this.lay(r, off, lower(x * 2 / r.length + this.ox, z * 2 / r.length + this.oz)); }
   }

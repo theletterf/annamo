@@ -10,6 +10,7 @@ Places are metres in the game's frame. A shape is a list of corners (a ring), or
 import collections as C,json,math,os,sys
 import numpy as np,shapely
 from shapely.geometry import LineString,Point,Polygon,box
+import relief
 from repo import ROOT,world as folder
 from open_bridges import grid,heights as levels
 from tiles import ground_edges,run,tile_of,walls as along
@@ -259,7 +260,7 @@ def move_lane(W,square,street,offset,room,move):
 def lift_roads(W,area):
     """Lifts the roads within `area` [x0, z0, x1, z1] that lie under the ground that tools/passes/harbor.py measured."""
     L=W('heights.json'); nx,nz=L['nx'],L['nz']
-    G=np.array(L['d'][:nx*nz]).reshape(nz,nx); G[:,0]=np.cumsum(G[:,0]); G=np.cumsum(G,1)/10
+    G=relief.grid(L['d'],nx,nz)/10
     for b in W('harbor.json').values():
         for n,v in b['up']: G[n//nx,n%nx]=v/10
     def height(x,z):

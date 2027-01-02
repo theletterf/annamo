@@ -7,7 +7,7 @@ import { ramps, walls } from '../cities/barcelona/drawings/riverPlan.js';
 import { steps, taken } from '../cities/barcelona/drawings/steps.js';
 import { world } from './support.mjs';
 
-land.load(world('heights.json')); const before = Float32Array.from(land.h); land.split(world('seafront.json')); const both = land.rings.length; land.split(world('river.json')); setRiver(world('river.json'));
+land.load(world('heights.json')); const before = Float32Array.from({ length: land.nx * land.nz }, (_, k) => land.at(k)); land.split(world('seafront.json')); const both = land.rings.length; land.split(world('river.json')); setRiver(world('river.json'));
 const middle = river.axis.filter((_, i) => i > 8 && i < river.axis.length - 8);
 
 test('the river has a ground of its own beside that of the waterfront', () => {

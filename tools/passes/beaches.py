@@ -50,8 +50,8 @@ for k,t in TILES.items():
     if 'green' in t: t['green']=[g for g in t['green'] if g[0]!='beach']
 n=0
 for k in near(S):
-    o=origin(k); part=S.intersection(box(*o,*(o+T)))
-    if 'floor' in TILES[k]: part=part.intersection(floor(k))
+    o=origin(k); part=unary_union(polys(S.intersection(box(*o,*(o+T)))))   # without the lines and dots where it only touches
+    if 'floor' in TILES[k]: part=shapely.intersection(part,unary_union(polys(floor(k))),grid_size=.001)
     new=[['beach',corners(p,o)] for p in polys(part.simplify(.05))]
     if resorts.exists() and new:   # nothing grows under it
         TILES[k]['green']=[[c,q] for c,g in TILES[k].get('green',[]) for a in [area(g,o)] for q in ([g] if not a.intersects(part) else [corners(b,o) for b in polys(a.difference(part))])]
@@ -83,7 +83,7 @@ for k in near(S):
             if S.contains(shapely.Point(x,z)): wet.append((kind,round(x),round(z),round(height(x,z)+LIFT-SEA,1)))
 print('standing on the sand:',len(wet),'of them in the water:',[w for w in wet if w[3]<.1])
 if '--write' in sys.argv:
-    squares.save(); Z['d']=steps(h); (W/'heights.json').write_text(dumps(Z))
+    squares.save(); Z['d']=steps(h,Z['d']); (W/'heights.json').write_text(dumps(Z))
     # the paper map, a tint of its own as in build_far.py
     c=json.loads((W/'city.json').read_text())['rect']; PX=pieces.PX
     im=pieces.read_map(W); m=np.zeros(im.shape[:2],np.uint8)
