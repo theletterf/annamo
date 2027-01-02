@@ -149,6 +149,8 @@ def main(argv):
         print('Not there yet:',*(f'  {need}   (for {n})' for n,need in lacking),f'cities/{o.city}/rebuild.toml and the README of the city say where each comes from.',sep='\n'); return 1
     if o.check: print('All that has to be fetched is there.'); return 0
     if book['apart'] and not out: print(f'{o.city} is built in a folder of its own: add --build NEW_DIRECTORY.'); return 1
+    # the steps change the finished map that is there; one that maps.json names has to be fetched first
+    if (Path(ROOT)/'maps.json').exists() and subprocess.run(['node','tools/maps.mjs',o.city],cwd=ROOT).returncode: return 1
     if out:
         if any(out.is_relative_to(Path(ROOT)/d) for d in SOURCES): print('--build: choose a folder outside the sources.'); return 1
         if not record.exists():

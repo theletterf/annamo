@@ -227,7 +227,7 @@ jobs:
         name: Is the game touched?
         id: game
         run: |
-          git diff --quiet HEAD^1 HEAD -- src cities public index.html vite.config.js package.json package-lock.json \
+          git diff --quiet HEAD^1 HEAD -- src cities maps.json public index.html vite.config.js package.json package-lock.json \
             tools/city.mjs tools/assets/models tools/checks/browser.mjs tools/checks/speed_check.mjs tools/checks/speed_table.mjs \
             tools/checks/fps_check.mjs tools/checks/ride_along.mjs ||
             echo "touched=true" >> "$GITHUB_OUTPUT"

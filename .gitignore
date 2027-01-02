@@ -7,3 +7,6 @@ __pycache__
 .cloudflare
 .rondas
 .venv
+# left by tools/maps.mjs: a map half unpacked, and the notes of what was fetched
+/cities/*/public/world.new/
+/cities/*/.map.json
