@@ -12,6 +12,7 @@ const journeys = { async shade() {}, lookAhead() {} };
 
 function setup(more = {}) {
   const $ = page(), said = [], me = { travel: 'scooter', h: 0, x: 0, z: 0 }, trip = { mode: 'ride', view: 0, time: 0 };
+  $('#travel').options = [];
   const game = { below: {}, onboard: { hide() {} }, courier: null, look: {}, camera: { snap() {} }, riding: { forgetTrick() {} }, hints: { hush() {} }, ...more };
   const flight = { clear() {}, descend() { me.roof = null; me.h = 0; }, ascend(site) { me.roof = site; }, near: () => ({ name: 'Tower' }) };
   const way = { stopPilot() {} }, say = (...a) => said.push(a[0]), tiles = { aloft() {} }, aranya = { start() {} };
