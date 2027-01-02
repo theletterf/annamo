@@ -142,7 +142,7 @@ jobs:
           mkdir -p "$(dirname "$sparse")"
           cp .git/info/sparse-checkout "$sparse"
           git -C "$base" checkout --quiet
-          git -c core.quotePath=false diff --no-color HEAD^1 HEAD -- src cities tools ':!cities/*/public' > changes.diff
+          git -c core.quotePath=false diff --no-color HEAD^1 HEAD -- src cities tools ':!cities/*/public/**' > changes.diff
           for of in game tools; do if [ -f "before/$of.info" ]; then mv "before/$of.info" "$([ $of = game ] && echo base || echo base-tools).info"; fi; done
       - name: Complexity
         id: scans
