@@ -19,8 +19,6 @@ export function lampField(tile,lights) {
   return (base,wall=false)=>{
     if(surfaces.has(base)) return surfaces.get(base);
     const mat=brings(base.clone(), tex, ...brought(base));
-    mat.fronts=base.fronts;
-    mat.lamps={tex,wall,TILE,lampLevel,wet};
     mat.customProgramCacheKey=()=>base.customProgramCacheKey()+'-streetlight-'+wall;
     mat.onBeforeCompile=q=>{
       base.onBeforeCompile(q);

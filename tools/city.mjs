@@ -4,6 +4,7 @@ import {cpSync,createReadStream,existsSync,readFileSync,readdirSync,rmSync,statS
 import {extname,join,relative,sep} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {packRoofs,roofGroups,withRoofs} from './roof_tiles.mjs';
+import {reading,readingRow,structured} from './pages.mjs';
 import {REPO} from '../src/shared/repo.js';
 import {deflate,hasMesh,pack} from './assets/models/pack.mjs';
 
@@ -29,12 +30,14 @@ export const outDir=id=>id===HOME ? 'dist' : 'dist-'+id;
 export async function load(id) {
   const from=f=>import(pathToFileURL(join(CITIES,id,f)).href);
   const [facts,site]=await Promise.all([from('facts.js'),from('site.js')]);
-  return {id,facts,site:site.default,credits:readFileSync(join(CITIES,id,'credits.html'),'utf8')};
+  const json=f=>{ const at=join(CITIES,id,f); return existsSync(at) ? JSON.parse(readFileSync(at,'utf8')) : null; };
+  return {id,facts,site:site.default,credits:readFileSync(join(CITIES,id,'credits.html'),'utf8'),pages:json('pages.json'),tours:json('tours.json')?.tours ?? []};
 }
 
 /** index.html with the city's words in it. */
-export function fill(html,{facts,site,credits}) {
-  const words={...site,credits,city:facts.CITY,game:facts.GAME,repo:REPO,bikes:facts.WORDS.bikes,swinger:facts.WORDS.swinger,lizard:facts.WORDS.lizard,dust:facts.WORDS.dust};
+export function fill(html,city) {
+  const {facts,site,credits}=city;
+  const words={...site,credits,reading:readingRow(city),structured:structured(city),city:facts.CITY,game:facts.GAME,repo:REPO,bikes:facts.WORDS.bikes,swinger:facts.WORDS.swinger,lizard:facts.WORDS.lizard,dust:facts.WORDS.dust};
   return html.replace(/\{\{(\w+)\}\}/g,(_,k)=>{
     if(typeof words[k]!=='string') throw Error(`index.html asks for {{${k}}}, which ${facts.CITY} does not have`);
     return words[k];
@@ -87,7 +90,7 @@ async function packed(file) {
 }
 /** In a built city every model becomes a .mesh. */
 async function packModels(out) {
-  for(const dir of ['models','monuments','museums'].map(d=>join(out,d)).filter(existsSync)) for(const f of walk(dir).filter(f=>/\.(json|bin)$/.test(f))) {
+  for(const dir of ['models','monuments','ancient','museums'].map(d=>join(out,d)).filter(existsSync)) for(const f of walk(dir).filter(f=>/\.(json|bin)$/.test(f))) {
     const data=await packed(f); if(!data) continue;
     writeFileSync(f.replace(/\.\w+$/,'.mesh'),data); rmSync(f);
   }
@@ -103,6 +106,12 @@ const quiet=(level,log,tell)=>{ if(!(log.code==='IMPORT_IS_UNDEFINED' && /cities
 async function publishing(env=process.env) {
   if(env.CLOUDFLARE_VITE_FORCE_BUILD_OUTPUT!=='true') return [];
   return [(await import('@cloudflare/vite-plugin')).cloudflare()];
+}
+
+/** The pages of a city: the game, and past.html where its folder has an ancient city (tools/world/build_ancient.py). */
+export function pages(id) {
+  const old=existsSync(join(CITIES,id,'ancient.json'));
+  return {index:join(ROOT,'index.html'),...old && {past:join(ROOT,'past.html')}};
 }
 
 /** The settings of the build for a city. */
@@ -124,7 +133,7 @@ export async function forCity(id) {
         res.end(withRoofs(join(world,'world',name),roofs.get(name)));
       });
       server.middlewares.use(async (req,res,next)=>{
-        const path=/^\/((?:models|monuments|museums)\/[\w/-]+)\.mesh(?:\?|$)/.exec(req.url)?.[1];
+        const path=/^\/((?:models|monuments|ancient|museums)\/[\w/-]+)\.mesh(?:\?|$)/.exec(req.url)?.[1];
         const file=path && [mine,PUBLIC].flatMap(d=>['.json','.bin'].map(e=>join(d,path+e))).find(existsSync);
         if(!file) return next();
         try { res.setHeader('Content-Type','application/octet-stream'); res.end(await packed(file)); } catch(e) { next(e); }
@@ -152,6 +161,7 @@ export async function forCity(id) {
       /* With this page an address that does not exist is answered without running the Worker's code. Without it every probe of a
          bot for /xmlrpc.php and the like reaches the code, and Workers Issues takes them for trouble and sends an email. */
       writeFileSync(join(out,'404.html'),`<!doctype html><meta charset="utf-8"><title>Not found</title><p>Nothing here. <a href="/">${city.facts.GAME}</a>\n`);
+      for(const [name,text] of Object.entries(reading(city))) writeFileSync(join(out,name),text);
       await keepApart(id,out);
     }
   };
@@ -159,6 +169,7 @@ export async function forCity(id) {
     define:{__REPORTS__:JSON.stringify(city.site.reports)},
     plugins:[plugin,...await publishing()],
     resolve:{alias:{'#city/facts':join(dir,'facts.js'),'#city/scenery':join(dir,'scenery.js'),'#city/pitches':join(dir,'pitches.js'),'#city/tex':join(dir,'tex')}},
-    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}}
+    build:{outDir:outDir(id),emptyOutDir:true,copyPublicDir:home,rollupOptions:{onLog:quiet}},
+    environments:{client:{build:{rollupOptions:{input:pages(id)}}}} // the Worker has an entry of its own
   };
 }

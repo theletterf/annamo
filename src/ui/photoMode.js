@@ -13,12 +13,12 @@ const SHOVE = 120; // metres the camera may stray before the streets round the r
 const share = (v, min, max) => Math.log(v / min) / Math.log(max / min); // of a slider that goes by ratios
 const spread = (k, min, max) => min * (max / min) ** k;
 
-export function makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, native, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game) {
+export function makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game) {
   const box = $('#photo'), panel = $('#photoPanel'), shot = $('#photoShot'), stick = $('#photoStick');
   const camera = makePhotoCamera(), focus = { x: 0, y: 0, z: 0, yaw: 0, v: 0 };
   const look = { mode: 'off', stop: 2.8, focus: 8, filter: 'none' };
   // The lens needs the full finishing of the WebGL picture: not the 1990s look, nor the WebGPU preview.
-  const glass = !native && !RETRO && post && 'lens' in post ? makeDepthOfField(renderer, look) : null;
+  const glass = !RETRO && post && 'lens' in post ? makeDepthOfField(renderer, look) : null;
   const held = {}, push = { x: 0, y: 0, up: 0 }, pointers = new Map();
   let was = null, ev = 0, rider = true, moving = false, url = null, file = null, pinch = 0;
   const floor = (x, z, y) => tiles.height(x, z, y);

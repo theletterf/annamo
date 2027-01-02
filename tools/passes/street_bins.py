@@ -8,7 +8,7 @@ A bank stands on the roadway along the kerb, before houses, clear of lanes, junc
 make room for it, three at most. The denser the houses around, the nearer the next bank. What the map has already stays, and no estimate comes near it.
 An estimated container is a row of `things.bins` with a fifth value, 1. May be run again on the finished squares: it lays its own anew, mostly in the same spots. Run it last."""
 from finished import Squares
-from rails import rails
+from tramways import rails
 from repo import known,world
 from things import CAR,LONG,shape
 from tiles import ground_edges,origin,outlines,own_side,poly,run,tile_of,way

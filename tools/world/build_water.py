@@ -4,7 +4,7 @@ CITY=<city> python tools/world/build_water.py DATA...
 
 Every city can take them from OpenStreetMap (ODbL) through Overture: DATA is a folder with water.json and infrastructure.json of
 tools/fetch/fetch_overture.py. Jets are an estimate from the shape of the basin (tools/lib/spouts.py). Fountains that are drawn by hand get none here:
-those of cities/<city>/basins.json and at `drawn_water` in its known.json. water.json holds for each square the kind of every pond in the order of
+those of cities/<city>/basins.json and at `drawn_water` in its known.json. A city by the sea says in known.json, at `coast`, where the sea lies, and gets shore.png too. water.json holds for each square the kind of every pond in the order of
 its file (0 pond, 1 fountain, 2 swimming pool) and its jets. Run it again after every rebuild of the squares.
 A city with a list of its own fountains has a function read(DATA) in cities/<city>/tools/water.py, DATA being the list of arguments, which returns
 (rows of Overture's water.json, [(name, x, z, still)]). This script then does the rest, with the sea and shore.png (tools/lib/coast.py);
@@ -51,6 +51,12 @@ def from_map(data):
     out={}
     for k,i,_ in ponds: out.setdefault(k,{'k':[]})['k'].append(kind[k,i])
     for k,l in jets.items(): out.setdefault(k,{'k':[]})['j']=l
+    coast=known('coast',None)
+    if coast:   # a city by the sea: its harbors, and the shore
+        sea=rows(data,'water'); tiles=dict(each(WORLD)); harbor(sea,[(k,i,g,tiles[k]['pond'][i][1]/10) for k,i,g in ponds],kind)
+        for k,t in tiles.items():
+            if k in out: out[k]['k']=[kind[k,i] for i in range(len(t.get('pond',[])))]
+        out['shore']=shore(Path(WORLD),tiles,sea,[(k,i,g,0) for k,i,g in ponds],kind,coast)
     json.dump(out,open(WORLD+'water.json','w'),separators=(',',':'))
     print(many,'fountains play,',sum(map(len,jets.values())),'jets;',sum(v==2 for v in kind.values()),'swimming pools')
 

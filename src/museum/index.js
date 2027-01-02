@@ -19,8 +19,8 @@ class Museum {
   scene = null; floor = null; noise = null;
   aim = null; // the painting one looks at, as plan.js hangs it
   #here = null; #show = null; #pictures = null; #photos = null; #climb = null; #veil = null; #out = null; #room = null; #news = null; #glow = null; #ray = new THREE.Raycaster();
-  constructor({ renderer, cam, places, load, native }) {
-    Object.assign(this, { renderer, cam, places, load, native });
+  constructor({ renderer, cam, places, load }) {
+    Object.assign(this, { renderer, cam, places, load });
     this.doors = places.map(p => ({ site: p, name: p.name, x: p.post[0], z: p.post[1], front: p.front, look: p.look }));
   }
   get on() { return !!this.#here; }
@@ -41,7 +41,7 @@ class Museum {
     // the frame of the painting one looks at lights up
     this.#glow = new THREE.Mesh(GLOW.square, new THREE.MeshBasicMaterial({ color: '#ffe7a8' })); this.#glow.visible = false; scene.add(this.#glow);
     this.#veil = new THREE.Mesh(new THREE.PlaneGeometry(4, 4), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, depthTest: false })); this.#veil.renderOrder = 9; this.#veil.visible = false; scene.add(this.#veil);
-    this.#out = this.native ? null : screen(this.renderer);
+    this.#out = screen(this.renderer);
   }
   async enter(door) {
     const museum = await this.load(door.site.id); // throws before anything has changed

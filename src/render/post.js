@@ -1,3 +1,4 @@
+import { drawCarPeople } from './carPeople.js';
 import {MOBILE} from '../shared/detail.js';
 import { THREE, clamp } from '../shared/util.js';
 import { behind } from './behind.js';
@@ -8,20 +9,28 @@ import { H } from '../shared/land.js';
 const VS = 'out vec2 vUV; void main(){ vUV=vec2((gl_VertexID<<1)&2,gl_VertexID&2); gl_Position=vec4(vUV*2.-1.,0.,1.); }', HEAD = 'precision highp float; in vec2 vUV; layout(location=0) out highp vec4 o;\n#define uv vUV\n';
 const HALF = THREE.HalfFloatType, L = 'float lum(vec3 c){ return dot(c,vec3(.2126,.7152,.0722)); }\n';
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
-const DEEP = 'uniform highp sampler2D tD; uniform mat4 uInv; vec3 at(vec2 p,float d){ vec4 q=uInv*vec4(p*2.-1.,d*2.-1.,1.); return q.xyz/q.w; }\n';
+const DEEP = 'uniform highp sampler2D tD; uniform mat4 uInv; vec3 at(vec2 p,float d){ vec4 q=uInv*vec4(p*2.-1.,DEPTH,1.); return q.xyz/q.w; }\n';
 
 export function makePost(renderer, scene, cam, hi, sky, wet) {
-  const gl = renderer.getContext(); if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) return null;
+  const native = !!renderer.isWebGPURenderer, can = name => native || !!renderer.getContext().getExtension(name);
+  if (!can('EXT_color_buffer_float') && !can('EXT_color_buffer_half_float')) return null;
   /** Shaders are made for the picture they will draw into: for the screen they would be others. For the whole scene, or for one thing. */
   const shadersFor = (picture, what = scene) => { renderer.setRenderTarget(picture); try { return renderer.compileAsync(what, cam, scene); } finally { renderer.setRenderTarget(null); } };
   if(MOBILE) return mobilePicture(renderer,scene,cam,shadersFor);
   const tri = new THREE.BufferGeometry(); tri.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); tri.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
   const quad = new THREE.Mesh(tri), stage = new THREE.Scene(), eye = new THREE.Camera(); quad.frustumCulled = false; stage.add(quad); stage.matrixWorldAutoUpdate = false;
-  const pass = (fs, uniforms) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: HEAD + fs, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
+  const pass = (fs, uniforms) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: HEAD + fs.replace('DEPTH', native ? 'd' : 'd*2.-1.'), uniforms, depthTest: false, depthWrite: false, toneMapped: false }); // how deep a dot lies goes from 0 to 1 in WebGPU, from -1 in WebGL
   const run = (m, to) => { quad.material = m; renderer.setRenderTarget(to); renderer.render(stage, eye); };
+  /** The film's colors are the screen's own. WebGPU would otherwise do them over. */
+  const show = m => {
+    const { outputColorSpace, toneMapping } = renderer;
+    if (native) Object.assign(renderer, { outputColorSpace: THREE.LinearSRGBColorSpace, toneMapping: THREE.NoToneMapping });
+    run(m, null);
+    if (native) Object.assign(renderer, { outputColorSpace, toneMapping });
+  };
   const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: HALF, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
   // The occlusion and blur passes store visibility and depth, both half floats.
-  const aoFormat = gl.getExtension('EXT_color_buffer_float') ? THREE.RGFormat : THREE.RGBAFormat;
+  const aoFormat = can('EXT_color_buffer_float') ? THREE.RGFormat : THREE.RGBAFormat;
   const occlusion = (w, h) => rt(w / 2, h / 2, { format: aoFormat });
   const v2 = () => ({ value: new THREE.Vector2() }), m4 = () => ({ value: new THREE.Matrix4() }), T = () => ({ value: null }), F = (v = 0) => ({ value: v });
 
@@ -93,7 +102,8 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
 
   let w = 0, h = 0, main, laid, past = [], shade = [], chain = [], back = [], eyes = [rt(1, 1), rt(1, 1)], n = 0, k = 0, still = 0; const V = new THREE.Vector2(), VP = new THREE.Matrix4(), was = new THREE.Matrix4(), me0 = { x: 0, y: 0, z: 0, yaw: 0 }, A = new THREE.Matrix4(), B = new THREE.Matrix4(), seen = new THREE.Vector3(); let fov = 0;
   const drop = () => { for (const r of [main, laid, ...past, ...shade, ...chain, ...back]) r?.dispose(); };
-  const fit = () => { renderer.getDrawingBufferSize(V); if (V.x === w && V.y === h) return; drop(); w = V.x; h = V.y; const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); main = rt(w, h, { samples: 2, depthBuffer: true, depthTexture }); laid = rt(w, h); past = hi ? [rt(w, h), rt(w, h)] : []; shade = hi ? [occlusion(w, h), occlusion(w, h)] : []; chain = []; back = []; for (let a = w / 2, b = h / 2, i = 0; i < 6 && b > 6; i++, a /= 2, b /= 2) { chain.push(rt(a, b)); back.push(rt(a, b)); } n = 0; };
+  // WebGPU knows one look to a dot or four, nothing in between. With one alone the railings would be solid: their bars are a matter of how many looks they take.
+  const fit = () => { renderer.getDrawingBufferSize(V); if (V.x === w && V.y === h) return; drop(); w = V.x; h = V.y; const depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); main = rt(w, h, { samples: native ? 4 : 2, depthBuffer: true, depthTexture }); laid = rt(w, h); past = hi ? [rt(w, h), rt(w, h)] : []; shade = hi ? [occlusion(w, h), occlusion(w, h)] : []; chain = []; back = []; for (let a = w / 2, b = h / 2, i = 0; i < 6 && b > 6; i++, a /= 2, b /= 2) { chain.push(rt(a, b)); back.push(rt(a, b)); } n = 0; };
   return {
     /** Photo mode puts its lens here (depthOfField.js), and how much brighter or darker it wants the picture. */
     lens: null, gain: 1,
@@ -106,7 +116,7 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
       fit(); const u = m => m.uniforms, jump = seen.distanceTo(cam.position) > 9 + 60 * dt || Math.abs(cam.fov - fov) > 9; if (jump) n = 0; seen.copy(cam.position); fov = cam.fov; k++;
       cam.updateMatrixWorld(); VP.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const inv = A.copy(cam.projectionMatrixInverse);
       if (hi) { const i = k % 8 + 1; cam.setViewOffset(w, h, halton(i, 2) - .5, halton(i, 3) - .5, w, h); }
-      renderer.setRenderTarget(main); renderer.clear(); renderer.render(scene, cam); if (hi) cam.clearViewOffset();
+      renderer.setRenderTarget(main); drawCarPeople(renderer, scene, cam); renderer.clear(); renderer.render(scene, cam); if (hi) cam.clearViewOffset();
       const D = main.depthTexture;
       if (hi) { const q = u(ao); q.tD.value = D; q.uInv.value.copy(inv); q.uPx.value.set(1 / w, 1 / h); q.uT.value = k % 16; q.uK.value = .5 / Math.tan(cam.fov * Math.PI / 360); run(ao, shade[0]); const b = u(blur); b.tA.value = shade[0].texture; b.uD.value.set(2 / w, 0); run(blur, shade[1]); b.tA.value = shade[1].texture; b.uD.value.set(0, 2 / h); run(blur, shade[0]); }
       { const q = u(lay); q.uProj.value.copy(cam.projectionMatrix); q.tB.value = chain[Math.min(1, chain.length - 1)].texture; q.tC.value = main.texture; q.tD.value = D; q.tA.value = hi ? shade[0].texture : null; q.uAO.value = hi ? this.tune.shade : 0; q.uInv.value.copy(inv); q.uCam.value.copy(cam.matrixWorld); q.uSun.value.copy(sky.dir); q.uAir.value.copy(sky.air); run(lay, laid); }
@@ -117,7 +127,7 @@ export function makePost(renderer, scene, cam, hi, sky, wet) {
       if (this.lens) out = this.lens.apply(out.texture, D, w, h, cam);
       { const q = u(down); let src = out; q.uCap.value = 40; chain.forEach(c => { q.tA.value = src.texture; q.uPx.value.set(1 / src.width, 1 / src.height); run(down, c); src = c; q.uCap.value = 1e3; }); const p = u(up); let low = chain[chain.length - 1]; for (let i = chain.length - 2; i >= 0; i--) { p.tA.value = low.texture; p.tB.value = chain[i].texture; p.uPx.value.set(1 / low.width, 1 / low.height); run(up, back[i]); low = back[i]; }
         const m = u(meter); m.tA.value = chain[Math.min(3, chain.length - 1)].texture; m.tO.value = eyes[0].texture; m.uRate.value = still++ < 2 ? 1 : 1 - Math.exp(-dt * 1.6); m.uRange.value.set(.28 - night * night * .195, .7, 2.6 + (1 - night) * night * 4); run(meter, eyes[1]); eyes.reverse();
-        const f = u(film); f.tC.value = out.texture; f.tB.value = low.texture; f.tE.value = eyes[0].texture; f.uPx.value.set(1 / w, 1 / h); f.uGlare.value = (.045 + night * .05) * this.tune.glare; f.uSharp.value = (hi ? .55 : 0) * this.tune.sharpen; f.uT.value = k % 97; f.uGain.value = this.gain * this.tune.exposure; run(film, null); }
+        const f = u(film); f.tC.value = out.texture; f.tB.value = low.texture; f.tE.value = eyes[0].texture; f.uPx.value.set(1 / w, 1 / h); f.uGlare.value = (.045 + night * .05) * this.tune.glare; f.uSharp.value = (hi ? .55 : 0) * this.tune.sharpen; f.uT.value = k % 97; f.uGain.value = this.gain * this.tune.exposure; show(film); }
     } };
 }
 
@@ -231,6 +241,7 @@ function mobilePicture(renderer,scene,cam,shadersFor){
         city.dispose();
       }
       renderer.setRenderTarget(city);
+      drawCarPeople(renderer, scene, cam);
       behind.begin(cam,H(cam.position.x,cam.position.z));
       renderer.render(scene,cam);
       behind.end();

@@ -10,9 +10,10 @@ import * as entrypoint from './worker/report.js' with { type: 'cf-worker' };
 export default defineConfig(async () => {
   const { id, site } = await load(chosen());
   if (!site.worker) throw new Error(`${id} has no Worker: cities/${id}/site.js does not name one.`);
-  // With a domain of its own the game has no second address at workers.dev. Only its previews do. The domains are not
-  // handed over: they were attached once in the Cloudflare account and stay, and setting them would take a stronger token.
-  const address = site.domains?.length ? { workersDev: false, previewUrls: true } : {};
+  // With a domain of its own the game has no second address at workers.dev, unless site.js keeps the old one (`workersDev`).
+  // Only its previews do. The domains are not handed over: they were attached once in the Cloudflare account and stay, and
+  // setting them would take a stronger token.
+  const address = site.domains?.length ? { workersDev: !!site.workersDev, previewUrls: true } : {};
   // Workers Issues groups what worker/report.js writes. No log of each request: nobody needs to know who came.
   const observability = { issues: { enabled: true }, logs: { enabled: true, invocationLogs: false } };
   // The code runs for /report alone: any other address is a file, or the 404.html that tools/city.mjs writes.

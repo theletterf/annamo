@@ -14,10 +14,22 @@ export function oneColor(r, g, b, a = 1) {
 }
 /** A texture that shows `stand` until `url` is here. Those with the lowest `order` come first. `packed`: there is a .ktx2 of it too.
     `size`: make it this many dots a side, for a square picture that a phone can do with smaller. */
-export function later(url, stand, order = 1, packed = false, size = 0) {
-  const t = new THREE.Texture(stand); t.needsUpdate = true;
-  queue.push({ t, url, order, packed, size }); next();
-  return t;
+export function later(url, stand, order = 1, packed = false, size = 0) { const t = plain(stand); bringTo(t, url, order, packed, size); return t; }
+/** Only the stand-in, for a picture that may be wanted one day: `bringTo` then brings it. */
+export function plain(stand) { const t = new THREE.Texture(stand); t.needsUpdate = true; return t; }
+export function bringTo(t, url, order = 1, packed = false, size = 0) { queue.push({ t, url, order, packed, size }); next(); }
+/** The ground and the rooftops share a uniform for each aerial photograph.
+    On a WebGPU ride an existing bind group can still reference the thumbnail.
+    Upload into a separate texture, then switch the uniform in one step. The
+    old thumbnail stays valid for cached bindings (at most one per piece). */
+export function bringPhoto(uniform, url, order, packed) {
+  if (!gpu?.isWebGPURenderer) return bringTo(uniform.value, url, order, packed);
+  const t = new THREE.Texture();
+  t.anisotropy = uniform.value.anisotropy;
+  t.colorSpace = uniform.value.colorSpace;
+  t.name = url;
+  queue.push({ t, url, order, packed, uniform });
+  next();
 }
 /** What the start waits for has been loaded: the line is free for the rest. Without a `renderer` nothing comes as KTX2. On a slow line
     (`narrow`) the rest waits until one can ride, and then comes one by one, to leave room for the streets ahead. */
@@ -47,8 +59,16 @@ async function unpack(t, url) {
     return true;
   } catch (e) { console.warn(`${url} comes unpacked: ${e?.message ?? e}`); packs = null; return false; }
 }
-async function bring({ t, url, packed, size }) {
-  if (packed && packs && await unpack(t, url)) return;
+async function bring(item) {
+  const { t, url, packed, size, uniform } = item;
+  const ready = await load(t, url, packed, size);
+  if (ready && uniform) {
+    uniform.value = t;
+    for (const material of uniform.materials) material.dispose();
+  }
+}
+async function load(t, url, packed, size) {
+  if (packed && packs && await unpack(t, url)) return true;
   for (let n = 1; ; n++) try {
     const r = await fetch(url, { priority: 'low' }); if (!r.ok) throw Error(r.status);
     // Turned and unpacked here, away from the frames, because the graphics card takes a bitmap as it is.
@@ -58,7 +78,7 @@ async function bring({ t, url, packed, size }) {
     t.image = im; t.flipY = false; t.needsUpdate = true;
     t.onUpdate = () => { im.close(); t.onUpdate = null; };
     if (riding) gpu?.initTexture(t);
-    return;
+    return true;
   } catch (e) {
     if (n === TRIES) { console.warn(`${url} is unavailable: ${e.message}`); return; } // its stand-in stays
     await new Promise(ok => setTimeout(ok, 1500 * n));

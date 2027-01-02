@@ -8,7 +8,7 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 import frame as G, heights
 from scipy.spatial import cKDTree
 D,OV,W=sys.argv[1:4]; T=G.TILE; land=unary_union([box(i*T,j*T,i*T+T,j*T+T) for i,j in json.load(open(W+'/plan.json'))['tiles']]); gr=heights.Ground(W+'/heights.npz')
-EAST=land.intersection(unary_union([box(4300,-9600,17200,14000),box(0,-6400,4300,-4000)])); PLACE=unary_union([EAST,land.intersection(unary_union([box(-8000,-9600,-4800,16400),box(-4800,4000,-1600,16400),box(-2400,10400,4300,16400),box(-4800,-9600,4300,-4400)])),land.intersection(box(-1600,6400,3200,10400)).difference(box(2200,6380,2360,6520))])   # without the ramps of a car park at the Grotta Perfetta
+EAST=land.intersection(unary_union([box(4300,-9600,17200,14000),box(0,-6400,4300,-4000)])); PLACE=unary_union([EAST,land.intersection(unary_union([box(-8000,-9600,-4800,16400),box(-4800,4000,-1600,16400),box(-19600,11200,-8000,24000),box(-2400,10400,4300,16400),box(-4800,-9600,4300,-4400)])),land.intersection(box(-1600,6400,3200,10400)).difference(box(2200,6380,2360,6520))])   # without the ramps of a car park at the Grotta Perfetta
 x0,z0,x1,z1=PLACE.bounds; c=np.array([G.utm(x,z) for x in(x0-100,x1+100) for z in(z0-100,z1+100)]); BB=(*c.min(0),*c.max(0))
 polys=lambda g:[g] if g.geom_type=='Polygon' else [p for q in getattr(g,'geoms',[]) for p in polys(q)]
 def layer(n):
@@ -64,9 +64,9 @@ if len(sys.argv)>4:
     up=unary_union([Polygon(np.reshape(d[0],(-1,3))[:,:2]).buffer(1) for d in decks]); shapely.prepare(up); gone=0
     ring=lambda a,o:np.cumsum(np.reshape(a,(-1,2)),0)/10+o; of=lambda q:[int(k)*T for k in q.split('_')]
     files={f:json.load(open(f)) for f in glob.glob(sys.argv[4]+'/[-0-9]*_*.json')}; tiles=[(f,of(q),v) for f,t in files.items() for q,v in t.items() if isinstance(v,dict) and box(*of(q),*np.add(of(q),T)).dwithin(up,T)]
-    kerbs=unary_union([shapely.make_valid(Polygon(ring(p[0],q),[ring(h,q) for h in p[1:]])) for _,q,v in tiles for p in v.get('raised',[])])   # a street under a viaduct has its roadway and stays
+    kerbs=shapely.STRtree([shapely.make_valid(Polygon(ring(p[0],q),[ring(h,q) for h in p[1:]])) for _,q,v in tiles for p in v.get('raised',[])]); paved=lambda l: l.intersection(unary_union(kerbs.geometries[kerbs.query(l,predicate='intersects')])).length   # a street under a viaduct has its roadway and stays
     for f,q,v in tiles:
-        keep=[e for e in v.get('edges',[]) for l in [LineString(ring(e[5],q))] if l.intersection(up).length<.6*l.length or l.intersection(kerbs).length<.4*l.length]
+        keep=[e for e in v.get('edges',[]) for l in [LineString(ring(e[5],q))] if l.intersection(up).length<.6*l.length or paved(l)<.4*l.length]
         if len(keep)<len(v.get('edges',[])): gone+=len(v['edges'])-len(keep); v['edges']=keep; json.dump(files[f],open(f,'w'),ensure_ascii=False,separators=(',',':'))
     ways=unary_union([LineString(ring(e[5],q)) for _,q,v in tiles for e in v.get('edges',[])]).buffer(2.8); shapely.prepare(ways); o['pillars']=[p for p in pillars if not shapely.contains_xy(ways,p[0],p[1])]; json.dump(o,open(P,'w'),separators=(',',':')); shutil.copy(P,os.path.join(HERE,'..','river.json'))
     print('streets taken off the ground',gone,'pillars out of the way of the others',len(pillars)-len(o['pillars']))

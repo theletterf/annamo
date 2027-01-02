@@ -68,12 +68,10 @@ export function leftHand(w, pose, phase) {
 export function dogs(scene, tiles, ground, hi) {
   const cap = hi ? 110 : 54, reach = hi ? 78 : 48, group = new THREE.Group(); scene.add(group);
   const mat = paintBy(rig, { roughness: .88 }), dark = paintBy(rig, null, true); for (const m of [mat, dark]) { const f = m.onBeforeCompile; m.onBeforeCompile = q => { f(q); q.uniforms.uWag = wind; }; }
-  mat.creature='dog'; mat.wag=wind;
   const kinds = BREEDS.map(b => { const g = build(b), o = herd(g, mat, cap); o.customDepthMaterial = dark; o.castShadow = hi; group.add(o); return o; });
   const lead = new THREE.CylinderGeometry(.0065, .0065, 1, 4, 8, true).translate(0, .5, 0); lead.deleteAttribute('uv'); lead.setAttribute('color', new THREE.BufferAttribute(new Float32Array(lead.attributes.position.count * 3).fill(1), 3));
   for (const [k, n] of [['iA', 3], ['iB', 3], ['iS', 1]]) lead.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(cap * n), n).setUsage(THREE.DynamicDrawUsage));
   const cords = new THREE.InstancedMesh(lead, paintBy(cord, { roughness: .7 }), cap); cords.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); cords.frustumCulled = false; cords.count = 0; cords.visible = false; group.add(cords); { const I = new THREE.Matrix4(); for (let i = 0; i < cap; i++) cords.setMatrixAt(i, I); }
-  cords.material.creature='lead';
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(), neck = new THREE.Vector3(), runs = new Map(); let X = 0, Z = 0, total = 0;
   const tint = d => C.set(pick(BREEDS[d.breed].coats, d.tone));
   const breedOf = r => r < .27 ? 0 : r < .4 ? 1 : r < .65 ? 2 : r < .82 ? 3 : 4;

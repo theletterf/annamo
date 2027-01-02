@@ -61,7 +61,6 @@ const lively = ['#include <dithering_fragment>', `#include <dithering_fragment>
   gl_FragColor.a=1.+clamp(.35+vGo,0.,1.)*(1.-smoothstep(12.,55.,length(vViewPosition)));`];
 /** Moves a material, and its shadow with it. `more` changes the shader further. */
 export function sway(mat, part, { leaves = 0, more } = {}) {
-  mat.sway = { wind, wet, part, DIR, GUST };
   mat.onBeforeCompile = q => {
     blow(q, part);
     if (part !== 'stem') {

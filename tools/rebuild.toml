@@ -85,6 +85,12 @@ name = "lists"
 about = "shops, public buildings and what the city dresses its streets with"
 
 [[step]]
+name = "beaches"
+about = "sand on the beaches, and the ground under it runs down into the sea"
+data = true
+run = "python tools/passes/beaches.py {ov}/land.json --write"
+
+[[step]]
 name = "tours"
 about = "guided tours"
 data = true
@@ -167,6 +173,10 @@ name = "structures"
 about = "doubtful little blocks go, open roofs become canopies"
 data = true
 run = "python tools/passes/small_structures.py {ov}/building.json --write"
+
+[[step]]
+name = "ruins"
+about = "walls without a roof, from a plan of the excavations"
 
 [[step]]
 name = "stops"

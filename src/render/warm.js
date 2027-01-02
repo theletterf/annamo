@@ -87,22 +87,7 @@ export function* warm(renderer, root, sent, shaders, mobile = false) {
     if (mobile ? pixels >= 131072 : w*h > 2e5) { pixels = 0; yield 1; }
     else if (mobile) yield;
   }
-  if(renderer.isWebGPURenderer){
-    // Three derives the tangent frame from geometry UVs. The WebGL shader
-    // supplies these in the vertex stage, so the survey itself has none.
-    root.traverse(o=>{
-      const g=o.geometry, paving=o.material?.userData?.paving;
-      if(!paving || !g || g.hasAttribute('uv')) return;
-      const p=g.getAttribute('position'), [c,s]=paving;
-      const uv=new THREE.BufferAttribute(new Float32Array(p.count*2),2);
-      for(let i=0;i<p.count;i++){
-        const x=p.getX(i),z=p.getZ(i);
-        uv.setXY(i,c*x+s*z,c*z-s*x);
-      }
-      g.setAttribute('uv',uv);
-    });
-    return;
-  }
+  if (renderer.isWebGPURenderer) return;
   let batch = [], n = 0; const seen = new Set();
   const all = []; root.traverse(o => { if (o.isMesh && o.geometry.attributes.position && !o.isSkinnedMesh) all.push(o); });
   for (const o of all) {

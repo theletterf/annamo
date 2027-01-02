@@ -1,3 +1,5 @@
+import { drawPast } from './pastMap.js';
+import { dates } from '../history/plans.js';
 import { TRAM } from '#city/facts';
 import { paintCave } from './caveMap.js';
 import { siteOf } from './mapSearch.js';
@@ -5,22 +7,39 @@ import { arrow, dot, metroMark, museumMark, pinMark, short, siteMark, starMark, 
 /* Draws the big map: the sheets, and on them the way ridden, names, stations, landmarks, tours and pins. */
 export class MapPainter {
   /** What can be tapped, as [x, y, what] in pixels: stations, landmarks, stops of the tour shown, places below ground. */
-  marks = []; finds = []; stops = []; sites = [];
+  marks = []; finds = []; stops = []; sites = []; olds = [];
   /** `map` is the BigMap, whose state is drawn. */
   constructor(map) { Object.assign(this, { map, view: map.view, g: map.g, city: map.city, stations: map.stations }); }
   paint() {
     const { g, view, map } = this; if (g.isContextLost?.()) return;
     if (map.plan) return paintCave(g, view, map.plan, map.me);
     this.r = view.ratio; this.far = view.k < .42 * this.r; this.captions = [];
-    this.ground(); this.trail(); if (map.shown) wayLine(g, map.shown.legs, (x, z) => view.scr(x, z), 4.5 * this.r);
+    this.ground(); this.past(); this.trail(); if (map.shown) wayLine(g, map.shown.legs, (x, z) => view.scr(x, z), 4.5 * this.r);
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
     if (!this.far) this.streets(); if (view.k < 1.1 * this.r) this.hoods();
-    this.docks(); this.metro(); this.landmarks(); this.underground(); this.launches(); this.tour(); this.pins(); this.rider();
+    this.docks(); this.metro(); this.landmarks(); this.underground(); this.launches(); this.pastNames(); this.tour(); this.pins(); this.rider();
   }
   ground() {
     const { g, view, city: { rect } } = this, { width: W, height: H } = view.cv, [a, b] = view.scr(rect[2], rect[3]);
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#8fc0cf'; g.fillRect(0, 0, W, H); g.fillStyle = '#eae6da'; g.fillRect(0, 0, Math.min(a, W), Math.min(b, H));
     this.map.sheets.draw();
+  }
+  /** What stood here in the time one travels to. */
+  past() {
+    const { g, r, view, map } = this, past = map.past?.(); if (!past) return;
+    const { k } = view, [x, y] = view.scr(0, 0);
+    g.save(); g.translate(x, y); g.scale(k, k);
+    drawPast(g, past, 0, 0, .8 * r / k, (a, b, size) => { const [p, q] = view.scr(a + size / 2, b + size / 2); return view.sees(p, q, size * k); });
+    g.restore();
+  }
+  pastNames() {
+    const { g, r, view, map, far } = this, past = map.past?.(), out = this.olds = []; if (!past) return;
+    for (const p of past.places) {
+      const [x, y] = view.scr(p.x, p.z); if (!view.sees(x, y, 20)) continue;
+      g.fillStyle = '#6d2413'; dot(g, x, y, (far ? 3.5 : 5) * r); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * r; g.stroke();
+      out.push([x, y, { name: p.name, x: p.x, z: p.z, kind: 'past', sub: dates(p) }]);
+      if (!far) this.caption(p.name, x, y, [-14, 14, -28], 3.6, 12.5, '#6d2413');
+    }
   }
   /** Ridden trail breadcrumb line. */
   trail() {

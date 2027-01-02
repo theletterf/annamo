@@ -71,8 +71,8 @@ export function buildSky(scene, renderer, hi) {
     }`.replace('c,1.); #', 'c,1.);\n#') });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(4000, 32, 20), sm); dome.renderOrder = 1000; /* last, at the very back: only where nothing stands before it */ dome.frustumCulled = false; scene.add(dome);
   if (brine) dressSea(brine, U, hi); lightWater(U, hi); const waves = buildWaves(scene, U, hi);
-  const probe = renderer.isWebGPURenderer ? renderer.rearView(renderer,scene,hi) : new Probe(renderer, scene, hi); probe.dome = dome;
-  const { sun, follow } = daylight(scene, hi && !renderer.isWebGPURenderer);
+  const probe = renderer.isWebGPURenderer ? renderer.streetProbe(scene,hi) : new Probe(renderer, scene, hi); probe.dome = dome;
+  const { sun, follow } = daylight(scene, hi, renderer.isWebGPURenderer); probe.suns = [sun, sun.userData.inset].filter(Boolean);
   const fill = new THREE.HemisphereLight('#cfe0ff', '#8a7a64', .4); scene.add(fill); scene.fog = new THREE.FogExp2('#b9c8d6', .00062);
   const dir = new THREE.Vector3(), day = new THREE.Color(.61, .71, .86), eve = new THREE.Color(.74, .45, .28), ngt = new THREE.Color('#141a28'), air = new THREE.Color(), DUSK = new THREE.Color('#ff9a4d'), MOON_AIR = new THREE.Color('#6f8cc4'), E9 = Math.log(1.01 / 90), GREY = new THREE.Color(), SKY = new THREE.Color(), LEAD = new THREE.Color(.47, .51, .56), SLATE = new THREE.Color(.07, .086, .1), SOOT = new THREE.Color(.02, .021, .027), CITY = new THREE.Color(.034, .031, .034), OCHRE = new THREE.Color(), SAND = new THREE.Color(.6, .34, .14), EMBER = new THREE.Color(.55, .17, .045), LAMPLIT = new THREE.Color(.07, .034, .016), AMBER = new THREE.Color(1, .5, .18), SIFTED = new THREE.Color(1, .66, .36);
   let fillBase = .4;
@@ -93,5 +93,5 @@ export function buildSky(scene, renderer, hi) {
     if (dust) { sun.color.lerp(AMBER, (up ? .85 : .5) * dust); sun.intensity *= 1 - (up ? .55 : .4) * dust; air.lerp(OCHRE.copy(air).multiply(SIFTED), dust); fill.color.lerp(AMBER, .25 * d * dust); fill.intensity += .2 * d * dust; }
     fillBase = fill.intensity; toneWater(U.haze.value, air, d, cloud, night.value);
     return v;
-  }, /** The debug panel's factor on the haze. */ thickness: 1, follow(p, cam, ahead = [0, 0], up = 0, edge = Infinity, open = 1) { dome.position.copy(cam); fill.intensity = fillBase + (renderer.isWebGPURenderer ? .2+U.day.value*1.65 : 0) + wet.uFlash.value * (.28 + 1.9 * wet.uStorm.value); scene.fog.density = Math.min(.00096 - .00065 * clamp((cam.y - p.y - 30) / 250), haze(up, edge)) * open * (1 + 1.9 * this.cloud + .24*U.gold.value*(1-this.cloud) + 1.3 * this.dust) * this.thickness; follow(p, dir, ahead); } };
+  }, /** The debug panel's factor on the haze. */ thickness: 1, follow(p, cam, ahead = [0, 0], up = 0, edge = Infinity, open = 1) { dome.position.copy(cam); fill.intensity = fillBase + wet.uFlash.value * (.28 + 1.9 * wet.uStorm.value); scene.fog.density = Math.min(.00096 - .00065 * clamp((cam.y - p.y - 30) / 250), haze(up, edge)) * open * (1 + 1.9 * this.cloud + .24*U.gold.value*(1-this.cloud) + 1.3 * this.dust) * this.thickness; follow(p, dir, ahead); } };
 }

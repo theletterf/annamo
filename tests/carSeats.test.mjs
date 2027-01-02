@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import * as THREE from 'three';
-import {cabinOf,PLATES} from '../src/traffic/carSeats.js';
+import {cabinOf,PLATES,sedanGlass} from '../src/traffic/carSeats.js';
 
 const bytes=(s,T)=>new T(Uint8Array.from(Buffer.from(s,'base64')).buffer);
 const near=name=>{
@@ -37,4 +37,24 @@ test('Cars keep off the bike lane separators',()=>{
       if(lanes.some(([a,b,dx,dz,l])=>{ const u=(x-a)*dx+(z-b)*dz; return u>=0 && u<=l && Math.abs((x-a)*dz-(z-b)*dx)<9; })) bad++; } }
   }
   assert.ok(all>30500,`${all} separators`); assert.equal(bad,0);
+});
+
+test('Taxi side panes show the driver but the door, pillar and roof stay opaque',()=>{
+  const {d,g}=near('sedan');
+  g.setIndex(new THREE.BufferAttribute(bytes(d.lods[0][0].i,Uint16Array),1));
+  const mesh=new THREE.Mesh(g,new THREE.MeshBasicMaterial({side:THREE.DoubleSide}));
+  const mt=g.attributes.mt;
+  sedanGlass(g);
+  for(const side of [-1,1]){
+    const glass=(y,z)=>{
+      const ray=new THREE.Raycaster(new THREE.Vector3(side*3,y,z),new THREE.Vector3(-side,0,0));
+      const {a,b,c}=ray.intersectObject(mesh)[0].face;
+      return [a,b,c].every(i=>mt.array[i*4+1]===10 && !mt.getX(i) && !mt.getZ(i) && !mt.getW(i));
+    };
+    assert.ok(glass(1.19,-.25),'head');
+    assert.ok(glass(1.06,-.25),'shoulders');
+    assert.ok(!glass(.9,-.25),'door');
+    assert.ok(!glass(1.1,.22),'pillar');
+    assert.ok(!glass(1.36,-.25),'roof');
+  }
 });

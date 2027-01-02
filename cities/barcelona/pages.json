@@ -1,0 +1,200 @@
+{
+ "en": {
+  "path": "about",
+  "title": "SimBarna: a free 3D game set in the real Barcelona",
+  "description": "What is in SimBarna: the real streets of Barcelona in 3D, 7 guided tours, bikes, scooters, metro, trams and a hang glider. Free, in your browser.",
+  "picture": "A rider on a mint green scooter at a street corner in front of the Sagrada Família, as seen in the game",
+  "heading": "SimBarna, a free 3D game set in the real Barcelona",
+  "intro": "SimBarna is a browser game in which you explore Barcelona in 3D, from the Sagrada Família and the Gothic quarter to Montjuïc, the Collserola hills and the beaches. The map goes on beyond the city, to Badalona, L’Hospitalet and other towns around it. Streets, buildings and hills come from open maps and surveys, so you can look for your own street, or ride one you walked on holiday. There is nothing to install and nothing to pay.",
+  "play": "Play SimBarna",
+  "headings": {
+   "move": "Ways to get around",
+   "tours": "Guided tours of Barcelona",
+   "more": "More to do",
+   "need": "What you need",
+   "source": "Where the city comes from"
+  },
+  "move": "Ride a scooter or a bicycle, drive a small car, walk, or board the metro, trams and buses. From above, take a hang glider or a camera drone. The weather and the time of day are yours to change.",
+  "guide": "Each tour leads you from stop to stop. An autopilot can do the riding while you look around.",
+  "more": [
+   "Deliver parcels across town as a courier, before the time runs out.",
+   "Run the Barcelona marathon, stage by stage, on closed streets.",
+   "Follow the honking through empty streets until you find the last van.",
+   "Get away from the zombies, when everybody on foot is after you.",
+   "Take pictures in photo mode."
+  ],
+  "need": "A recent browser on a computer, phone or tablet. You can play with a keyboard, a touch screen or a gamepad. The game’s menus are in English.",
+  "source": "The map is made from open data of Ajuntament de Barcelona and Institut Cartogràfic i Geològic de Catalunya, OpenStreetMap and the Overture Maps Foundation. The full list of sources is in the game, in the menu under About. SimBarna is an independent project with no affiliation to the City of Barcelona, the transport operators or the Basilica. The <a href=\"{{repo}}\">source code</a> is open."
+ },
+ "ca": {
+  "path": "ca",
+  "title": "SimBarna: el joc 3D gratuït a la Barcelona real",
+  "description": "Explora Barcelona en 3D gratis al navegador: carrers reals, 7 rutes guiades, bici, moto, metro, tramvia i ala delta, de Collserola al mar.",
+  "picture": "Una moto verd menta en una cantonada davant de la Sagrada Família, a SimBarna",
+  "heading": "SimBarna, un joc 3D gratuït ambientat a la Barcelona real",
+  "intro": "SimBarna és un joc de navegador en què explores Barcelona en 3D, des de la Sagrada Família i el Barri Gòtic fins a Montjuïc, Collserola i les platges. El mapa continua més enllà de la ciutat, a Badalona, l’Hospitalet i altres municipis del voltant. Els carrers, els edificis i els turons provenen de mapes i aixecaments oberts: pots buscar el teu carrer o tornar al barri on vas créixer. No cal instal·lar res ni pagar res.",
+  "play": "Juga a SimBarna",
+  "headings": {
+   "move": "Com moure’s",
+   "tours": "Rutes guiades per Barcelona",
+   "more": "Més coses per fer",
+   "need": "Què necessites",
+   "source": "D’on surt la ciutat"
+  },
+  "move": "En moto, en bicicleta, en un cotxe petit, a peu, o en metro, tramvia i autobús. Des de dalt, en ala delta o amb un dron. El temps i l’hora del dia els tries tu.",
+  "guide": "Cada ruta et porta de parada en parada. Si només vols mirar, condueix el pilot automàtic.",
+  "tours": {
+   "modernisme": [
+    "Volta modernista",
+    "Gaudí, Domènech i Montaner i els seus rivals, per l’Eixample"
+   ],
+   "oldtown": [
+    "De Ciutat Vella a la Barceloneta",
+    "Rambla avall, pel Barri Gòtic i fins a la platja"
+   ],
+   "montjuic": [
+    "Pujada a Montjuïc",
+    "De la plaça d’Espanya al castell, damunt del port"
+   ],
+   "heights": [
+    "Gràcia i els turons",
+    "La Casa Vicens, el Park Güell i la millor vista de la ciutat"
+   ],
+   "seafront": [
+    "Del front marítim al Fòrum",
+    "Arran de mar i tornada entre les torres del Poblenou"
+   ],
+   "collserola": [
+    "La carena de Collserola",
+    "Boscos, un pantà i el cim de la serra que hi ha darrere la ciutat"
+   ],
+   "noubarris": [
+    "Horta i Nou Barris",
+    "Un laberint, grans parcs i el castell que vigila el nord de la ciutat"
+   ]
+  },
+  "more": [
+   "Repartir paquets d’una punta a l’altra de la ciutat abans que s’acabi el temps.",
+   "Córrer la marató de Barcelona, etapa a etapa, per carrers tallats al trànsit.",
+   "Seguir els cops de clàxon per carrers buits fins a trobar l’última furgoneta.",
+   "Escapar dels zombis, quan tothom que va a peu et persegueix.",
+   "Fer fotos amb el mode foto."
+  ],
+  "need": "Un navegador recent en un ordinador, mòbil o tauleta. S’hi juga amb teclat, pantalla tàctil o comandament. Els menús del joc són en anglès.",
+  "source": "El mapa es basa en dades obertes de l’Ajuntament de Barcelona i de l’Institut Cartogràfic i Geològic de Catalunya, d’OpenStreetMap i de l’Overture Maps Foundation. La llista completa de fonts és al joc, a l’apartat About del menú. SimBarna és un projecte independent, sense cap relació amb l’Ajuntament de Barcelona, els operadors de transport ni la Basílica. El <a href=\"{{repo}}\">codi font</a> és obert."
+ },
+ "es": {
+  "path": "es",
+  "title": "SimBarna: el juego 3D gratis en la Barcelona real",
+  "description": "Explora Barcelona en 3D gratis en el navegador: calles reales, 7 rutas guiadas, bici, moto, metro, tranvía y ala delta, de Collserola al mar.",
+  "picture": "Una moto verde menta en una esquina frente a la Sagrada Família, en SimBarna",
+  "heading": "SimBarna, un juego 3D gratuito ambientado en la Barcelona real",
+  "intro": "SimBarna es un juego de navegador en el que exploras Barcelona en 3D, desde la Sagrada Família y el Barrio Gótico hasta Montjuïc, Collserola y las playas. El mapa continúa más allá de la ciudad, en Badalona, L’Hospitalet y otros municipios de alrededor. Las calles, los edificios y las colinas proceden de mapas y levantamientos abiertos: puedes buscar tu calle o volver a la que recorriste en vacaciones. No hay que instalar nada ni pagar nada.",
+  "play": "Jugar a SimBarna",
+  "headings": {
+   "move": "Cómo moverse",
+   "tours": "Rutas guiadas por Barcelona",
+   "more": "Más cosas que hacer",
+   "need": "Qué necesitas",
+   "source": "De dónde sale la ciudad"
+  },
+  "move": "En moto, en bicicleta, en un coche pequeño, a pie, o en metro, tranvía y autobús. Desde arriba, en ala delta o con un dron. El tiempo y la hora del día los eliges tú.",
+  "guide": "Cada ruta te lleva de parada en parada. Si solo quieres mirar, conduce el piloto automático.",
+  "tours": {
+   "modernisme": [
+    "Vuelta modernista",
+    "Gaudí, Domènech i Montaner y sus rivales, por el Eixample"
+   ],
+   "oldtown": [
+    "De Ciutat Vella a la Barceloneta",
+    "Rambla abajo, por el Barrio Gótico y hasta la playa"
+   ],
+   "montjuic": [
+    "Subida a Montjuïc",
+    "De la Plaça d’Espanya al castillo, sobre el puerto"
+   ],
+   "heights": [
+    "Gràcia y las alturas",
+    "La Casa Vicens, el Park Güell y la mejor vista de la ciudad"
+   ],
+   "seafront": [
+    "Del frente marítimo al Fòrum",
+    "Junto al mar y vuelta entre las torres del Poblenou"
+   ],
+   "collserola": [
+    "La cresta de Collserola",
+    "Bosques, un pantano y la cima de la sierra que hay detrás de la ciudad"
+   ],
+   "noubarris": [
+    "Horta y Nou Barris",
+    "Un laberinto, grandes parques y el castillo que vigila el norte de la ciudad"
+   ]
+  },
+  "more": [
+   "Repartir paquetes de una punta a otra de la ciudad antes de que se acabe el tiempo.",
+   "Correr el maratón de Barcelona, etapa a etapa, por calles cortadas al tráfico.",
+   "Seguir los bocinazos por calles vacías hasta encontrar la última furgoneta.",
+   "Escapar de los zombis, cuando todo el que va a pie te persigue.",
+   "Hacer fotos con el modo foto."
+  ],
+  "need": "Un navegador reciente en un ordenador, móvil o tableta. Se juega con teclado, pantalla táctil o mando. Los menús del juego están en inglés.",
+  "source": "El mapa se basa en datos abiertos del Ajuntament de Barcelona y del Institut Cartogràfic i Geològic de Catalunya, de OpenStreetMap y de la Overture Maps Foundation. La lista completa de fuentes está en el juego, en el apartado About del menú. SimBarna es un proyecto independiente, sin relación con el Ajuntament de Barcelona, los operadores de transporte ni la Basílica. El <a href=\"{{repo}}\">código fuente</a> es abierto."
+ },
+ "it": {
+  "path": "it",
+  "title": "SimBarna: il gioco 3D gratis nella vera Barcellona",
+  "description": "Esplora Barcellona in 3D gratis nel browser: strade vere, 7 giri guidati, bici, motorino, metro, tram e deltaplano, da Collserola al mare.",
+  "picture": "Un motorino verde menta a un angolo di strada davanti alla Sagrada Família, in SimBarna",
+  "heading": "SimBarna, il gioco 3D gratuito ambientato nella vera Barcellona",
+  "intro": "SimBarna è un gioco per browser in cui esplori Barcellona in 3D, dalla Sagrada Família e dal Quartiere Gotico al Montjuïc, a Collserola e alle spiagge. La mappa continua oltre la città, fino a Badalona, L’Hospitalet e altri comuni vicini. Strade, palazzi e colline vengono da mappe e rilievi aperti: puoi cercare una via che conosci, o tornare in quella percorsa in vacanza. Non c’è niente da installare e niente da pagare.",
+  "play": "Gioca a SimBarna",
+  "headings": {
+   "move": "Come ci si muove",
+   "tours": "Giri guidati di Barcellona",
+   "more": "Altre cose da fare",
+   "need": "Cosa serve",
+   "source": "Da dove viene la città"
+  },
+  "move": "In motorino, in bicicletta, con una piccola auto, a piedi, oppure con metro, tram e autobus. Dall’alto, in deltaplano o con un drone. Il tempo e l’ora del giorno li scegli tu.",
+  "guide": "Ogni giro ti porta di tappa in tappa. Se vuoi solo guardarti intorno, guida il pilota automatico.",
+  "tours": {
+   "modernisme": [
+    "Il giro del modernismo",
+    "Gaudí, Domènech i Montaner e i loro rivali, in giro per l’Eixample"
+   ],
+   "oldtown": [
+    "Dalla città vecchia alla Barceloneta",
+    "Giù per la Rambla, attraverso il Quartiere Gotico e fino alla spiaggia"
+   ],
+   "montjuic": [
+    "La salita al Montjuïc",
+    "Da Plaça d’Espanya al castello sopra il porto"
+   ],
+   "heights": [
+    "Gràcia e le alture",
+    "Casa Vicens, Park Güell e la vista più bella della città"
+   ],
+   "seafront": [
+    "Dal lungomare al Fòrum",
+    "Lungo l’acqua e ritorno tra le torri del Poblenou"
+   ],
+   "collserola": [
+    "Il crinale di Collserola",
+    "Boschi, un bacino e la cima delle colline alle spalle della città"
+   ],
+   "noubarris": [
+    "Horta e Nou Barris",
+    "Un labirinto, grandi parchi e il castello che sorveglia il nord della città"
+   ]
+  },
+  "more": [
+   "Consegnare pacchi da un capo all’altro della città, prima che scada il tempo.",
+   "Correre la maratona di Barcellona, tappa per tappa, a strade chiuse.",
+   "Seguire i colpi di clacson per strade vuote fino a trovare l’ultimo furgone.",
+   "Scappare dagli zombie, quando chiunque vada a piedi ti insegue.",
+   "Scattare foto con la modalità fotografica."
+  ],
+  "need": "Un browser recente su computer, telefono o tablet. Si gioca con la tastiera, con il touch o con un gamepad. I menu del gioco sono in inglese.",
+  "source": "La mappa nasce dai dati aperti dell’Ajuntament de Barcelona e dell’Institut Cartogràfic i Geològic de Catalunya, da OpenStreetMap e dalla Overture Maps Foundation. L’elenco completo delle fonti è nel gioco, nel menu alla voce About. SimBarna è un progetto indipendente, senza alcun legame con il Comune di Barcellona, gli operatori dei trasporti o la Basilica. Il <a href=\"{{repo}}\">codice sorgente</a> è aperto."
+ }
+}

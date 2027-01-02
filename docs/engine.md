@@ -48,7 +48,7 @@ A square left behind goes from view at once, but what it held on the graphics ca
 
 The ride does not wait for every picture (`src/shared/later.js`). The pieces of the photograph, the rooms behind the windows, the traffic signs and the relief of walls and road come while the city is being built, or after the start on a slow connection. Until then a small sheet of the whole photograph (`ortho-small.webp`), plain rooms, bare signposts and smooth walls stand in. WebGPU still waits for them.
 
-The photograph and the photographed rooms come as KTX2 (`src/shared/ktx2.js`), which the graphics card keeps packed: about 42 MB instead of 333 MB for the wider of the two maps on a phone. The `.webp` of each stays next to it, for the tools and for browsers where unpacking fails; WebGPU also uses those. After a change to one of these pictures run `tools/assets/ktx2.py`; a test fails until then.
+The photograph and the photographed rooms come as KTX2 (`src/shared/ktx2.js`), which the graphics card keeps packed: about 42 MB instead of 333 MB for the wider of the two maps on a phone. The `.webp` of each stays next to it, for the tools and for browsers where unpacking fails. Both renderers use the packed pictures on supported devices. After a change to one of these pictures run `tools/assets/ktx2.py`; a test fails until then.
 
 The city is cut into 400 m tiles that are fetched and built round the rider (`src/street/tiles.js`); beyond them stands a plain skyline under the city's aerial photograph (`src/buildings/far.js`). `public/world/` holds the data: one file for every 800 m square, and those that `build_far.py` makes for the city as a whole.
 
@@ -99,11 +99,26 @@ Run `npm run check:start -- --mobile` after building to exercise the touch defau
 
 WebGL 2 remains the default. On HTTPS or localhost, open **Pause → Picture → WebGPU preview** and select **Reload to apply**, or add `?webgpu=1`. Look for **WebGPU** beside the frame rate to confirm which renderer is running. The choice lives in the URL. Turn the switch off and apply, or remove the parameter, to return to WebGL. Unsupported browsers keep WebGL. If the device is lost, the GPU reports an uncaught error, or a frame throws an exception, the game reloads in WebGL. It saves your position and hour when session storage is available.
 
-Both renderers use the same city and simulation. The preview has different lighting, glass, shadows and weather. Full detail uses ambient occlusion, bloom and FXAA. Dynamic environmental reflections, wet-road reflections and some custom materials still need work.
+WebGPU limits the drawing buffer to 3,686,400 pixels (2560 × 1440 at 16∶9) and the device’s texture dimension limit. The city still uses four samples for edges. The final screen pass uses one. If the browser kills a tab without firing `pagehide`, restoring that tab with its session storage intact starts WebGL. A new WebGPU request can try again.
+
+Both renderers use the same city, simulation and shaders. Effects are written once, as GLSL in `onBeforeCompile` or a `ShaderMaterial`. `src/render/wgsl/` translates them to WGSL while the game runs, and `src/render/gpuPatched.js` puts them into the node materials of three.js. Don't write separate WebGPU versions. A few things differ underneath:
+
+- A projected depth runs from 0 to 1 and not from -1. Our own shaders can ask for `DEPTH_FROM_ZERO`.
+- Points are one dot wide, so flakes and lamps are small instanced squares.
+- A picture takes one or four looks at each dot. Railings need four, since their bars come from `alphaToCoverage`.
+- A texture that is `NearestFilter` both ways has no sampler. Read it with `texelFetch`.
 
 Compare `?bench&q=high` and `?bench&q=high&webgpu=1` on the same machine, browser, viewport and power setting. Repeat with `&rain`. For long-session regressions also compare the same extended route with and without zombies. A one-minute speed test can miss memory growth.
 
-To check the native shaders in Chromium, run `node tools/checks/check_gpu.mjs`. After `npm run build`, run `npm run check:start -- --webgpu` and repeat with `--full`. Add `--recovery` to a WebGPU run to force a render exception and verify the return to WebGL at the same position. Use `--fallback` in place of `--webgpu` to simulate a browser without WebGPU. Set `CHROMIUM` to a local Chromium executable if needed. These software GPU checks exercise correctness. Measure speed on hardware.
+### Before making WebGPU the desktop default
+
+Use the same drawing buffer dimensions for speed comparisons. The WebGPU cap can otherwise make a Retina comparison misleading. Record time to first ride, 95th percentile frame time and stutters while streets load. The benchmark skips the first 30 frames and intervals of two seconds or more, so record startup hitches and freezes separately.
+
+Repeat the same route through dense streets until old tiles have been removed and reloaded several times. Compare three.js resource estimates and texture and program counts at matching points. The benchmark samples from the start of the ride and reports the peak estimate. Driver allocations and browser memory need separate inspection. Growth on the first visit may be a cache filling up. Continued growth on every lap warrants tracing tile disposal and material lifetimes.
+
+Compare fixed views in both renderers at the same hour. Check shaded walls, shiny gloves, windows, railings, wet streets, snow, the coast, underground scenes and photo mode. Repeat on Chrome on a Mac and other desktop GPU families before changing the default. Keep WebGL available for recovery and on phones.
+
+To check the native shaders in Chromium, run `node tools/checks/check_gpu.mjs`. After `npm run build`, run `npm run check:start -- --webgpu` and repeat with `--full`. Add `--slow` to check startup on a slow connection. Add `--recovery` to a WebGPU run to force a render exception and verify the return to WebGL at the same position. Use `--fallback` in place of `--webgpu` to simulate a browser without WebGPU. Set `CHROMIUM` to a local Chromium executable if needed. These software GPU checks exercise correctness. Measure speed on hardware.
 
 ## Shaders that a phone refuses
 
@@ -111,7 +126,7 @@ Browsers usually allow 16 textures in a shader, but Brave on an Android phone al
 
 ## Speed test
 
-Open the game with [`?bench`](https://bike-through-barcelona.algernon.workers.dev/?bench), or start the **Speed test** with the debug button at the top of the screen. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, how long the start took, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride. The minute begins once every picture is there (see [How it draws](#how-it-draws)); the result gives both that moment and the earlier one from which one could ride.
+Open the game with [`?bench`](https://simbarna.com/?bench), or start the **Speed test** with the debug button at the top of the screen. It rides one minute along Comte d'Urgell with fixed traffic, light and picture size, then shows average and slowest frame rates, how long the start took, stutters, graphics card and version, ready to copy. Add `&q=low` or `&q=high` to choose the picture. Add `&rain` for a wet ride. The minute begins once every picture is there (see [How it draws](#how-it-draws)); the result gives both that moment and the earlier one from which one could ride.
 
 Use `?bench=start&q=high` to measure a minute standing still at the starting point in Full detail, with traffic and pedestrians moving. In Barcelona this faces El Corte Inglés in Plaça de Catalunya. Compare the same browser, window size and power setting, using the reported pixel dimensions to check that the resolution matches. Add `&why` for the diagnostic laps.
 

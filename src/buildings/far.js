@@ -1,6 +1,6 @@
 import { WORLD } from '../shared/place.js';
 import { THREE, REACH, canvas, merge, tint, box, rod, hash, clamp, ball } from '../shared/util.js';
-import { later, oneColor } from '../shared/later.js';
+import { bringPhoto, oneColor, plain } from '../shared/later.js';
 import { MOBILE } from '../shared/detail.js';
 import { H, TILE, land } from '../shared/land.js';
 import { blocks } from '../render/shroud.js';
@@ -20,6 +20,8 @@ const PH = `uniform sampler2D uO,uF; uniform vec4 uR,uA,uB; vec3 seen(vec2 p){ i
    lies on. A world without `ortho` in its city.json still has the photograph whole. */
 export const photoPieces = city => city.ortho ?? { x0: city.rect[0], z0: city.rect[1], cell: 1e9, nx: 1, nz: 1, rects: [city.rect] };
 export const pieceAt = (o, x, z) => clamp(Math.floor((z - o.z0) / o.cell), 0, o.nz - 1) * o.nx + clamp(Math.floor((x - o.x0) / o.cell), 0, o.nx - 1);
+/** Metres within which the far town wears the photograph itself. */
+const FAR = 9000;
 /** A thumbnail of every piece on one sheet, in the same order (`thumbs` in tools/world/pieces.py): the far town wears these until the pieces are here. */
 let thumbs = null;
 export const loadFar = () => new Promise(ok => { const i = new Image(); i.onload = () => { thumbs = i; ok(); }; i.onerror = () => ok(); i.src = WORLD + 'ortho-small.webp'; });
@@ -29,16 +31,18 @@ function thumb(o, n) {
   c.getContext('2d').drawImage(thumbs, n % o.nx * w, Math.floor(n / o.nx) * h, w, h, 0, 0, w, h); return c;
 }
 export let soilAt = null, brine = null; // the photograph on the ground, also for what lies past the edge of the tiles that stand
-/** The sea, a square of 1 km at a time, left open where the Rondas run lower than it does. */
-export function seaSurface(dry, S = 1000, n = 20) {
+/** The sea, a square of 1 km at a time, left open where the Rondas run lower than it does. `reach`: from and to which square, in x and z. */
+export function seaSurface(dry, S = 1000, reach = [-20, -20, 20, 20]) {
   const p = [], N = [], I = [], add = (P, T) => { const k = p.length / 3; for (const [x, z] of P) { p.push(x, 0, z); N.push(0, 1, 0); } for (const [a, b, c] of T) { const [A, B, C] = [P[a], P[b], P[c]], up = (B[1] - A[1]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[1] - A[1]) > 0; I.push(k + a, k + (up ? b : c), k + (up ? c : b)); } };
-  for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
+  for (let i = reach[0]; i < reach[2]; i++) for (let j = reach[1]; j < reach[3]; j++) {
     const x = i * S, z = j * S, holes = dry.map(r => inSquare(r, x, z, x + S, z + S)).filter(r => r.length > 2), sq = [[x, z], [x + S, z], [x + S, z + S], [x, z + S]];
     if (!holes.length) { add(sq, [[0, 1, 2], [0, 2, 3]]); continue; }
     const V = r => r.map(q => new THREE.Vector2(...q)); add([...sq, ...holes.flat()], THREE.ShapeUtils.triangulateShape(V(sq), holes.map(V)));
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N), 3)); g.setIndex(I); return g;
 }
+/** As far as the far country, in squares of 1 km, and 20 at the least. */
+const seaReach = ({ x0, z0, n, m, s }) => [Math.min(-20, Math.floor(x0 / 1000)), Math.min(-20, Math.floor(z0 / 1000)), Math.max(20, Math.ceil((x0 + n * s) / 1000)), Math.max(20, Math.ceil((z0 + m * s) / 1000))];
 /** What of a ring [x, z, x, z…] lies in a square, a hair inside its sides, so that it can be a hole in it. */
 function inSquare(r, x0, z0, x1, z1) {
   let P = toPoints(r);
@@ -47,11 +51,21 @@ function inSquare(r, x0, z0, x1, z1) {
 }
 export function buildFar(scene, city, hi, me) {
   const pics = photoPieces(city), A = new THREE.Vector4(...city.rect);
-  const photos = pics.rects.map((r, n) => { const off = Math.hypot(...[0, 1].map(k => { const p = k ? me.z : me.x; return Math.max(r[k] - p, 0, p - r[k + 2]); })); /* the nearest first, and the one under the rider before all else */ const O = later(city.ortho ? `${WORLD}ortho-${n % pics.nx}_${Math.floor(n / pics.nx)}.webp` : WORLD + 'ortho.webp', thumb(pics, n), off ? 3 + off / 1e6 : 0, !!city.ortho); O.colorSpace = THREE.SRGBColorSpace; O.anisotropy = 4; return { O, R: new THREE.Vector4(...r) }; });
+  const photos = pics.rects.map((r, n) => { const O = plain(thumb(pics, n)); O.colorSpace = THREE.SRGBColorSpace; O.anisotropy = 4; O.name = `Aerial thumbnail ${n}`; return { O: { value: O, materials: [] }, R: new THREE.Vector4(...r) }; });
+  /* The nearest pieces come first, and the one under the rider before all else. What lies past FAR waits until one comes closer: so far off the small ones
+     do, and a city 30 km long would fill a phone. Where no street is built there is only the small one. */
+  const waiting = new Set(pics.rects.keys()); for (const n of pics.bare ?? []) waiting.delete(n);
+  function photograph(x, z) {
+    for (const n of waiting) {
+      const r = pics.rects[n], off = Math.hypot(...[x, z].map((p, k) => Math.max(r[k] - p, 0, p - r[k + 2]))); if (off > FAR) continue;
+      waiting.delete(n); bringPhoto(photos[n].O, city.ortho ? `${WORLD}ortho-${n % pics.nx}_${Math.floor(n / pics.nx)}.webp` : WORLD + 'ortho.webp', off ? 3 + off / 1e6 : 0, !!city.ortho);
+    }
+  }
+  photograph(me.x, me.z);
   /* Past the city's photograph lies a coarse one of the whole far country, where there is one; until it is here, and without it, a flat green. */
   const B = city.beyond, green = new THREE.DataTexture(new Uint8Array([78, 87, 60, 255]), 1, 1); green.colorSpace = THREE.SRGBColorSpace; green.needsUpdate = true;
   const country = { uF: { value: green }, uB: { value: new THREE.Vector4(B.x0, B.z0, B.x0 + (B.n - 1) * B.s, B.z0 + (B.m - 1) * B.s) } }, edges = [...city.rect];
-  const dress = (vertexColors, body) => photos.map(({ O, R }) => { const mat = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors }); mat.aerialMap={O,R}; mat.onBeforeCompile = q => { q.uniforms.uO = { value: O }; q.uniforms.uR = { value: R }; q.uniforms.uA = { value: A }; Object.assign(q.uniforms, country); q.vertexShader = 'varying vec3 vQ; varying vec3 vT;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(position,1.)).xyz; vT=normal;'); q.fragmentShader = 'varying vec3 vQ; varying vec3 vT;\n' + PH + q.fragmentShader.replace('#include <map_fragment>', body); }; mat.customProgramCacheKey = () => body; return mat; });
+  const dress = (vertexColors, body) => photos.map(({ O, R }) => { const mat = new THREE.MeshStandardMaterial({ roughness: 1, vertexColors }); O.materials.push(mat); mat.onBeforeCompile = q => { q.uniforms.uO = O; q.uniforms.uR = { value: R }; q.uniforms.uA = { value: A }; Object.assign(q.uniforms, country); q.vertexShader = 'varying vec3 vQ; varying vec3 vT;\n' + q.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvQ=(modelMatrix*vec4(position,1.)).xyz; vT=normal;'); q.fragmentShader = 'varying vec3 vQ; varying vec3 vT;\n' + PH + q.fragmentShader.replace('#include <map_fragment>', body); }; mat.customProgramCacheKey = () => body; return mat; });
   const soils = dress(false, `{ vec3 a=seen(vQ.xz); float wet=smoothstep(1.04,1.3,a.b/max(a.r,.004))*smoothstep(5.,3.,vQ.y)*smoothstep(.3,.16,a.g); diffuseColor.rgb=mix(a*.8,vec3(.023,.114,.202),wet); snowLess=wet; } // the harbor and the sea in the photograph take the color of the water around them\n`);
   const masses = dress(true, `if(vT.y>.5) diffuseColor.rgb=seen(vQ.xz)*.95; else { float s=dot(vQ.xz,vec2(vT.z,-vT.x)); float far=smoothstep(1500.,500.,distance(vQ,cameraPosition)); if(vColor.a>.5) diffuseColor.rgb=vec3(1.-.2*step(fract(s/1.4),.3)*far); else { float id=floor(s/11.); float r=fract(sin(id*12.9+floor(dot(vQ.xz,vT.xz)*.5)*7.3)*437.5); vec3 a=mix(vec3(.72,.58,.42),vec3(.82,.74,.62),r); a=r>.8?vec3(.55,.36,.27):a; diffuseColor.rgb=a*.86; vec2 f=fract(vec2(s/2.9,vQ.y/3.2)); float w=step(.3,f.x)*step(f.x,.7)*step(.2,f.y)*step(f.y,.85); diffuseColor.rgb*=1.-mix(.2,.62*w,far); } }`);
   soilAt = (x, z) => soils[pieceAt(pics, x, z)];
@@ -65,7 +79,7 @@ export function buildFar(scene, city, hi, me) {
   // the hills and the plain beyond the map
   { const { n, m, s, x0, z0, d } = city.beyond, P = [], N = [], I = soils.map(() => []), h = []; let i = 0; for (let b = 0; b < m; b++) { let v = b ? h[(b - 1) * n] : 0; for (let a = 0; a < n; a++) { v += d[i++]; h.push(v); P.push(x0 + a * s, v, z0 + b * s); } } const has = new Set(city.tiles.map(t => t.join())), at = (a, b) => h[clamp(b, 0, m - 1) * n + clamp(a, 0, n - 1)]; for (let b = 0; b < m; b++) for (let a = 0; a < n; a++) { const u = (at(a + 1, b) - at(a - 1, b)) / 2 / s, v = (at(a, b + 1) - at(a, b - 1)) / 2 / s, l = 127 / Math.hypot(u, 1, v); N.push(-u * l, l, -v * l, 0); if (a < n - 1 && b < m - 1 && !has.has(Math.floor((x0 + (a + .5) * s) / TILE) + ',' + Math.floor((z0 + (b + .5) * s) / TILE))) { const k = b * n + a; I[pieceAt(pics, x0 + (a + .5) * s, z0 + (b + .5) * s)].push(k, k + n + 1, k + 1, k, k + n, k + n + 1); } } const all = geo(P, N, []).attributes; I.forEach((list, p) => { for (const g of blocks({ attributes: all, index: { array: list } }, n)) scene.add(still(new THREE.Mesh(g, soils[p]))); }); }
   brine = new THREE.MeshStandardMaterial({ color: '#2a5f7c', roughness: .24, metalness: .1 });
-  const sea = new THREE.Mesh(seaSurface(land.dry), brine); sea.position.y = .3; sea.renderOrder = 1; /* it lies under the whole town: after all that covers it */ scene.add(still(sea));
+  const sea = new THREE.Mesh(seaSurface(land.dry, 1000, seaReach(B)), brine); sea.position.y = .3; sea.renderOrder = 1; /* it lies under the whole town: after all that covers it */ scene.add(still(sea));
   const stands = marks(scene);
   const limit = makeLimit(scene, farGround(city, H), d => {
     if (!d.photo) return;
@@ -88,7 +102,7 @@ export function buildFar(scene, city, hi, me) {
     const col = new Uint8Array(P.length / 3 * 4); for (let i = 0; i < P.length / 3; i++) { const c = C.get(i); col.set(c ? [c[0] * 255, c[1] * 255, c[2] * 255, 255] : [255, 255, 255, 0], i * 4); } const g = geo(P, N, I); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); const m = new THREE.Mesh(g, masses[pieceAt(pics, ox + TILE / 2, oz + TILE / 2)]); m.position.set(ox, 0, oz); m.visible = !q.off; scene.add(still(m)); if (REACH.hide) hideStill(m); q.houses = m; }
   return { stands, limit, edges /* how far there is something to see */, hide(i, j, off) { const q = G.get(i + ',' + j); if (!q) return; q.off = off; q.bare(off); if (q.houses) q.houses.visible = !off; },
     /** One block of houses at most a frame. `up`: metres above the ground, for whoever flies. */
-    step(x, z, up = 0) { sharpen(x, z); limit.step(x, z, up); if (!todo.length && clockT-- <= 0) { clockT = 30; const reach = outlook(street, high, up); for (const q of G.values()) { const d = Math.hypot((q.i + .5) * TILE - x, (q.j + .5) * TILE - z); if (d < reach && !q.houses) todo.push([d, q]); else if (d > reach + 700 && q.houses) { scene.remove(q.houses); q.houses.geometry.dispose(); q.houses = null; } } todo.sort((a, b) => a[0] - b[0]); }
+    step(x, z, up = 0) { if (waiting.size) photograph(x, z); sharpen(x, z); limit.step(x, z, up); if (!todo.length && clockT-- <= 0) { clockT = 30; const reach = outlook(street, high, up); for (const q of G.values()) { const d = Math.hypot((q.i + .5) * TILE - x, (q.j + .5) * TILE - z); if (d < reach && !q.houses) todo.push([d, q]); else if (d > reach + 700 && q.houses) { scene.remove(q.houses); q.houses.geometry.dispose(); q.houses = null; } } todo.sort((a, b) => a[0] - b[0]); }
       while (todo.length) { const [, q] = todo[0], k = (q.i >> 2) + '_' + (q.j >> 2); let f = files.get(k); if (!f) { files.set(k, f = {}); fetch(`${WORLD}far-${k}.json`).then(r => r.ok ? r.json() : {}).then(d => f.d = d).catch(() => files.delete(k)); } if (!f.d) { const o = todo.findIndex(([, p]) => files.get((p.i >> 2) + '_' + (p.j >> 2))?.d); if (o < 0) { const [, p] = todo.find(([, p]) => !files.has((p.i >> 2) + '_' + (p.j >> 2))) ?? todo[0]; const e = (p.i >> 2) + '_' + (p.j >> 2); if (!files.has(e)) { const v = {}; files.set(e, v); fetch(`${WORLD}far-${e}.json`).then(r => r.ok ? r.json() : {}).then(d => v.d = d).catch(() => files.delete(e)); } return true; } todo.unshift(todo.splice(o, 1)[0]); continue; } todo.shift(); if (!q.houses) { const l = f.d[q.i + '_' + q.j]; if (l?.length) { houses(q, l); return true; } } } return false; }, get left() { return todo.length; }, G,
     // Only the tall roofs can reach a flyer above the fallback floor.
     // Decode on first overflight, independent of the detailed street job.

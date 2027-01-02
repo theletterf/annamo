@@ -12,6 +12,8 @@ The [Codriver library](https://github.com/codriver-io/codriver-3d-assets) has la
 4. Compare both in the game before you keep it: a drawing by hand may show more, such as words on a front.
 5. Credit it in `credits.html`: the model's name, Codriver / 9570-6198 Québec inc., CC BY 4.0, what was changed, and OpenStreetMap contributors for the outline.
 
+The ancient city of `past.html` takes ten monuments from a project that builds them in code: `node tools/assets/models/ancient.mjs cities/<city>/tools/ancient_models.mjs CLONE cities/<city>/public/ancient/models.json`. [docs/history.md](../../../docs/history.md#the-ten-models) tells how.
+
 For additional walkers, unpack the low-detail archive from [rocketbox-threejs](https://github.com/ch-bas/rocketbox-threejs/releases) and run `node tools/assets/models/neighbours.mjs UNPACKED_DIR` from the repository root with `three`, `sharp` and `meshoptimizer` installed. Keep the Rocketbox license and credits alongside the generated files. The game selects six extra adults and four children at load time. The original walkers and rider work independently if those files are unavailable.
 
 The tram: The tram is based on [Adelaide Alstom Citadis 302 (original)](https://sketchfab.com/3d-models/adelaide-alstom-citadis-302-original-6ee414e9f05347ca9b3f1e0e062b99c0) by [MiguelRamos](https://sketchfab.com/MiguelNevesRamos), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed here: split into sections, thinned out, interior and lettering removed, repainted in Barcelona's livery. `node tools/assets/models/tram.mjs scene.gltf public/models` makes `citadis.json` from the download.

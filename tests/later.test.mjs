@@ -41,7 +41,7 @@ test('a picture that cannot come packed comes as it was',async()=>{
   const warn=console.warn, said=[]; console.warn=m=>said.push(m);
   const t=later('big.webp',oneColor(1,2,3),0,true); await tick();
   assert.equal(asked.at(-1),'big.webp','without a renderer nothing is asked for packed');
-  answers.get('big.webp')(true); await tick(); assert.equal(t.image.width,64);
+  answers.get('big.webp')(true); await settled(); assert.equal(t.image.width,64);
   begin({}); const u=later('big2.webp',oneColor(1,2,3),0,true);
   for(let n=0;n<200 && asked.at(-1)!=='big2.ktx2';n++) await tick();
   assert.equal(asked.at(-1),'big2.ktx2'); answers.get('big2.ktx2')(false); await tick();
@@ -57,7 +57,32 @@ test('every packed picture was made from the one that lies next to it',()=>{
     const k=read(file(f.replace('.webp','.ktx2')));
     assert.equal(k.pixelWidth%4+k.pixelHeight%4,0,f); assert.ok(k.levels.length>=Math.log2(Math.max(k.pixelWidth,k.pixelHeight))-1,f+' has its smaller copies');
   }
-  for(const world of ['public/world/','cities/roma/public/world/']) { const {nx,nz}=JSON.parse(file(world+'city.json')).ortho; for(let n=0;n<nx*nz;n++) assert.ok(list[`${world}ortho-${n%nx}_${Math.floor(n/nx)}.webp`]); }
+  for(const world of ['public/world/','cities/roma/public/world/']) { const {nx,nz,bare=[]}=JSON.parse(file(world+'city.json')).ortho; for(let n=0;n<nx*nz;n++) if(!bare.includes(n)) assert.ok(list[`${world}ortho-${n%nx}_${Math.floor(n/nx)}.webp`]); }
   for(const f of ['public/shopRooms','public/shopBehind','public/homeRooms']) assert.ok(list[f+'.webp']);
   for(const f of ['shopRooms','shopBehind','homeRooms']) if(existsSync(new URL(`../cities/roma/public/${f}.webp`,import.meta.url))) assert.ok(list[`cities/roma/public/${f}.webp`]);
+});
+
+test('WebGPU streams the aerial photograph without destroying a bound thumbnail',async()=>{
+  const {bringPhoto,plain}=await import('../src/shared/later.js');
+  const thumbnail=plain(oneColor(1,2,3)), uniform={value:thumbnail,materials:[]};
+  thumbnail.anisotropy=4;
+  thumbnail.colorSpace='srgb';
+  let disposed=false,uploaded,rebuilt=0;
+  for(let i=0;i<2;i++) uniform.materials.push({dispose(){ rebuilt++; }});
+  thumbnail.addEventListener('dispose',()=>{ disposed=true; });
+  ride({isWebGPURenderer:true,initTexture(t){
+    assert.equal(uniform.value,thumbnail);
+    uploaded=t;
+  }});
+  bringPhoto(uniform,'aerial.webp',0,false);
+  assert.equal(uniform.value,thumbnail);
+  answers.get('aerial.webp')(true);
+  await settled();
+  assert.equal(disposed,false);
+  assert.equal(rebuilt,2);
+  assert.notEqual(uniform.value,thumbnail);
+  assert.equal(uniform.value,uploaded);
+  assert.equal(uniform.value.anisotropy,4);
+  assert.equal(uniform.value.colorSpace,'srgb');
+  assert.equal(uniform.value.image.width,64);
 });
