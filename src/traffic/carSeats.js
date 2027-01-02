@@ -9,7 +9,7 @@ import * as THREE from 'three';
 export const dusk = { value: 0 };
 
 // The sedan also uses plain black for the large sloping side panes.
-// Restore their glass tag before the taxi, parked and rolling meshes share it.
+// Restore their glass tag before the parked and rolling meshes share it.
 export function sedanGlass(g) {
   const { position: p, mt } = g.attributes;
   for (let i = 0; i < p.count; i++) {
