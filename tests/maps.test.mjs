@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { changes, ensureMap, listing, nameOf, pack, state, summary } from '../tools/maps.mjs';
+import { changes, ensureMap, listing, nameOf, pack, state, summary, unreleased } from '../tools/maps.mjs';
 
 /** A town with two published maps, and an empty place to fetch them to. */
 function town(t) {
@@ -14,10 +14,10 @@ function town(t) {
     const from = join(at, release), archive = from + '.tar.gz'; mkdirSync(join(from, 'deep'), { recursive: true });
     for (const [name, text] of Object.entries(files)) writeFileSync(join(from, name), text);
     pack(from, archive);
-    return { named: { release, sha256: createHash('sha256').update(readFileSync(archive)).digest('hex') }, url: pathToFileURL(archive).href };
+    return { named: { release, sha256: createHash('sha256').update(readFileSync(archive)).digest('hex') }, urls: [pathToFileURL(archive).href] };
   };
   const place = { folder: join(at, 'public/world/'), note: join(at, '.map.json') };
-  const get = ({ named, url }) => ensureMap('town', named, place, url), read = f => readFileSync(join(place.folder, f), 'utf8');
+  const get = ({ named, urls }) => ensureMap('town', named, place, urls), read = f => readFileSync(join(place.folder, f), 'utf8');
   return { place, get, read, one: publish('one', { '0_0.json': '{}', 'deep/a.txt': 'a', 'old.json': '1' }), two: publish('two', { '0_0.json': '{"b":1}', 'deep/a.txt': 'a' }) };
 }
 
@@ -44,6 +44,18 @@ test('an archive with another checksum is refused and the old map stays', t => {
   assert.throws(() => get({ ...two, named: { ...two.named, sha256: '0'.repeat(64) } }), /is not the map that maps.json names/);
   assert.equal(read('0_0.json'), '{}'); assert.equal(state(place), 'fetched');
   assert.ok(!existsSync(place.folder.replace(/\/$/, '.new')));
+});
+
+test('a map that has no release yet comes from the waiting room', t => {
+  const { get, read, one, two } = town(t); t.mock.method(console, 'log', () => {});
+  const nowhere = one.urls[0] + '.gone';
+  assert.equal(get({ ...one, urls: [nowhere, ...one.urls] }), 'fetched'); assert.equal(read('deep/a.txt'), 'a');
+  assert.throws(() => get({ ...two, urls: [nowhere, ...one.urls] }), /is not the map that maps.json names/, 'and is checked there too');
+});
+
+test('only maps without a release are released', () => {
+  const list = { roma: { release: 'map-roma-2' }, milan: { release: 'map-milan-1' } };
+  assert.deepEqual(unreleased(list, ['map-roma-1', 'map-milan-1', '2027.01.02.1218']), [['roma', { release: 'map-roma-2' }]]);
 });
 
 test('a city that maps.json does not name keeps its map in git', () => assert.equal(ensureMap('town', undefined), 'in git'));

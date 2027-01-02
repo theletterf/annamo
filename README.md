@@ -29,11 +29,17 @@ A finished map is heavy and every rebuild writes most of it anew, so it lives ou
 
 `npm run dev`, `npm run build` and `npm test` fetch a map that is missing by themselves, and `npm run map` does only that (`tools/maps.mjs`). A map that you have changed is never replaced; delete the folder to get the one of `maps.json`.
 
-After a rebuild, publish the new map and commit the changed line of `maps.json`:
+After a rebuild, offer the new map:
 
-    npm run map -- publish <city>
+    npm run map -- offer <city>
 
-That needs the [GitHub CLI](https://cli.github.com/) and the right to write to the repository. Or let GitHub do it: push a branch with the map in it (`git add -f cities/<city>/public/world`; never merge that branch, and delete it afterwards), open **Actions → Publish a map → Run workflow**, choose the branch and the city, and take the line for `maps.json` from the summary of the run. Both also say what changed on the map, for the pull request, because the files themselves do not show there. Never delete the release of a map: older commits need it.
+This packs it, names it in `maps.json` and says where the archive is. Put that in the waiting room, then open a pull request with the changed `maps.json`:
+
+    npx wrangler r2 object put annamo-maps/<release>/<city>.tar.gz --file <archive> --remote
+
+The waiting room is a bucket on Cloudflare that anyone can read. The checks and the preview of the pull request fetch the map from there, and when it is merged **Publish a map** (`.github/workflows/maps.yml`) checks it against `maps.json` and makes the release. Nobody has to delete anything: the bucket drops its copy after 60 days, so a pull request that waits longer has to offer its map again. Only Andrea's Cloudflare account can write to it.
+
+Without access to that, `npm run map -- publish <city>` makes the release at once; it needs the [GitHub CLI](https://cli.github.com/) and the right to write to the repository. Both also say what changed on the map, for the pull request, because the files themselves do not show there. Never delete the release of a map: older commits need it.
 
 The city is cut into 400 m tiles that are fetched and built round the player (`src/street/tiles.js`), with a plain skyline beyond them (`src/buildings/far.js`). A faint curtain of light marks the limit of what is built, and past it stand the towns to come, a block for each patch of houses (`src/buildings/limit.js`). More on [controls, drawing and checks](docs/engine.md) and on [models](tools/assets/models/README.md).
 
