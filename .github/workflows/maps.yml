@@ -9,6 +9,9 @@ on:
         description: City
         type: choice
         options: [roma, barcelona]
+        # without these GitHub may start it with no city at all
+        required: true
+        default: roma
 
 permissions:
   contents: write # for the release
