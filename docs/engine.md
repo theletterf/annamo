@@ -112,6 +112,8 @@ Compare `?bench&q=high` and `?bench&q=high&webgpu=1` on the same machine, browse
 
 On desktop WebGPU, the drawing resolution stays steady during a ride. The renderer prepares aerial textures ahead of the rider and spreads street reflection updates across frames. Temporal reprojection uses the projection that actually drew the depth buffer. Wet streets use the full reflection ray budget nearby and fewer steps in the distance. Add `&gpuBaseline` to compare with the previous desktop WebGPU rendering path at the same place and hour.
 
+Both renderers show the map-jump progress bar when the city prepares new light or compiles weather effects for the first time. Later changes between prepared weather effects keep their gradual transitions during play.
+
 ### Before making WebGPU the desktop default
 
 Use the same drawing buffer dimensions for speed comparisons. The WebGPU cap can otherwise make a Retina comparison misleading. Record time to first ride, 95th percentile frame time and stutters while streets load. Steady-state frame statistics skip the first 30 frames and intervals of two seconds or more. The report counts foreground freezes of at least two seconds separately. Add `&why` for repeated laps with smaller pictures, street reflection updates paused, or traffic and people held still.

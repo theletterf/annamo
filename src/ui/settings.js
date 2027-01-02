@@ -6,10 +6,12 @@ const THUMBS = [['Hold', 'Throttle'], ['Slide left, right', 'Steer'], ['Slide up
 /** The settings in the menu. `opt` holds what was chosen, `resize()` is for a picture of another size, `lighter` says why a
     phone draws less than usual, and `ride()` gives
     what to go on with when the city has to be built again. */
-export function wireSettings({ $, opt, store, native, post, smooth, sound, radio, weather, resize, lighter, ride }, game) {
+export function wireSettings({ $, opt, store, native, post, smooth, sound, radio, weather, warmWeather, resize, lighter, ride }, game) {
   const sky = $('#weather'), adapt = $('#adapt'), edges = $('#edges'), mute = $('#mute');
   function chooseWeather(kind) {
+    if (weather.kind === kind) return;
     weather.set(kind);
+    warmWeather?.(weather.kind);
     sky.value = weather.kind;
     if (!game.bench) store.set('weather', weather.kind);
   }

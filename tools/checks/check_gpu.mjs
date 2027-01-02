@@ -81,11 +81,13 @@ try {
   await checkAerial(r,T,cam,g);
   const {checkWeather}=await import('/tools/checks/webgpu_weather.mjs');
   await checkWeather(r,T);
-  const {checkCarPeople}=await import('/tools/checks/webgpu_car_people.mjs');
+  const {checkCarAppearance,checkCarPeople}=await import('/tools/checks/webgpu_car_people.mjs');
   await checkCarPeople(r,T);
+  await checkCarAppearance(r,T);
   const gl=new T.WebGLRenderer({alpha:true});
   await checkWeather(gl,T);
   await checkCarPeople(gl,T);
+  await checkCarAppearance(gl,T);
   gl.dispose();
   const {checkQuality}=await import('/tools/checks/webgpu_quality.mjs');
   if(!matchMedia('(pointer: coarse)').matches) await checkQuality(r,T);

@@ -64,6 +64,7 @@ import { cityFile, loadCity } from './street/cityFiles.js';
 import { makeHistory } from './history/index.js';
 import { Walls } from './street/walls.js';
 import { makeNoonGun } from './sound/noonGun.js';
+import { makeSkyLoading, weatherWarmup } from './ui/skyLoading.js';
 import { makeDayClock } from './ui/dayClock.js';
 import { makeCamera } from './player/camera.js';
 import { makeRiding } from './player/riding.js';
@@ -357,7 +358,13 @@ async function boot(saved = {}) {
   };
   /** Where the rider is to be found again: not up in the air. */
   const standing = () => drone.home ?? (flight.elevated ? flight.exit : me);
-  const settings = wireSettings({ $, opt, store, native, post, smooth, sound, radio, weather, lighter, resize: viewSize.later, ride() {
+  const skyLoading = still ? null : makeSkyLoading($, error => {
+    if (recover) return recover(error, 'Preparing the sky');
+    console.warn('Preparing the sky failed', error);
+  });
+  const warmWeather = skyLoading && weatherWarmup(skyLoading, climate.effects,
+    mesh => post ? post.warm(mesh) : renderer.compileAsync(mesh, cam, scene));
+  const settings = wireSettings({ $, opt, store, native, post, smooth, sound, radio, weather, warmWeather, lighter, resize: viewSize.later, ride() {
     const { x, z, yaw, gy } = standing();
     return { me: { x, z, yaw, gy }, hour: opt.hour };
   } }, game);
@@ -373,9 +380,9 @@ async function boot(saved = {}) {
   const hints = makeHints({ trip, me, pad, say, launches: () => city.launches.length > 0 });
   const hud = makeHud({ $, drone, trip, me, city, tiles, store, say, sound, aranya, flight, onboard, below, delivery, courier: () => game.courier, hunt: modes.hunt, race: modes.race, pilot, found, seen, trail, liftSite: lift.site,
     way, doors: trips, past: () => history.plans });
-  const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
+  const picture = makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, skyLoading, edges: far.edges, limit: far.limit, hour: () => opt.hour, dark: () => climate.dark });
   const photo = makePhotoMode({ $, view, trip, me, cam, hi, scene, renderer, post, tiles, traffic, people, player, pace, viewSize, opt, say }, game);
-  Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
+  Object.assign(game, { act, big, look, flight, radio, pause, settings, modes, dayClock, climate, skyLoading, pad, controls, camera, picture, hud, hints, riding, onboard, below, metro: trips, photo });
   sky.probe.hide = on => { player.hide(on || photo.riderHidden); climate.hide(on); };
   const loop = makeFrameLoop({ $, trip, me, cam, look: cameraLook, hi, native, recover, still, fixed: Q.has('fix'), held, benched: BENCH, opt, pace, full, doubts, finer, viewSize, world, tiles, ground, far, forest, port,
     sky, traffic, people, rider, player, parcelAt, sound, steer }, game);

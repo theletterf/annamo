@@ -197,6 +197,11 @@ export function makeFrameLoop({ $, trip, me, cam, look, hi, native, recover, sti
     return false;
   }
   function tick(now, first = false) {
+    if (game.skyLoading?.active) {
+      last = now;
+      if (!still) next();
+      return;
+    }
     if (clock && !first && skips(now)) return next();
     count(now, rides());
     const interval = now - last, raw = Math.min(.25, interval / 1000), dt = Math.min(.05, raw);

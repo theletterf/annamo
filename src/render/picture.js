@@ -2,7 +2,7 @@ import { gpuQuality } from './gpuQuality.js';
 import { drawCarPeople } from './carPeople.js';
 import { MOBILE } from '../shared/detail.js';
 import { powered } from '../shared/aircraft.js';
-import { THREE } from '../shared/util.js';
+import * as THREE from 'three';
 import { H } from '../shared/land.js';
 
 const JUMP = 8; // metres: after a leap the old shadow map lies somewhere else
@@ -29,7 +29,7 @@ function shadowTurns(shadowMap, native, sun) {
 }
 
 /** Draws what the camera sees, with its shadows and what puddles, glass and paint reflect. `edges` is the rectangle with something to see in it; near the city's `limit` the haze draws back, to show what lies past it. */
-export function makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, edges, limit, hour, dark }) {
+export function makePicture({ renderer, native, scene, cam, sky, post, me, trip, flight, skyLoading, edges, limit, hour, dark }) {
   const ahead = new THREE.Vector3(), { shadowMap } = renderer, { U, probe } = sky;
   const stagger = gpuQuality(renderer);
   let caught = -1; // the hour the reflections were taken at
@@ -50,18 +50,41 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
     sky.follow(me, cam.position, low ? [ahead.x / l, ahead.z / l] : [0, 0], above, edge, open);
   }
   const shadows = shadowTurns(shadowMap, native, sky.sun);
+  async function relight(at, bar) {
+    const targetHour = hour(), vantage = lens(at), rounds = stagger ? 1 : 2;
+    try {
+      for (let pass = 0; pass < rounds; pass++) {
+        for (const face of probe.capture(...vantage)) {
+          bar.set((6 * pass + face) / (6 * rounds + 1));
+          await bar.painted();
+        }
+      }
+      if (native) await renderer.backend.device.queue.onSubmittedWorkDone();
+      caught = targetHour;
+    } finally {
+      U.lod.value = 0;
+      U.disc.value = 1;
+    }
+  }
   function reflect(at) {
     shadows();
     U.lod.value = 4;
     U.disc.value = 0;
-    if (caught === hour() && (stagger || trip.mode !== 'wait')) return probe.step(...lens(at));
-    caught = hour();
-    if (stagger) {
+    if (caught === hour() && (stagger || trip.mode !== 'wait')) {
+      probe.step(...lens(at));
+    } else if (skyLoading && caught >= 0 && caught !== hour()) {
+      skyLoading.run('Preparing the new light', bar => relight(at, bar));
+      return false;
+    } else if (stagger) {
+      caught = hour();
       probe.refresh();
-      return probe.step(...lens(at));
+      probe.step(...lens(at));
+    } else {
+      caught = hour();
+      probe.now(...lens(at));
+      probe.now(...lens(at));
     }
-    probe.now(...lens(at));
-    probe.now(...lens(at));
+    return true;
   }
   return {
     lens,
@@ -78,7 +101,7 @@ export function makePicture({ renderer, native, scene, cam, sky, post, me, trip,
       above += ((flight.elevated || powered(me.travel) ? altitude : 0) - above) * (1 - Math.exp(-dt * 1.5));
       follow(at);
       sky.waves.step(cam, height);
-      reflect(at);
+      if (!reflect(at)) return;
       U.lod.value = 0;
       U.disc.value = 1;
       renderer.crowd?.update();
